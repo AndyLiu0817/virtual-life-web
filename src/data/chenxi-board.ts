@@ -1,99 +1,34 @@
+import v3 from "../../docs/chenxi-v3/chenxi_v3_layout.json" with { type: "json" };
 import type { BoardLayout, Cell, MapPoint, Orientation } from "./board-layout";
 import type { BoardPresentation } from "./school-board";
 import { juniorBrick, loopThrough } from "./school-road-layouts";
 import type { chenxiTileLabels } from "./junior";
 
-const routes = {
-  landscape: [
-    [0, 0],
-    [2, 0],
-    [2, 4],
-    [4, 4],
-    [4, 0],
-    [8, 0],
-    [8, 8],
-    [7, 8],
-    [7, 4],
-    [5, 4],
-    [5, 8],
-    [0, 8],
-  ],
-  portrait: [
-    [0, 0],
-    [4, 0],
-    [4, 4],
-    [8, 4],
-    [8, 8],
-    [11, 8],
-    [11, 10],
-    [10, 10],
-    [10, 11],
-    [7, 11],
-    [7, 7],
-    [3, 7],
-    [3, 3],
-    [-2, 3],
-    [-2, 1],
-    [0, 1],
-  ],
-} as const;
-
-// The labels are the only flat foreground objects in the temporary maps.
-const labelBounds = {
-  landscape: [
-    [639, 75],
-    [1068, 240],
-    [813, 621],
-    [852, 372],
-    [147, 264],
-  ],
-  portrait: [
-    [627, 171],
-    [450, 741],
-    [366, 1047],
-    [393, 684],
-    [135, 348],
-  ],
-} as const;
+export const chenxiRoutes = [
+  [...Array.from({ length: 48 }, (_, id) => id), 0],
+  [v3.fork, ...v3.shortcut, v3.merge],
+];
 
 function layout(orientation: Orientation): BoardLayout {
   const portrait = orientation === "portrait";
-  const width = portrait ? 720 : 1280;
-  const height = portrait ? 1280 : 720;
-  const origin: MapPoint = portrait ? [390, 110] : [640, 130];
+  const { width, height, origin, mainVertices, shortcutCells, road } =
+    v3[orientation];
   const { halfWidth, halfHeight } = juniorBrick(orientation, width);
-  const vertices: readonly Cell[] = routes[orientation];
-  const outline = (offset: number) =>
-    vertices.map(([column, row], index): MapPoint => {
-      const [ax, ay] = vertices.at(index - 1)!;
-      const [bx, by] = vertices[(index + 1) % vertices.length];
-      const c = column + offset * (Math.sign(row - ay) + Math.sign(by - row));
-      const r =
-        row - offset * (Math.sign(column - ax) + Math.sign(bx - column));
-      return [
-        origin[0] + (c - r) * halfWidth,
-        origin[1] + (c + r) * halfHeight,
-      ];
-    });
+  // v3 決定 5：直式等比縮小，保留左右共 16 px。
+  const scale = portrait ? (width - 16) / (halfWidth * 13) : 1;
+  const point = ([x, y]: number[]): MapPoint => [x, y];
+  const cell = ([column, row]: number[]): Cell => [column, row];
   return {
     width,
     height,
-    origin,
-    halfWidth,
-    halfHeight,
-    pawnHeight: portrait ? 83 : 90,
-    cells: loopThrough(vertices),
+    origin: point(origin),
+    halfWidth: halfWidth * scale,
+    halfHeight: halfHeight * scale,
+    pawnHeight: portrait ? 76 : 90,
+    cells: [...loopThrough(mainVertices.map(cell)), ...shortcutCells.map(cell)],
     road: {
-      outlines: [outline(0.62), outline(-0.38)],
-      obstacles: labelBounds[orientation].map(([x, y], index) => {
-        const half = index === 1 || index === 2 ? 59 : 70;
-        return [
-          [x - half, y - 20],
-          [x + half, y - 20],
-          [x + half, y + 20],
-          [x - half, y + 20],
-        ];
-      }),
+      outlines: road.outlines.map((polygon) => polygon.map(point)),
+      obstacles: [],
     },
   };
 }
@@ -122,85 +57,32 @@ export function districtLabel(tile: number) {
 }
 export const metroStations = { 9: "西町站", 37: "天星站" } as const;
 
-const kinds = [
-  "start",
-  "district",
-  "job",
-  "event",
-  "district",
-  "love",
-  "card",
-  "district",
-  "lot",
-  "metro",
-  "story",
-  "district",
-  "job",
-  "game",
-  "district",
-  "shop",
-  "battle",
-  "district",
-  "event",
-  "district",
-  "battle",
-  "card",
-  "district",
-  "story",
-  "lot",
-  "district",
-  "battle",
-  "game",
-  "district",
-  "job",
-  "love",
-  "district",
-  "event",
-  "battle",
-  "district",
-  "shop",
-  "card",
-  "metro",
-  "district",
-  "job",
-  "story",
-  "district",
-  "lot",
-  "battle",
-  "district",
-  "game",
-  "event",
-  "battle",
-] as const satisfies readonly (keyof typeof chenxiTileLabels)[];
-
 export const chenxiBoard = {
   stage: "chenxi",
   label: "晨曦市",
   turns: 60,
   start: 0,
-  tiles: kinds.map((kind, index) => ({
-    kind,
-    next: [(index + 1) % kinds.length],
+  tiles: v3.tiles.map(({ kind, next }) => ({
+    kind: kind as keyof typeof chenxiTileLabels,
+    next,
   })),
-  // Replace these with map_chenxi_noroad_{orientation}_final.jpg and
-  // map_chenxi_{orientation}_final.jpg when the final road vectors are ready.
   maps: {
     landscape: new URL(
-      "../../art/map_chenxi_placeholder_noroad_landscape.jpg",
+      "../../art/map_chenxi_noroad_landscape_final.jpg",
       import.meta.url,
     ).href,
     portrait: new URL(
-      "../../art/map_chenxi_placeholder_noroad_portrait.jpg",
+      "../../art/map_chenxi_noroad_portrait_final.jpg",
       import.meta.url,
     ).href,
   },
   roadMaps: {
     landscape: new URL(
-      "../../art/map_chenxi_placeholder_landscape.jpg",
+      "../../art/map_chenxi_landscape_final.jpg",
       import.meta.url,
     ).href,
     portrait: new URL(
-      "../../art/map_chenxi_placeholder_portrait.jpg",
+      "../../art/map_chenxi_portrait_final.jpg",
       import.meta.url,
     ).href,
   },

@@ -30,15 +30,15 @@ async function menu(page: Page, option: string) {
 async function saved(page: Page, key = slot): Promise<Save> {
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 }
-async function load(page: Page, save: Save, debug = "") {
+async function load(page: Page, save: Save, debug = "", random = 0) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(
-    ({ key, save }) => {
+    ({ key, save, random }) => {
       if (!localStorage.getItem(key))
         localStorage.setItem(key, JSON.stringify(save));
-      Math.random = () => 0;
+      Math.random = () => random;
     },
-    { key: slot, save },
+    { key: slot, save, random },
   );
   await page.goto(debug ? `/?debug=${debug}` : "/");
   await page.getByRole("button", { name: "繼續遊戲" }).click();
@@ -81,7 +81,7 @@ for (const [direction, viewport] of [
       await expect.poll(zoom).toBe(direction === "portrait" ? 2.3 : 1);
       if (direction === "portrait") await menu(page, "看全圖");
       await expect.poll(zoom).toBe(1);
-      await expect(page.locator(".board-tile")).toHaveCount(48);
+      await expect(page.locator(".board-tile")).toHaveCount(56);
       await expect(page.locator(".board-world picture img")).toHaveJSProperty(
         "complete",
         true,
@@ -97,7 +97,9 @@ for (const [direction, viewport] of [
       await page.getByRole("button", { name: "保全", exact: true }).click();
       await confirm(page);
       await expect(page.locator(".hud-stage")).toHaveText("保全員");
-      expect((await saved(page, debugSlot)).cash).toBe(202000);
+      await expect
+        .poll(async () => (await saved(page, debugSlot)).cash)
+        .toBe(202000);
       expect(await saved(page)).toBeNull();
 
       await menu(page, "轉職樹");
@@ -170,6 +172,145 @@ for (const [direction, viewport] of [
   });
 }
 
+const readyCity = { ...city, chenxi: { ...city.chenxi, introSeen: true } };
+
+for (const [direction, viewport] of [
+  ["landscape", { width: 1280, height: 720 }],
+  ["portrait", { width: 390, height: 844 }],
+] as const) {
+  test.describe(`晨曦市 v3 ${direction}`, () => {
+    test.use({ viewport, hasTouch: direction === "portrait" });
+
+    for (const debug of ["", "road"]) {
+      test(`定稿地圖 ${debug || "一般"}`, async ({ page }, info) => {
+        await load(page, readyCity, debug);
+        if (direction === "portrait") await menu(page, "看全圖");
+        await expect(page.locator(".board-tile")).toHaveCount(56);
+        const map = page.locator(".board-world picture img");
+        await expect
+          .poll(() => map.evaluate((img: HTMLImageElement) => img.currentSrc))
+          .toMatch(
+            new RegExp(
+              `map_chenxi_${debug ? "" : "noroad_"}${direction}_final`,
+            ),
+          );
+        await expect(map).toHaveJSProperty("complete", true);
+        if (debug) {
+          await expect(page.locator(".paver-clearance")).toHaveCount(56);
+          await expect(
+            page.locator('[data-overlap="true"], [data-on-road="false"]'),
+          ).toHaveCount(0);
+          const path = await page.locator(".road-centerline").getAttribute("d");
+          expect(path?.match(/M /g)).toHaveLength(2);
+        }
+        const name = `${debug || "map"}-${direction}.png`;
+        await info.attach(name, {
+          body: await page.screenshot({ path: info.outputPath(name) }),
+          contentType: "image/png",
+        });
+      });
+    }
+
+    for (const [route, destination, notice] of [
+      ["主環", 15, "道具店之後開放"],
+      ["捷徑", 50, "事件之後開放"],
+    ] as const) {
+      test(`經過第 13 格選${route}，只觸發落地格`, async ({ page }, info) => {
+        // Dice 2 + 2 from 11: one step to the fork, then three on the chosen route.
+        await load(page, { ...readyCity, boardTile: 11 }, "", 0.25);
+        await page.locator("#roll").click();
+        const choices = page.locator(".board-routes");
+        const main = choices.getByRole("button", { name: /^主環/ });
+        await expect(main).toBeFocused();
+        await expect(choices.getByRole("button")).toHaveCount(2);
+        await expect(choices).toContainText("還有 3 步");
+        await expect(page.locator("#roll")).toBeDisabled();
+        await expect(prompt(page)).toBeHidden();
+        for (const button of await choices.getByRole("button").all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+          expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+          await button.click({ trial: true });
+        }
+        if (route === "捷徑")
+          await info.attach(`fork-${direction}.png`, {
+            body: await page.screenshot({
+              path: info.outputPath(`fork-${direction}.png`),
+            }),
+            contentType: "image/png",
+          });
+        const choice = choices.getByRole("button", {
+          name: new RegExp(`^${route}`),
+        });
+        if (direction === "portrait") await choice.tap();
+        else await choice.click();
+        await expect(prompt(page)).toContainText(notice);
+        await confirm(page);
+        await expect
+          .poll(async () => (await saved(page)).boardTile)
+          .toBe(destination);
+        expect((await saved(page)).cash).toBe(city.cash);
+      });
+    }
+  });
+}
+
+test("剛好停在第 13 格發薪，下回合擲骰後才選路", async ({ page }) => {
+  await load(page, { ...readyCity, boardTile: 10 });
+  const routes = page.locator(".board-routes");
+  await page.locator("#roll").click();
+  await expect(prompt(page)).toContainText("實習生・薪水 2,000 元");
+  await expect(routes).toBeHidden();
+  await page.getByRole("button", { name: "不轉職、看升遷" }).click();
+  await confirm(page);
+  await expect.poll(async () => (await saved(page)).boardTile).toBe(12);
+  expect((await saved(page)).cash).toBe(city.cash + 2000);
+  await expect(routes).toBeHidden();
+  await page.locator("#roll").click();
+  const main = routes.getByRole("button", { name: /^主環/ });
+  const shortcut = routes.getByRole("button", { name: /^捷徑/ });
+  await expect(main).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(shortcut).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(prompt(page)).toContainText("平常戰之後開放");
+  await confirm(page);
+  await expect.poll(async () => (await saved(page)).boardTile).toBe(49);
+});
+
+test("迷途使減一步並在岔口隨機選路", async ({ page }) => {
+  await load(
+    page,
+    {
+      ...readyCity,
+      boardTile: 12,
+      deity: { id: "lost-envoy", remainingTurns: 1 },
+    },
+    "",
+    0.5,
+  );
+  await page.locator("#roll").click();
+  await expect(prompt(page)).toContainText("平常戰之後開放");
+  await expect(page.locator(".board-routes")).toBeHidden();
+  await confirm(page);
+  await expect.poll(async () => (await saved(page)).boardTile).toBe(54);
+  expect((await saved(page)).deity).toBeNull();
+});
+
+test("捷徑存檔重開後繼續往匯合格", async ({ page }) => {
+  await load(page, { ...readyCity, boardTile: 54, previousTile: 53 });
+  await page.locator("#roll").click();
+  await expect(prompt(page)).toContainText("小遊戲之後開放");
+  await expect(page.locator(".board-routes")).toBeHidden();
+  await confirm(page);
+  await expect.poll(async () => (await saved(page)).boardTile).toBe(45);
+  expect((await saved(page)).previousTile).toBe(55);
+});
+
 test("落榜讀檔保留高中學歷、同格重載並標記職業鎖定", async ({ page }) => {
   await load(page, {
     ...city,
@@ -222,8 +363,8 @@ for (const debug of ["path", "road"]) {
       "src",
       new RegExp(
         debug === "road"
-          ? "placeholder_landscape"
-          : "placeholder_noroad_landscape",
+          ? "map_chenxi_landscape_final"
+          : "map_chenxi_noroad_landscape_final",
       ),
     );
   });

@@ -332,6 +332,7 @@ function showBoard(
   }
 
   async function chooseRoute(steps: number) {
+    if (city && steps === 0) return;
     const routes = directions(board, save);
     if (routes.length < 2 || save.nextTile !== null) return;
     if (activeDeity(save)?.id === "lost-envoy") {
@@ -348,11 +349,20 @@ function showBoard(
         const button = document.createElement("button");
         button.type = "button";
         button.value = String(tile);
+        const label = index === 0 ? "主環" : "捷徑";
         button.setAttribute(
           "aria-label",
-          `${index === 0 ? "沿外圈" : "走捷徑"}・第 ${tile + 1} 格${{ ...chenxiTileLabels, ...tileLabels }[board.tiles[tile].kind]}`,
+          city
+            ? `${index === 0 ? label : "捷徑（單向到第 46 格）"}・往第 ${tile + 1} 格${index === 0 ? "小遊戲" : "卡片"}`
+            : `${index === 0 ? "沿外圈" : "走捷徑"}・第 ${tile + 1} 格${{ ...chenxiTileLabels, ...tileLabels }[board.tiles[tile].kind]}`,
         );
         button.innerHTML = `<img src="${routeArrow}" alt="" draggable="false">`;
+        if (city) {
+          const caption = document.createElement("span");
+          caption.className = "chenxi-route-caption";
+          caption.textContent = `${label}・還有 ${steps} 步`;
+          button.append(caption);
+        }
         button.onclick = () => resolve(tile);
         return button;
       });
@@ -655,6 +665,7 @@ function showBoard(
       },
       place: () => placePawn("stand"),
       animateStep,
+      chooseRoute,
       follow(active) {
         walking = active;
         syncOverview();

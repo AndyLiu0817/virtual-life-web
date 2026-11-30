@@ -1,3 +1,4 @@
+import { chenxiBoard } from "../data/chenxi-board";
 import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
 import { snapshotStage } from "./main-story";
@@ -194,13 +195,16 @@ const saveSchema = saveWithSnapshots
     if (save.stage === "chenxi")
       return {
         ...save,
-        turn: Math.min(save.turn, 60),
-        boardTile: save.boardTile < 48 ? save.boardTile : 0,
+        turn: Math.min(save.turn, chenxiBoard.turns),
+        boardTile: chenxiBoard.tiles[save.boardTile]
+          ? save.boardTile
+          : chenxiBoard.start,
         previousTile:
-          save.previousTile === (save.boardTile + 47) % 48 &&
-          save.boardTile < 48
+          save.previousTile !== null &&
+          chenxiBoard.tiles[save.previousTile]?.next.includes(save.boardTile)
             ? save.previousTile
             : null,
+        // 晨曦市擲骰後才選路，讀檔時清除尚未走出的選擇。
         nextTile: null,
       };
     if (!isBoardStage(save.stage)) return save;

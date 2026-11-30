@@ -49,7 +49,21 @@ export function measureTrack(layout: BoardLayout) {
   };
 }
 
-export function debugGrid(layout: BoardLayout) {
+export function debugGrid(
+  layout: BoardLayout,
+  routes?: readonly (readonly number[])[],
+) {
+  if (routes) {
+    const path = routes.map((route) =>
+      route
+        .map((id, index) => {
+          const { x, y } = project(layout, layout.cells[id]);
+          return `${index === 0 ? "M" : "L"} ${x},${y}`;
+        })
+        .join(" "),
+    );
+    return `<path class="road-centerline" d="${path.join(" ")}"/>`;
+  }
   if (layout.road) {
     const route = [...layout.cells, layout.cells[0]]
       .map((cell) => project(layout, cell))

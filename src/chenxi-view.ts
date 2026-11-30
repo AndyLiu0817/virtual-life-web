@@ -24,6 +24,7 @@ import {
   stationName,
   stubNotice,
 } from "./game/chenxi";
+import { walkingSteps } from "./game/deities";
 import { STAT_LABELS } from "./game/opening";
 import type { Save } from "./game/saves";
 import "./chenxi-view.css";
@@ -38,6 +39,7 @@ interface CityControls {
   update(save: Save): void;
   place(): void;
   animateStep(from: number, to: number): Promise<void>;
+  chooseRoute(steps: number): Promise<void>;
   follow(active: boolean): void;
   lock(active: boolean): void;
   dice(values: number[]): Promise<void>;
@@ -174,6 +176,7 @@ export function bindChenxiTurns(controls: CityControls) {
   async function walk(steps: number) {
     controls.follow(true);
     while (steps > 0) {
+      await controls.chooseRoute(steps);
       const save = getSave();
       const move = chenxiStep(save, steps);
       steps = move.steps;
@@ -301,7 +304,7 @@ export function bindChenxiTurns(controls: CityControls) {
         update({ ...save, chenxi: { ...save.chenxi, lastRerollTurn: turn } });
         steps = await draw();
       }
-      await walk(steps);
+      await walk(walkingSteps(getSave(), steps));
       await landing();
     });
 

@@ -7,6 +7,7 @@ import {
 import { freshman, jobByName, type ChenxiJob } from "../data/chenxi-jobs";
 import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
+import { activeDeity, nextDeity } from "./deities";
 import type { Save } from "./saves";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
@@ -264,7 +265,13 @@ export const progress = (save: Save) => [
 export const canRollChenxi = (save: Save) => save.turn < chenxiBoard.turns;
 export function finishChenxiTurn(save: Save): Save {
   if (!canRollChenxi(save)) return save;
-  return { ...save, turn: save.turn + 1, updatedAt: new Date().toISOString() };
+  return {
+    ...save,
+    turn: save.turn + 1,
+    deity:
+      activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export function stubNotice(tile: number) {
