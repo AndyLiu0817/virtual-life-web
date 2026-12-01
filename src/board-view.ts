@@ -1,3 +1,4 @@
+import { chenxiRoutes } from "./data/chenxi-board";
 import { paverClearance } from "./board-clearance";
 import { debugGrid, measureTrack, tileArtSize } from "./board-track";
 import type { BoardLayout, Orientation } from "./data/board-layout";
@@ -233,7 +234,7 @@ export function boardView(
     ${
       debug
         ? `<g class="path-debug" aria-hidden="true">
-      ${debugGrid(layout)}
+      ${debugGrid(layout, board.stage === "chenxi" ? chenxiRoutes : undefined)}
       ${layout.road?.outlines.map((polygon) => `<polygon class="road-outline" points="${polygon.join(" ")}"/>`).join("") ?? ""}
       ${layout.road?.obstacles?.map((polygon) => `<polygon class="scenery-outline" points="${polygon.join(" ")}"/>`).join("") ?? ""}
       ${paverClearance(layout)

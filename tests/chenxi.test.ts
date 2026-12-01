@@ -1,7 +1,8 @@
+import v3 from "../docs/chenxi-v3/chenxi_v3_layout.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { paverClearance } from "../src/board-clearance";
 import { measureTrack } from "../src/board-track";
-import { chenxiBoard, districts } from "../src/data/chenxi-board";
+import { chenxiBoard, chenxiRoutes, districts } from "../src/data/chenxi-board";
 import { freshman, jobByName, jobs } from "../src/data/chenxi-jobs";
 import {
   canRollChenxi,
@@ -57,30 +58,42 @@ const employed = (
 ): Save => ({ ...city, chenxi: { ...city.chenxi, job, jobLevel } });
 
 describe("晨曦市棋盤", () => {
-  it("48 格依指定順序閉合，接縫對位、只在路面且避開景物", () => {
-    const kinds = chenxiBoard.tiles.map(({ kind }) => kind);
-    expect(kinds).toEqual(
-      "start district job event district love card district lot metro story district job game district shop battle district event district battle card district story lot district battle game district job love district event battle district shop card metro district job story district lot battle district game event battle".split(
-        " ",
-      ),
+  it("56 格依定稿配置成主環與單向捷徑，接縫對位且避開景物", () => {
+    expect(chenxiBoard.tiles.map(({ kind }) => kind)).toEqual(
+      (
+        "start district job event district love card district battle metro story district " +
+        "job game district shop battle district event district lot card district story " +
+        "job district battle game district lot love district event battle district shop " +
+        "card metro district job story district lot battle district game event battle " +
+        "card battle event battle card event battle card"
+      ).split(" "),
     );
-    chenxiBoard.tiles.forEach(({ next }, i) =>
-      expect(next).toEqual([(i + 1) % 48]),
-    );
-    for (const layout of Object.values(chenxiBoard.layouts)) {
-      expect(layout.cells).toHaveLength(48);
-      expect(new Set(layout.cells.map(String)).size).toBe(48);
-      const vectors = layout.cells.map(([x, y], i) => {
-        const [nx, ny] = layout.cells[(i + 1) % 48];
-        expect(Math.abs(x - nx) + Math.abs(y - ny)).toBe(1);
-        return [nx - x, ny - y];
-      });
-      vectors.forEach(([x, y], i) => {
-        const [nx, ny] = vectors[(i + 1) % 48];
-        expect([0, 1]).toContain(x * nx + y * ny);
-      });
+    for (const [id, { next }] of chenxiBoard.tiles.entries()) {
+      const expected =
+        id === 12 ? [13, 48] : id === 55 ? [45] : [id === 47 ? 0 : id + 1];
+      expect(next).toEqual(expected);
+    }
+    for (const orientation of ["landscape", "portrait"] as const) {
+      const layout = chenxiBoard.layouts[orientation];
+      expect(layout.cells).toHaveLength(56);
+      expect(layout.cells).toEqual(v3[orientation].cells);
+      expect(new Set(layout.cells.map(String)).size).toBe(56);
+      for (const [index, route] of chenxiRoutes.entries()) {
+        const vectors = route.slice(1).map((id, i) => {
+          const [x, y] = layout.cells[route[i]];
+          const [nx, ny] = layout.cells[id];
+          expect(Math.abs(x - nx) + Math.abs(y - ny)).toBe(1);
+          return [nx - x, ny - y];
+        });
+        vectors.forEach(([x, y], i) => {
+          const next = vectors[i + 1] ?? (index === 0 ? vectors[0] : undefined);
+          if (next) expect([0, 1]).toContain(x * next[0] + y * next[1]);
+        });
+      }
       const track = measureTrack(layout);
-      for (const { x, y } of track.centers) {
+      for (const [id, { x, y }] of track.centers.entries()) {
+        const [expectedX, expectedY] = v3[orientation].centers[id];
+        expect(Math.hypot(x - expectedX, y - expectedY)).toBeLessThan(0.5);
         expect(x).toBeGreaterThan(track.faceWidth / 2);
         expect(x).toBeLessThan(layout.width - track.faceWidth / 2);
         expect(y).toBeGreaterThan(track.faceHeight / 2);
@@ -93,6 +106,44 @@ describe("晨曦市棋盤", () => {
           ({ onRoad, hitsScenery }) => !onRoad || hitsScenery,
         ),
       ).toEqual([]);
+    }
+  });
+
+  it.each([
+    [10, 48, [11, 12, 48, 49, 50]],
+    [10, 13, [11, 12, 13, 14, 15]],
+    [10, null, [11, 12]],
+    [12, 48, [48, 49, 50]],
+    [11, 48, [12, 48, 49]],
+    [52, null, [53, 54, 55, 45, 46]],
+    [44, null, [45, 46]],
+    [55, null, [45]],
+    [54, null, [55, 45, 46, 47, 0, 1]],
+  ] as const)("從 %i 出發，選路 %s，依序前進 %j", (from, route, tiles) => {
+    let save: Save = { ...employed("創業家"), boardTile: from };
+    for (const [index, tile] of tiles.entries()) {
+      const nextTile = save.boardTile === 12 ? route : null;
+      const move = chenxiStep({ ...save, nextTile }, tiles.length - index);
+      expect(move.save.boardTile).toBe(tile);
+      expect(move.save.nextTile).toBeNull();
+      expect(move.reward).toBe(tile === 0 ? salary(save) / 2 : 0);
+      save = move.save;
+    }
+    expect(save.cash - city.cash).toBe(
+      tiles.some((tile) => tile === 0) ? salary(save) / 2 : 0,
+    );
+  });
+
+  it("岔口讀檔重選，捷徑與匯合格保留合法的來路", () => {
+    for (const [boardTile, previousTile, nextTile] of [
+      [12, null, 48],
+      [48, 12, null],
+      [45, 55, null],
+    ] as const) {
+      const loaded = importSave(
+        exportSave({ ...city, boardTile, previousTile, nextTile }),
+      );
+      expect(loaded).toMatchObject({ boardTile, previousTile, nextTile: null });
     }
   });
 
