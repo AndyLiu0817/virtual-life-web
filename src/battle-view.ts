@@ -1,3 +1,5 @@
+import boy from "./board-art/university/boy-stand.webp";
+import girl from "./board-art/university/girl-stand.webp";
 import { openAudioDialog, playEffect } from "./audio";
 import { battleCards, isCardId, type CardId } from "./data/battle-cards";
 import {
@@ -85,7 +87,29 @@ export function showCardDraw(parent: HTMLElement, id: CardId) {
 }
 
 const hpBar = (label: string, hp: number, max: number) =>
-  `<div class="battle-hp"><span>${label} HP ${hp}／${max}</span><progress aria-label="${label} HP" value="${hp}" max="${max}"></progress></div>`;
+  `<div class="battle-hp"><span aria-hidden="true">HP</span><div class="battle-hp-track">
+    <progress aria-label="${label} HP" value="${hp}" max="${max}"></progress>
+    <strong>${hp}／${max}</strong></div></div>`;
+
+// Card faces use short labels; the selected-card bubble keeps the full effect.
+const shortEffects: Record<CardId, string> = {
+  power: "攻×2",
+  berserk: "攻+50%",
+  critical: "攻×1.5",
+  firstaid: "回50%",
+  allheal: "回30%",
+  drain: "吸30%",
+  initiative: "先出手",
+  dodge: "躲一次",
+  combo: "攻兩次",
+  resonance: "靈獸合擊",
+  seal: "封印一次",
+  charge: "立即必殺",
+  scan: "敵防減半",
+  wall: "防×2",
+  escape: "撤退",
+  swap: "魔王戰限定",
+};
 
 type Settlement = ReturnType<typeof settleBattle>;
 const outcomes = { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤退" };
@@ -137,8 +161,17 @@ export function playBattle(
   let result: Settlement | undefined;
   let showResult = false;
   let cues: { className: string; text: string }[] = [];
-  let cueElement: Element | undefined;
-  let cardNotices: string[] = [];
+  let recentCard: number | undefined;
+  // This clock is visual only. Expiring it does not select or play a move.
+  let roundStarted = performance.now();
+  const remaining = () =>
+    String(
+      Math.max(0, 36 - Math.floor((performance.now() - roundStarted) / 1000)),
+    ).padStart(2, "0");
+  const clock = window.setInterval(() => {
+    const timer = dialog.querySelector(".battle-timer");
+    if (timer && !battle.outcome) timer.textContent = remaining();
+  }, 250);
   let cueTimer: number | undefined;
 
   return new Promise<void>((resolve) => {
@@ -152,37 +185,48 @@ export function playBattle(
       const locked = !!outcome;
       const appeared = outcome && !cues.length;
       const specialLabel = `<span>必殺技</span><strong>${special.name}</strong>`;
+      const incoming = roundLog.filter(
+        (line) => line.startsWith(`${enemy.name}・`) && line.includes(" −"),
+      );
+      const outgoing = roundLog.filter(
+        (line) => / −\d+/.test(line) && !incoming.includes(line),
+      );
+      const hits = (lines: string[]) =>
+        `<div class="battle-hits">${lines.map((line) => `<span class="battle-hit" aria-label="${line}" title="${line}">${line.match(/−\d+/)?.[0]}</span>`).join("")}</div>`;
       dialog.innerHTML = `<main class="battle-play">
-        <header class="battle-enemy">${icon(enemy.element)}<div><h2>${enemy.name} Lv${enemy.level}</h2>${hpBar("對手", battle.enemyHp, enemy.hp)}</div></header>
-        <section class="battle-arena" aria-label="戰場">
+        <header class="battle-hud">
+          <div class="battle-enemy"><h2>${enemy.name}</h2>${hpBar("對手", battle.enemyHp, enemy.hp)}</div>
+          <span class="battle-timer" aria-label="回合倒數">${remaining()}</span>
+          <div class="battle-side"><h2></h2>${hpBar("主角", battle.hp, battle.hero.hp)}</div>
+        </header>
+        <section class="battle-arena" aria-label="擂台">
+          <div class="battle-platform" aria-hidden="true"><div class="battle-floor"></div><i></i><i></i></div>
+          <div class="battle-actor battle-opponent" aria-label="${enemy.name}">
+            ${enemy.species ? icon(enemy.element) : '<span class="battle-dummy" aria-hidden="true"></span>'}
+            <small>${enemy.name}${enemy.species ? "" : "（暫代）"}</small>${hits(outgoing)}
+          </div>
+          <div class="battle-actor battle-hero"><img src="${battle.save.gender === "girl" ? girl : boy}" alt="">${hits(incoming)}</div>
+          ${ally ? `<div class="battle-ally${hasAssist() ? " battle-ally-active" : ""}">${icon(ally.element)}<small>${ally.name}</small>${hasAssist() ? `<strong>${ally.name} 助攻</strong>` : ""}</div>` : ""}
           <div class="battle-spotlight" aria-live="polite">
-            ${appeared ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : `<span>第 ${Math.max(1, round)} 回合</span>`}
-            ${cues.length ? `<div class="battle-cue" style="--element:${color(cueElement)}">${cues.map(({ className, text }) => `<span class="${className}">${text}</span>`).join("")}</div>` : ""}
+            ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}
+            ${cues.length ? `<div class="battle-cue">${cues.map(({ className, text }) => `<span class="${className}">${text}</span>`).join("")}</div>` : ""}
           </div>
           ${
             showResult && result && outcome
               ? `<section class="battle-result" role="region" aria-label="${outcomes[outcome]}結算">
-            <h3>戰鬥結算</h3><dl>${resultRows(battle, result)}</dl>${button("確定", "confirm")}
+            <h2 class="battle-outcome">${outcomes[outcome]}</h2><h3>戰鬥結算</h3>
+            <dl>${resultRows(battle, result)}</dl>${button("確定", "confirm")}
           </section>`
-              : `<div class="battle-arena-detail">
-            ${ally && active ? `<div class="battle-ally${hasAssist() ? " battle-ally-active" : ""}">${icon(ally.element)}<strong>${ally.name} Lv${active.level}</strong>${hasAssist() ? `<span>${ally.name} 助攻</span>` : ""}</div>` : ""}
-            <div class="battle-report"><h3>戰報</h3>${cardNotices.length ? `<p class="battle-notice">出牌・${cardNotices.join("、")}</p>` : ""}<div class="battle-log" tabindex="0" aria-live="polite">${roundLog.map((line) => `<div>${line}</div>`).join("") || "選擇行動"}</div></div>
-          </div>`
+              : ""
           }
+          <div class="battle-log" role="status">${roundLog.map((line) => `<div>${line}</div>`).join("")}</div>
         </section>
-        <section class="battle-controls" aria-label="戰鬥操作">
-          <div class="battle-side">${hpBar("主角", battle.hp, battle.hero.hp)}${showResult ? "" : button("自動結束", "auto", locked)}</div>
-          ${
-            showResult
-              ? ""
-              : `<div class="battle-actions">
-            ${button("普通攻擊", "attack", locked)}
-            <button type="button" data-battle-action="special" title="${special.description}" ${!battle.canSpecial || locked ? "disabled" : ""}>${specialLabel}</button>
-            <div class="battle-play-card">${button("出牌", "play", !selected.size || locked)}
-              <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻 ${number.format(battle.currentAttack)}</span><span>防 ${number.format(battle.currentDefense)}</span></div>
-            </div>
-          </div>
-          <section aria-label="手牌">
+        ${
+          showResult
+            ? ""
+            : `<section class="battle-controls" aria-label="戰鬥操作">
+          <section aria-label="手牌" class="battle-deck">
+            ${lastPage ? `<div class="battle-pages">${button("上一頁", "previous", page === 0 || locked)}<span>${page + 1}／${lastPage + 1}</span>${button("下一頁", "next", page === lastPage || locked)}</div>` : ""}
             <div class="battle-hand">${
               battle.hand
                 .slice(page * pageSize, (page + 1) * pageSize)
@@ -192,16 +236,28 @@ export function playBattle(
                   const card = battleCards[id];
                   const hint =
                     id === "swap" ? "魔王戰才能用" : card.description;
-                  return `<button type="button" data-battle-action="card-${index}" title="${hint}" aria-pressed="${selected.has(index)}" ${id === "swap" || locked ? "disabled" : ""}>
-                <strong style="--element:${color(card.element)}">${card.name}</strong><span>${card.element}・${card.rarity}</span><span class="battle-card-hint">${hint}</span></button>`;
+                  return `<div class="battle-card-slot">
+                  ${selected.has(index) && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(slot / 4)}" style="--slot:${slot % 4}">${hint}</span>` : ""}
+                  <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" title="${hint}" aria-pressed="${selected.has(index)}" ${id === "swap" || locked ? "disabled" : ""} style="--element:${color(card.element)}">
+                    <strong><i>${card.element}</i>${card.name}</strong>
+                    <span class="battle-card-symbol" data-element="${card.element}" aria-hidden="true"></span>
+                    <b>${shortEffects[id]}</b>
+                  </button></div>`;
                 })
                 .join("") || "<p>目前沒有手牌。</p>"
             }</div>
-            ${lastPage ? `<div class="battle-pages">${button("上一頁", "previous", page === 0 || locked)}<span>${page + 1}／${lastPage + 1}・已選 ${selected.size} 張</span>${button("下一頁", "next", page === lastPage || locked)}</div>` : ""}
-          </section>`
-          }
-        </section>
+          </section>
+          <div class="battle-actions">
+            ${button("普通攻擊", "attack", locked)}
+            ${button('<span aria-hidden="true"></span>出牌', "play", !selected.size || locked)}
+            <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
+            <button type="button" data-battle-action="special" title="${special.description}" ${!battle.canSpecial || locked ? "disabled" : ""}>${specialLabel}</button>
+            ${button("自動結束", "auto", locked)}
+          </div>
+        </section>`
+        }
       </main>`;
+      dialog.querySelector(".battle-side h2")!.textContent = battle.save.name;
       dialog.dataset.round = String(round);
       const focusTarget = dialog.querySelector<HTMLButtonElement>(
         `[data-battle-action="${focus}"]:not(:disabled)`,
@@ -226,20 +282,31 @@ export function playBattle(
     function finishRound(focus?: string) {
       window.clearTimeout(cueTimer);
       if (battle.outcome) result = settle();
+      roundStarted = performance.now();
       render(focus);
-      if (!cues.length && !result) return;
+      if (!roundLog.length && !cues.length && !result) return;
       cueTimer = window.setTimeout(
         () => {
           cues = [];
+          roundLog = [];
           if (result) {
             if (!dialog.querySelector(".battle-outcome")) render();
             cueTimer = window.setTimeout(() => {
               showResult = true;
               render("confirm");
             }, 220);
-          } else dialog.querySelector(".battle-cue")?.remove();
+          } else {
+            dialog
+              .querySelectorAll(
+                ".battle-cue, .battle-hits, .battle-ally-active > strong",
+              )
+              .forEach((effect) => effect.remove());
+            dialog
+              .querySelector(".battle-ally-active")
+              ?.classList.remove("battle-ally-active");
+          }
         },
-        cues.length ? 550 : 0,
+        cues.length || roundLog.length ? 1000 : 0,
       );
     }
 
@@ -247,7 +314,6 @@ export function playBattle(
       selected.clear();
       battle.auto();
       roundLog = [];
-      cardNotices = [];
       cues = [];
       finishRound();
     }
@@ -259,6 +325,7 @@ export function playBattle(
       const action = target?.dataset.battleAction;
       if (!action || target?.disabled) return;
       if (action === "confirm") {
+        window.clearInterval(clock);
         dialog.close();
         dialog.remove();
         resolve();
@@ -281,6 +348,7 @@ export function playBattle(
             if (battle.hand[pick] === "escape") selected.delete(pick);
           if (selected.size < 2) selected.add(index);
         }
+        recentCard = selected.has(index) ? index : [...selected].at(-1);
         render(action);
         return;
       }
@@ -293,15 +361,7 @@ export function playBattle(
       const start = battle.log.length;
       if (!battle.play(move)) return;
       roundLog = battle.log.slice(start);
-      cardNotices = [
-        ...new Set(
-          Object.values(battleCards)
-            .map(({ name }) => name)
-            .filter((name) => roundLog.includes(name)),
-        ),
-      ];
       cues = [];
-      cueElement = battle.chain;
       if (battle.chain)
         cues.push({
           className: "battle-chain",

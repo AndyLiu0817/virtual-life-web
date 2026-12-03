@@ -458,6 +458,39 @@ async function checkControls(
     (await battle.locator(".battle-hp").all()).map((bar) => bar.boundingBox()),
   );
   const actions = await battle.locator(".battle-actions").boundingBox();
+  await expect(battle.locator(".battle-platform")).toBeVisible();
+  const timer = (await battle.locator(".battle-timer").boundingBox())!;
+  expect(timer.y).toBeGreaterThanOrEqual(viewport.width < 500 ? 28 : 16);
+  const left = hp[0]!;
+  const right = hp[1]!;
+  expect(timer.x - 4 - (left.x + left.width)).toBeGreaterThanOrEqual(16);
+  expect(right.x - (timer.x + timer.width + 4)).toBeGreaterThanOrEqual(16);
+  expect(timer.y + timer.height).toBeLessThan(left.y);
+  await expect(battle.locator(".battle-timer")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
+  await expect(battle.getByRole("progressbar")).toHaveCount(2);
+  const actors = await Promise.all(
+    (await battle.locator(".battle-actor").all()).map((actor) =>
+      actor.boundingBox(),
+    ),
+  );
+  const [enemy, hero] = actors.map((box) => box!);
+  const portrait = viewport.width < 500;
+  expect((enemy.x + enemy.width / 2) / viewport.width).toBeCloseTo(
+    portrait ? 0.25 : 0.39,
+    1,
+  );
+  expect((hero.x + hero.width / 2) / viewport.width).toBeCloseTo(
+    portrait ? 0.75 : 0.61,
+    1,
+  );
+  expect((hero.y + hero.height) / viewport.height).toBeCloseTo(
+    portrait ? 0.46 : 0.71,
+    1,
+  );
+  expect(hero.height).toBeGreaterThanOrEqual(180);
   for (const control of await battle.getByRole("button").all()) {
     const box = (await control.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -466,7 +499,8 @@ async function checkControls(
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
-    for (const bar of hp) expect(overlaps(box, bar!)).toBe(false);
+    for (const region of [...hp, ...actors])
+      expect(overlaps(box, region!)).toBe(false);
     if ((await control.getAttribute("data-battle-action"))?.startsWith("card-"))
       expect(overlaps(box, actions!)).toBe(false);
     if (await control.isEnabled()) await control.click({ trial: true });
@@ -480,7 +514,7 @@ async function checkArenaCue(page: Page, selector: string) {
   expect(cue.y).toBeGreaterThanOrEqual(arena.y);
   expect(cue.y + cue.height).toBeLessThanOrEqual(arena.y + arena.height);
   for (const region of await page
-    .locator(".battle-hp, .battle-actions, .battle-hand")
+    .locator(".battle-hp, .battle-actions, .battle-hand, .battle-actor")
     .all())
     expect(overlaps(cue, (await region.boundingBox())!)).toBe(false);
 }
@@ -583,15 +617,16 @@ for (const [direction, viewport] of [
       await battle.getByRole("button", { name: "上一頁" }).press("Enter");
       await expect(cards).toHaveCount(8);
       await battle.getByRole("button", { name: "普通攻擊" }).focus();
-      const attack = battle.getByRole("button", { name: "普通攻擊" });
       const auto = battle.getByRole("button", { name: "自動結束" });
-      expect((await auto.boundingBox())!.width).toBeLessThan(
-        (await attack.boundingBox())!.width,
+      expect((await auto.boundingBox())!.height).toBeLessThan(
+        (await battle
+          .getByRole("button", { name: "出牌", exact: true })
+          .boundingBox())!.height,
       );
       await expect(battle.locator(".battle-special")).toHaveCount(0);
       await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
       await expect(battle.locator(".battle-combat-stats")).toHaveText(
-        /攻 [\d,.]+防 [\d,.]+/,
+        /攻擊力：[\d,.]+防禦力：[\d,.]+/,
       );
       const beforeStats = await battle
         .locator(".battle-combat-stats")
@@ -619,7 +654,7 @@ for (const [direction, viewport] of [
         await battle.locator(".battle-combat-stats").textContent(),
       ).not.toBe(beforeStats);
       await expect(battle.locator(".battle-combat-stats")).toHaveText(
-        /攻 30防 7\.7/,
+        /攻擊力：30防禦力：7\.7/,
       );
       await expect(battle.locator(".battle-chain")).toHaveCount(0);
       await battle.getByRole("button", { name: /必殺技.*拚命三郎/ }).click();
@@ -680,13 +715,12 @@ for (const [direction, viewport] of [
       await expect(page.locator(".battle-pages")).toHaveCount(0);
       await page.getByRole("button", { name: "普通攻擊" }).press("Enter");
       await expect(page.locator(".battle-ally")).toContainText("爍芯 助攻");
-      const log = page.locator(".battle-log");
-      await expect(log.getByText(/^普通攻擊 −\d+/)).toBeInViewport({
-        ratio: 1,
-      });
-      await expect(log.getByText(/^爍芯・赫閃 −\d+/)).toBeInViewport({
-        ratio: 1,
-      });
+      await expect(
+        page.locator('.battle-hit[aria-label^="普通攻擊 −"]'),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        page.locator('.battle-hit[aria-label^="爍芯・赫閃 −"]'),
+      ).toBeInViewport({ ratio: 1 });
       await capture(page, "assist");
       await page.getByRole("button", { name: "自動結束" }).click();
       await expect(battleResult(page)).toContainText("+1,470 元");
