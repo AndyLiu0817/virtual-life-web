@@ -1,3 +1,7 @@
+import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
+import { cardIds, battleCards, drawBattleCard } from "./data/battle-cards";
+import { beastStats } from "./data/beasts";
+import { Battle, settleBattle } from "./game/battle";
 import heroBoy from "../art/hero_boy_uni_final.jpg";
 import heroGirl from "../art/hero_girl_uni_final.jpg";
 import { openAudioDialog, playEffect } from "./audio";
@@ -68,6 +72,13 @@ function requirements(job: ChenxiJob) {
 
 export function bindChenxiTurns(controls: CityControls) {
   const { app, prompt, getSave, update, persist, roll } = controls;
+  app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
+    showHand(app, getSave().chenxi.hand);
+  function commit(save: Save) {
+    update(save);
+    persist(false);
+  }
+
   const tree = document.createElement("dialog");
   tree.className = "board-dialog chenxi-tree";
   tree.setAttribute("aria-labelledby", "chenxi-tree-title");
@@ -101,7 +112,7 @@ export function bindChenxiTurns(controls: CityControls) {
   async function work() {
     const before = getSave();
     const pay = paySalary(before);
-    update(pay.save);
+    commit(pay.save);
     const available = jobs.filter(
       (job) => job.name !== before.chenxi.job && !jobRestriction(pay.save, job),
     );
@@ -121,13 +132,13 @@ export function bindChenxiTurns(controls: CityControls) {
       );
       if (available[index]) {
         const changed = changeJob(getSave(), available[index]);
-        update(changed);
+        commit(changed);
         await prompt(`轉職成功・${title(changed)}`);
         return;
       }
     }
     const result = promotion(getSave(), pay.gross);
-    update(result.save);
+    commit(result.save);
     const labels = {
       up: "升職",
       down: "降職",
@@ -166,7 +177,7 @@ export function bindChenxiTurns(controls: CityControls) {
     )
       return;
     const updated = invest(save, tile);
-    update(updated);
+    commit(updated);
     await prompt(
       `${action}完成・${name}`,
       `第 ${updated.chenxi.districts[tile].level} 級`,
@@ -181,16 +192,65 @@ export function bindChenxiTurns(controls: CityControls) {
       const move = chenxiStep(save, steps);
       steps = move.steps;
       update(move.save);
+      if (move.reward || move.save.boardTile === chenxiBoard.start)
+        persist(false);
       await controls.animateStep(save.boardTile, move.save.boardTile);
       if (move.reward) await prompt(`領取股利 ${money(move.reward)}`);
     }
     controls.follow(false);
   }
 
+  async function normalBattle(save: Save) {
+    const battle = new Battle(save);
+    const mode = await prompt(
+      `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
+      "",
+      ["親自戰鬥", "自動戰鬥"],
+    );
+    if (mode === 1) battle.auto();
+    else await playBattle(app, battle);
+    const result = settleBattle(battle);
+    commit(result.save);
+    const details = [
+      `戰鬥 ${battle.round} 回合・HP ${result.save.chenxi.hp}／${battle.hero.hp}`,
+      ...(result.cash
+        ? [`現金 +${money(result.cash)}・靈獸經驗 +${result.xp}`]
+        : []),
+      ...(result.bonus ? [`出場獎金 ${money(result.bonus)}`] : []),
+      ...(result.penalty ? [`現金 −${money(result.penalty)}`] : []),
+      ...(result.drop
+        ? [`獲得戰鬥卡「${battleCards[result.drop].name}」`]
+        : []),
+      ...(result.upgraded
+        ? [
+            `${beastStats(result.upgraded.species, result.upgraded.level).name} 升到 Lv${result.upgraded.level}`,
+          ]
+        : []),
+      ...(battle.outcome === "win" && !battle.enemy.species
+        ? [`掌握到追獵者的一個弱點（${result.save.chenxi.weaknesses}／3）`]
+        : []),
+    ];
+    await prompt(
+      { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤退" }[
+        battle.outcome!
+      ],
+      details.join("。"),
+    );
+  }
+
   async function landing() {
     const save = getSave();
     const tile = save.boardTile;
     const kind = chenxiBoard.tiles[tile].kind;
+    if (kind === "card") {
+      const id = drawBattleCard();
+      commit({
+        ...save,
+        chenxi: { ...save.chenxi, hand: [...save.chenxi.hand, id] },
+      });
+      await showCardDraw(app, id);
+    }
+    if (kind === "battle") await normalBattle(save);
     if (kind === "job") await work();
     if (kind === "district") await property();
     if (kind === "metro") {
@@ -262,7 +322,7 @@ export function bindChenxiTurns(controls: CityControls) {
 
   let busy = false;
   async function run(work: () => Promise<void>, endsTurn = true) {
-    if (busy || !canRollChenxi(getSave())) return;
+    if (busy || (endsTurn && !canRollChenxi(getSave()))) return;
     busy = true;
     controls.lock(true);
     try {
@@ -316,6 +376,10 @@ export function bindChenxiTurns(controls: CityControls) {
         void run(async () => {
           let save = getSave();
           const kind = button.dataset.chenxiDebug!;
+          if (kind === "hand") {
+            commit({ ...save, chenxi: { ...save.chenxi, hand: [...cardIds] } });
+            return;
+          }
           const own = districtTileIds.find(
             (id) => save.chenxi.districts[id]?.owner === "player",
           );
@@ -328,6 +392,8 @@ export function bindChenxiTurns(controls: CityControls) {
             build: own ?? open,
             metro: 9,
             stub: 10,
+            battle: 8,
+            card: 6,
           }[kind];
           if (target === undefined && !["10", "5", "0"].includes(kind)) return;
           if (target === undefined) {
@@ -342,15 +408,24 @@ export function bindChenxiTurns(controls: CityControls) {
           });
           controls.place();
           await landing();
-        });
+        }, button.dataset.chenxiDebug !== "hand");
     }
 
-  // Opening scene insertion point. Persist acknowledgement before the first roll.
-  if (!getSave().chenxi.introSeen) {
+  if (!getSave().chenxi.introSeen || !getSave().chenxi.beast) {
     void run(async () => {
-      await playChenxiOpening();
-      const save = getSave();
-      update({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
+      if (!getSave().chenxi.introSeen) {
+        await playChenxiOpening();
+        const save = getSave();
+        commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
+      }
+      if (!getSave().chenxi.beast) {
+        const species = await chooseBeast(app);
+        const save = getSave();
+        commit({
+          ...save,
+          chenxi: { ...save.chenxi, beast: { species, level: 1, xp: 0 } },
+        });
+      }
     }, false);
   }
   if (!canRollChenxi(getSave())) {

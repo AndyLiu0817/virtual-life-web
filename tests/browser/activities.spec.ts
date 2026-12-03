@@ -194,6 +194,7 @@ test("提前搶答存十題與用時，取消第 8 回合大賽，回到大賽�
 }) => {
   await page.goto("/");
   await seed(page, { boardTile: 19, previousTile: 8 });
+  await page.reload();
   await continueGame(page);
   const dialog = page.getByRole("dialog");
   await page.locator("#roll").click();

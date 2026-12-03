@@ -21,6 +21,9 @@ const prompt = (page: Page) => page.locator(".board-dialog:not(.chenxi-tree)");
 const confirm = (page: Page) =>
   prompt(page).getByRole("button", { name: "確定", exact: true }).click();
 
+const pickBeast = (page: Page) =>
+  page.getByRole("button", { name: /^爍芯/ }).click();
+
 async function menu(page: Page, option: string) {
   const trigger = page.locator("[aria-controls=hud-menu]:visible").first();
   await trigger.click();
@@ -73,6 +76,7 @@ for (const [direction, viewport] of [
       await page.getByRole("button", { name: "除錯：前往晨曦市" }).click();
       await expect(prompt(page)).toContainText("開場劇情之後開放");
       await confirm(page);
+      await pickBeast(page);
       const world = page.locator(".board-world");
       const zoom = () =>
         world.evaluate((world) =>
@@ -164,15 +168,24 @@ for (const [direction, viewport] of [
       await expect(prompt(page)).toContainText("回合已用盡，失敗結局之後開放");
       await confirm(page);
       await expect(page.locator("#roll")).toBeDisabled();
-      expect(await saved(page, debugSlot)).toMatchObject({
-        turn: 60,
-        chenxiStart: { turn: 0, boardTile: 0 },
-      });
+      await expect
+        .poll(() => saved(page, debugSlot))
+        .toMatchObject({
+          turn: 60,
+          chenxiStart: { turn: 0, boardTile: 0 },
+        });
     });
   });
 }
 
-const readyCity = { ...city, chenxi: { ...city.chenxi, introSeen: true } };
+const readyCity: Save = {
+  ...city,
+  chenxi: {
+    ...city.chenxi,
+    introSeen: true,
+    beast: { species: "shuoxin", level: 1, xp: 0 },
+  },
+};
 
 for (const [direction, viewport] of [
   ["landscape", { width: 1280, height: 720 }],
@@ -236,6 +249,31 @@ for (const [direction, viewport] of [
           expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
           await button.click({ trial: true });
         }
+        if (direction === "portrait") {
+          const [outer, shortcut] = await Promise.all(
+            (await choices.locator(".chenxi-route-caption").all()).map(
+              (caption) => caption.boundingBox(),
+            ),
+          );
+          const pawn = await page
+            .locator(".board-pawn image[visibility=visible]")
+            .boundingBox();
+          const overlaps = (
+            a: NonNullable<typeof outer>,
+            b: NonNullable<typeof outer>,
+          ) =>
+            a.x < b.x + b.width &&
+            b.x < a.x + a.width &&
+            a.y < b.y + b.height &&
+            b.y < a.y + a.height;
+          expect(overlaps(outer!, shortcut!)).toBe(false);
+          expect(overlaps(outer!, pawn!)).toBe(false);
+          expect(overlaps(shortcut!, pawn!)).toBe(false);
+        }
+        if (route === "捷徑" && process.env.BATTLE_SCREENSHOTS)
+          await page.screenshot({
+            path: `${process.env.BATTLE_SCREENSHOTS}/fork-${direction}.png`,
+          });
         if (route === "捷徑")
           await info.attach(`fork-${direction}.png`, {
             body: await page.screenshot({
@@ -267,7 +305,7 @@ test("剛好停在第 13 格發薪，下回合擲骰後才選路", async ({ page
   await expect(routes).toBeHidden();
   await page.getByRole("button", { name: "不轉職、看升遷" }).click();
   await confirm(page);
-  await expect.poll(async () => (await saved(page)).boardTile).toBe(12);
+  await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect((await saved(page)).cash).toBe(city.cash + 2000);
   await expect(routes).toBeHidden();
   await page.locator("#roll").click();
@@ -277,7 +315,7 @@ test("剛好停在第 13 格發薪，下回合擲骰後才選路", async ({ page
   await page.keyboard.press("Tab");
   await expect(shortcut).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(prompt(page)).toContainText("平常戰之後開放");
+  await page.getByRole("button", { name: "自動戰鬥" }).click();
   await confirm(page);
   await expect.poll(async () => (await saved(page)).boardTile).toBe(49);
 });
@@ -294,10 +332,11 @@ test("迷途使減一步並在岔口隨機選路", async ({ page }) => {
     0.5,
   );
   await page.locator("#roll").click();
-  await expect(prompt(page)).toContainText("平常戰之後開放");
+  await page.getByRole("button", { name: "自動戰鬥" }).click();
   await expect(page.locator(".board-routes")).toBeHidden();
   await confirm(page);
-  await expect.poll(async () => (await saved(page)).boardTile).toBe(54);
+  await expect.poll(async () => (await saved(page)).turn).toBe(1);
+  expect((await saved(page)).boardTile).toBe(54);
   expect((await saved(page)).deity).toBeNull();
 });
 
@@ -319,6 +358,7 @@ test("落榜讀檔保留高中學歷、同格重載並標記職業鎖定", async
     boardTile: 37,
   });
   await confirm(page);
+  await pickBeast(page);
   await page.reload();
   await page.getByRole("button", { name: "繼續遊戲" }).click();
   await page.locator("#use-0").click();
@@ -334,7 +374,7 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
   await load(page, {
     ...city,
     boardTile: 7,
-    chenxi: { ...city.chenxi, job: "空服員", introSeen: true },
+    chenxi: { ...readyCity.chenxi, job: "空服員" },
   });
   await page.locator("#roll").click();
   await expect(prompt(page)).toContainText("西町站");
@@ -343,7 +383,7 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
   await expect(prompt(page)).toContainText("空服員・薪水 6,000 元");
   await page.getByRole("button", { name: "不轉職、看升遷" }).click();
   await confirm(page);
-  await expect.poll(async () => (await saved(page)).boardTile).toBe(39);
+  await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect(await saved(page)).toMatchObject({
     cash: 76000,
     turn: 1,
@@ -353,11 +393,7 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
 
 for (const debug of ["path", "road"]) {
   test(`除錯 ${debug} 顯示道路向量並選擇對應底圖`, async ({ page }) => {
-    await load(
-      page,
-      { ...city, chenxi: { ...city.chenxi, introSeen: true } },
-      debug,
-    );
+    await load(page, readyCity, debug);
     await expect(page.locator(".road-centerline")).toHaveCount(1);
     await expect(page.locator(".board-world picture img")).toHaveAttribute(
       "src",
@@ -389,6 +425,7 @@ test("舊版聯考落榜存檔從結局進入晨曦市（橫向）", async ({ pa
     });
   await page.getByRole("button", { name: "前往晨曦市" }).click();
   await confirm(page);
+  await pickBeast(page);
   await expect(page.getByRole("heading", { name: "晨曦市棋盤" })).toBeVisible();
   await expect
     .poll(async () => (await saved(page)).chenxi.introSeen)
@@ -399,3 +436,160 @@ test("舊版聯考落榜存檔從結局進入晨曦市（橫向）", async ({ pa
     stage: "chenxi",
   });
 });
+
+for (const [direction, viewport] of [
+  ["landscape", { width: 1280, height: 720 }],
+  ["portrait", { width: 390, height: 844 }],
+] as const) {
+  test.describe(`戰鬥 A 步 ${direction}`, () => {
+    test.use({ viewport });
+
+    const capture = async (page: Page, scene: string) => {
+      if (process.env.BATTLE_SCREENSHOTS)
+        await page.screenshot({
+          path: `${process.env.BATTLE_SCREENSHOTS}/${scene}-${direction}.png`,
+        });
+    };
+
+    test("舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
+      page,
+    }) => {
+      const { beast: _beast, ...legacy } = readyCity.chenxi;
+      await load(
+        page,
+        {
+          ...readyCity,
+          turn: 35,
+          stats: { ...city.stats, fitness: 250 },
+          chenxi: legacy as Save["chenxi"],
+        },
+        "chenxi",
+      );
+      await expect(
+        page.getByRole("dialog", { name: "選擇你的靈獸" }),
+      ).toBeVisible();
+      await expect(page.locator("#roll")).toBeDisabled();
+      await capture(page, "starter");
+      await pickBeast(page);
+      await expect
+        .poll(async () => (await saved(page)).chenxi.beast)
+        .toEqual({ species: "shuoxin", level: 1, xp: 0 });
+      await page.reload();
+      await page.getByRole("button", { name: "繼續遊戲" }).click();
+      await page.locator("#use-0").click();
+      await expect(
+        page.getByRole("dialog", { name: "選擇你的靈獸" }),
+      ).toHaveCount(0);
+      await menu(page, "抽卡");
+      await expect(
+        page.getByRole("dialog", { name: "抽到戰鬥卡" }),
+      ).toContainText("暴擊・火・普通");
+      await expect
+        .poll(async () => (await saved(page)).chenxi.hand)
+        .toEqual(["critical"]);
+      await expect(page.locator("#battle-hand")).toHaveText("戰鬥卡 1");
+      await capture(page, "card-draw");
+      await page
+        .getByRole("dialog", { name: "抽到戰鬥卡" })
+        .getByRole("button", { name: "確定" })
+        .click();
+      await page.getByRole("button", { name: "戰鬥卡 1" }).click();
+      const hand = page.getByRole("dialog", { name: "戰鬥卡" });
+      await expect(hand).toContainText("暴擊");
+      await hand.getByRole("button", { name: "關閉" }).click();
+      await menu(page, "滿手牌");
+      await menu(page, "平常戰");
+      await page.getByRole("button", { name: "親自戰鬥" }).click();
+      const battle = page.locator(".battle-view");
+      await expect(page.locator("#roll")).toBeDisabled();
+      for (const control of await battle.getByRole("button").all()) {
+        const box = (await control.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        if (await control.isEnabled()) await control.click({ trial: true });
+      }
+      await expect(
+        battle.getByRole("button", { name: "普通攻擊" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        battle.getByRole("button", { name: "必殺技" }),
+      ).toBeFocused();
+      const berserk = battle.getByRole("button", { name: /^狂化/ });
+      await berserk.focus();
+      await page.keyboard.press("Space");
+      await battle.getByRole("button", { name: /^暴擊/ }).click();
+      await expect(berserk).toHaveAttribute("aria-pressed", "true");
+      await capture(page, "playing-cards");
+      await battle
+        .getByRole("button", { name: "出牌", exact: true })
+        .press("Enter");
+      await expect(battle.locator(".battle-chain")).toHaveText("靈能連鎖・火");
+      await capture(page, "chain");
+      await battle.getByRole("button", { name: "必殺技" }).click();
+      await expect(battle.locator(".battle-log")).toContainText("拚命三郎");
+      await expect(prompt(page)).toContainText("戰鬥勝利");
+      await expect
+        .poll(() => saved(page))
+        .toMatchObject({
+          cash: city.cash + 4100,
+          chenxi: {
+            beast: { level: 2, xp: 10 },
+            battles: { wins: 1, thugWins: 1, styleWins: 1 },
+            weaknesses: 1,
+          },
+        });
+      await capture(page, "victory");
+      await confirm(page);
+      await expect.poll(async () => (await saved(page)).turn).toBe(37);
+    });
+
+    test("自動戰鬥勝利只發七成獎勵", async ({ page }) => {
+      await load(page, readyCity, "chenxi");
+      await menu(page, "平常戰");
+      await page.getByRole("button", { name: "自動戰鬥" }).click();
+      await expect(prompt(page)).toContainText("戰鬥勝利");
+      await expect
+        .poll(() => saved(page))
+        .toMatchObject({
+          cash: city.cash + 350,
+          chenxi: {
+            hand: [],
+            beast: { xp: 8 },
+            battles: { wins: 1, styleWins: 0 },
+          },
+        });
+      await confirm(page);
+    });
+
+    for (const job of ["社會新鮮人", "社工"]) {
+      test(`${job}戰敗現金與 HP`, async ({ page }) => {
+        await load(
+          page,
+          {
+            ...readyCity,
+            turn: 36,
+            stats: { ...city.stats, fitness: 0 },
+            chenxi: { ...readyCity.chenxi, hp: 1, job },
+          },
+          "chenxi",
+        );
+        await menu(page, "平常戰");
+        await page.getByRole("button", { name: "自動戰鬥" }).click();
+        await expect(prompt(page)).toContainText("戰鬥落敗");
+        await expect
+          .poll(() => saved(page))
+          .toMatchObject({
+            cash: job === "社工" ? city.cash : 63000,
+            chenxi: { hp: 18, battles: { losses: 1 } },
+          });
+        await confirm(page);
+        await expect.poll(async () => (await saved(page)).chenxi.hp).toBe(24);
+      });
+    }
+  });
+}

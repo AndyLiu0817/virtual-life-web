@@ -1,0 +1,236 @@
+.battle-view {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  overflow: auto;
+  background: #172835;
+  color: #fff4d6;
+  box-sizing: border-box;
+}
+
+.battle-view:modal {
+  display: grid;
+  align-content: safe center;
+}
+
+.battle-view::backdrop {
+  background: #172835;
+}
+
+.battle-panel {
+  width: min(100%, 47rem);
+  margin: auto;
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+
+.battle-panel h2,
+.battle-panel p {
+  margin: 0;
+}
+
+.battle-view button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid #cfb581;
+  border-radius: 9px;
+  padding: 5px;
+  background: #f8e7ba;
+  color: #262333;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.battle-view button:focus-visible {
+  outline: 3px solid #7ae3ff;
+  outline-offset: 2px;
+}
+.battle-view button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.battle-view button[aria-pressed="true"] {
+  color: #fff;
+  background: #344d77;
+}
+
+.battle-starters,
+.battle-actions,
+.battle-hand {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.battle-starters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.battle-starters button,
+.battle-hand button,
+.battle-collection li,
+.battle-card-face {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+}
+
+.battle-icon {
+  display: inline-grid;
+  grid-auto-flow: column;
+  place-items: center;
+  place-content: center;
+  gap: 8px;
+  width: 52px;
+  height: 52px;
+  border-radius: 40%;
+  background: var(--element);
+}
+
+.battle-icon::before,
+.battle-icon::after {
+  content: "";
+  width: 5px;
+  height: 7px;
+  background: #1b2430;
+  border-radius: 100%;
+}
+
+.battle-thug {
+  background: #303f50;
+  gap: 0;
+  grid-auto-flow: row;
+}
+.battle-thug::before,
+.battle-thug::after {
+  background: var(--element);
+}
+.battle-thug::before {
+  width: 17px;
+  height: 17px;
+}
+.battle-thug::after {
+  width: 35px;
+  height: 18px;
+  border-radius: 16px 16px 5px 5px;
+}
+
+.battle-enemy,
+.battle-side,
+.battle-pages,
+.battle-ally {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.battle-hp {
+  display: grid;
+  justify-items: stretch;
+}
+.battle-hp progress {
+  width: 100%;
+  accent-color: #60d0a9;
+}
+.battle-ally .battle-icon {
+  width: 32px;
+  height: 32px;
+  gap: 4px;
+}
+.battle-pages {
+  margin-top: 5px;
+}
+.battle-hand button {
+  min-height: 58px;
+  font-size: 0.82rem;
+}
+.battle-special {
+  font-size: 0.89rem;
+}
+.battle-hand span,
+.battle-collection span {
+  font-size: 0.82rem;
+}
+.battle-hand strong,
+.battle-collection strong,
+.battle-card-face strong {
+  border-bottom: 3px solid var(--element);
+}
+.battle-log {
+  min-height: 3.9em;
+  line-height: 1.3;
+}
+.battle-collection {
+  list-style: none;
+  padding: 0;
+  overflow: auto;
+  max-height: 65dvh;
+}
+.battle-collection li {
+  padding: 6px;
+}
+.battle-damage {
+  color: #ffc270;
+  animation: battle-rise 350ms ease-out both;
+}
+.battle-chain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  text-shadow: 0 2px 6px black;
+  font-size: 2rem;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--element) 48%, transparent);
+  animation: battle-fade 550ms ease-out both;
+}
+.battle-chain span {
+  padding: 0.25em 0.6em;
+  border: 2px solid var(--element);
+  border-radius: 0.45em;
+  background: #172835;
+}
+@keyframes battle-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes battle-fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-chain {
+    background: none;
+    animation-timing-function: step-end;
+  }
+  .battle-damage {
+    animation: none;
+  }
+}
+@media (max-width: 500px) {
+  .battle-starters {
+    grid-template-columns: 1fr;
+  }
+  .battle-hand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .battle-damage {
+    font-size: 0.75rem;
+  }
+}

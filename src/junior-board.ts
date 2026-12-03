@@ -227,7 +227,7 @@ function showBoard(
   const quizDialog = find<HTMLDialogElement>(".assessment-dialog");
   const navigation = Array.from(
     app.querySelectorAll<HTMLButtonElement>(
-      ".board-controls .actions button, [aria-controls=hud-menu]",
+      ".board-controls .actions button, [aria-controls=hud-menu], #battle-hand",
     ),
   );
   syncOverview(true);
@@ -328,6 +328,11 @@ function showBoard(
       button.style.setProperty("--route-face-width", `${faceWidth}cqw`);
       button.style.setProperty("--route-lift", `${lift}cqw`);
       button.style.setProperty("--route-angle", `${angle}deg`);
+      if (city && orientation === "portrait") {
+        const heading = (angle * Math.PI) / 180;
+        button.style.setProperty("--caption-x", String(Math.cos(heading)));
+        button.style.setProperty("--caption-y", String(Math.sin(heading)));
+      }
     }
   }
 

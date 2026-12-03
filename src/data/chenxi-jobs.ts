@@ -1,5 +1,7 @@
 import type { Stat } from "../game/opening";
 
+import { jobCombat, type Special } from "./specials";
+
 type Requirement = readonly [job: string, level: number];
 export interface ChenxiJob {
   tier: number;
@@ -17,8 +19,12 @@ export interface ChenxiJob {
     cash: number;
   };
   skill?: string;
-  specials?: readonly string[];
+  attack: number;
+  defense: number;
+  specials: readonly [Special, Special, Special];
 }
+
+type JobListing = Omit<ChenxiJob, "attack" | "defense" | "specials">;
 
 export const freshman = "社會新鮮人";
 const first = (
@@ -28,7 +34,7 @@ const first = (
   stats: readonly Stat[],
   skill: string,
   examLocked = false,
-): ChenxiJob => ({ tier: 1, name, titles, income, stats, skill, examLocked });
+): JobListing => ({ tier: 1, name, titles, income, stats, skill, examLocked });
 const later = (
   tier: number,
   name: string,
@@ -37,7 +43,7 @@ const later = (
   experience: readonly Requirement[],
   skill: string,
   examLocked = false,
-): ChenxiJob => ({
+): JobListing => ({
   tier,
   name,
   titles,
@@ -50,14 +56,13 @@ const later = (
 const any = (...names: string[]): Requirement[] =>
   names.map((name) => [name, 1]);
 
-export const jobs: readonly ChenxiJob[] = [
+const listings: JobListing[] = [
   {
     tier: 0,
     name: freshman,
     titles: ["實習生", "約聘人員", "正職新人"],
     income: 1,
     examLocked: false,
-    specials: ["拚命三郎", "熱血衝刺", "不屈鬥魂"],
   },
   first(
     "保全",
@@ -471,6 +476,10 @@ export const jobs: readonly ChenxiJob[] = [
     skill: "同時擁有兩種練滿的靈能地圖技",
   },
 ];
+export const jobs: readonly ChenxiJob[] = listings.map((job) => ({
+  ...job,
+  ...jobCombat[job.name],
+}));
 export const jobNames = jobs.map(({ name }) => name);
 export const jobByName = (name: string) =>
   jobs.find((job) => job.name === name)!;

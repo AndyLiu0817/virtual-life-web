@@ -1,3 +1,4 @@
+import { maxHp } from "./data/battle-tuning";
 import { jobByName } from "./data/chenxi-jobs";
 import { progress as chenxiProgress } from "./game/chenxi";
 import { isBoardStage } from "./data/school-board";
@@ -79,7 +80,7 @@ export const boardHudMarkup = (
       <div class="hud-cash"><dt>現金</dt><dd><span class="hud-value"></span></dd></div>
       <div class="hud-turn"><dt>回合</dt><dd></dd></div>
     </dl>
-    ${city ? '<p class="chenxi-progress"></p>' : ""}
+    ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
     <div class="hud-attached" hidden>
       <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
     </div>
@@ -114,6 +115,9 @@ export const boardHudMarkup = (
                 ["build", "跳到自己的街區"],
                 ["metro", "跳到捷運"],
                 ["stub", "跳到主線故事格"],
+                ["battle", "平常戰"],
+                ["card", "抽卡"],
+                ["hand", "滿手牌"],
                 ["10", "下一回提醒剩 10 回"],
                 ["5", "下一回提醒剩 5 回"],
                 ["0", "下一回結束第 60 回"],
@@ -278,6 +282,11 @@ export function boardHud(root: HTMLElement, turns: number) {
       ? `第 ${Math.min(save.turn + 1, turns)} ／ ${turns} 回`
       : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
     if (city) {
+      const limit = maxHp(save.stats.fitness);
+      root.querySelector("#chenxi-hp")!.textContent =
+        `HP ${save.chenxi.hp ?? limit}／${limit}`;
+      root.querySelector("#battle-hand")!.textContent =
+        `戰鬥卡 ${save.chenxi.hand.length}`;
       const line = root.querySelector<HTMLElement>(".chenxi-progress")!;
       line.textContent = [
         ...chenxiProgress(save).map(
@@ -362,7 +371,10 @@ export function boardHud(root: HTMLElement, turns: number) {
       ["收集卡", `${save.cards.length} 張`, save.cards.length > 0],
     ] as const;
     const fields = city
-      ? ([["骰子顆數", "2 顆", true]] as const)
+      ? ([
+          ["骰子顆數", "2 顆", true],
+          ["收集卡（紀念）", `${save.cards.length} 張`, true],
+        ] as const)
       : schoolFields;
     const markup = fields
       .map(

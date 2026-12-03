@@ -1,3 +1,5 @@
+import { isBeastId } from "../data/beasts";
+import { maxHp } from "../data/battle-tuning";
 import { chenxiBoard } from "../data/chenxi-board";
 import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
@@ -34,6 +36,21 @@ export const jobLevelSchema = z.union([
   z.literal(3),
 ]);
 const jobName = z.enum(jobNames);
+export const battleDefaults = () => ({
+  beast: null,
+  hp: null,
+  hand: [],
+  battles: { wins: 0, losses: 0, thugWins: 0, styleWins: 0 },
+  weaknesses: 0,
+});
+
+const battleCounts = z.object({
+  wins: count.default(0),
+  losses: count.default(0),
+  thugWins: count.default(0),
+  styleWins: count.default(0),
+});
+
 const saveFields = z.object({
   version: z.literal(SAVE_VERSION),
   updatedAt: z.iso.datetime(),
@@ -139,6 +156,19 @@ const saveFields = z.object({
     .default([]),
   chenxi: z
     .object({
+      beast: z
+        .object({ species: z.string(), level: count.min(1).max(30), xp: count })
+        .nullable()
+        .default(null)
+        .transform((beast) =>
+          beast && isBeastId(beast.species)
+            ? { ...beast, species: beast.species }
+            : null,
+        ),
+      hp: count.nullable().default(null),
+      hand: z.array(z.string()).default([]),
+      battles: battleCounts.prefault({}),
+      weaknesses: count.max(3).default(0),
       job: jobName.default(freshman),
       jobLevel: jobLevelSchema.default(1),
       history: z.partialRecord(jobName, jobLevelSchema).default({}),
@@ -180,6 +210,17 @@ const saveWithSnapshots = saveFields.extend({
 });
 const saveSchema = saveWithSnapshots
   .transform((save): z.output<typeof saveWithSnapshots> => {
+    for (const snapshot of [
+      save,
+      save.chenxiStart,
+      ...Object.values(save.stageSnapshots),
+    ]) {
+      if (snapshot && snapshot.chenxi.hp !== null)
+        snapshot.chenxi.hp = Math.min(
+          snapshot.chenxi.hp,
+          maxHp(snapshot.stats.fitness),
+        );
+    }
     if (save.stage === "elementary")
       return snapshotStage({
         ...save,
