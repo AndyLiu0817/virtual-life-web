@@ -225,7 +225,7 @@ describe("晨曦市棋盤", () => {
     expect(canRollChenxi(final)).toBe(false);
     expect(finishChenxiTurn(final)).toBe(final);
     expect(importSave(exportSave(final))).toEqual(final);
-    for (const tile of [3, 5, 6, 8, 10, 13, 15, 16])
+    for (const tile of [3, 5, 10, 13, 15])
       expect(stubNotice(tile)).toMatch(/之後開放$/);
     expect(final).toMatchObject({
       chenxiStart: city.chenxiStart,

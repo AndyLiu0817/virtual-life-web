@@ -8,7 +8,8 @@ import { freshman, jobByName, type ChenxiJob } from "../data/chenxi-jobs";
 import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
 import { activeDeity, nextDeity } from "./deities";
-import type { Save } from "./saves";
+import { battleDefaults, type Save } from "./saves";
+import { battleTuning, maxHp } from "../data/battle-tuning";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -25,6 +26,7 @@ export function enterChenxi(save: Save): Save {
     examResultPending: false,
     updatedAt: new Date().toISOString(),
     chenxi: {
+      ...battleDefaults(),
       job: freshman,
       jobLevel: 1 as const,
       history: {},
@@ -240,7 +242,15 @@ export function chenxiStep(save: Save, steps: number) {
     move.save.boardTile === chenxiBoard.start && save.chenxi.job === "創業家"
       ? salary(save) / 2
       : 0;
-  return { ...move, reward, save: { ...move.save, cash: save.cash + reward } };
+  const chenxi =
+    move.save.boardTile === chenxiBoard.start
+      ? { ...move.save.chenxi, hp: null }
+      : move.save.chenxi;
+  return {
+    ...move,
+    reward,
+    save: { ...move.save, chenxi, cash: save.cash + reward },
+  };
 }
 
 export function metroDestination(tile: number) {
@@ -268,10 +278,21 @@ export function finishChenxiTurn(save: Save): Save {
   return {
     ...save,
     turn: save.turn + 1,
+    chenxi: { ...save.chenxi, hp: turnHp(save) },
     deity:
       activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,
     updatedAt: new Date().toISOString(),
   };
+}
+
+function turnHp(save: Save) {
+  if (save.boardTile === chenxiBoard.start || save.chenxi.hp === null)
+    return null;
+  const limit = maxHp(save.stats.fitness);
+  return Math.min(
+    limit,
+    save.chenxi.hp + Math.ceil(limit * battleTuning.turnRecovery),
+  );
 }
 
 export function stubNotice(tile: number) {
@@ -280,6 +301,8 @@ export function stubNotice(tile: number) {
     kind === "start" ||
     kind === "job" ||
     kind === "district" ||
+    kind === "card" ||
+    kind === "battle" ||
     kind === "metro"
   )
     return "";

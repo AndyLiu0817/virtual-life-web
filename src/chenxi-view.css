@@ -82,3 +82,30 @@
   min-height: calc(65px / var(--board-zoom, 1));
   min-width: calc(100px / var(--board-zoom, 1));
 }
+
+.chenxi-hud-battle {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.78rem;
+}
+
+#battle-hand {
+  padding: 0.2em 0.5em;
+  color: #31545a;
+  background: #fff3d7;
+  border: 1px solid #af9675;
+  border-radius: 0.45em;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (orientation: portrait) {
+  .chenxi-route-caption {
+    top: 50%;
+    translate: calc(-50% + var(--caption-x, 0) * 78px / var(--board-zoom, 1))
+      calc(-50% + var(--caption-y, 0) * 78px / var(--board-zoom, 1));
+  }
+}

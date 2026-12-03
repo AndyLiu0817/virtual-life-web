@@ -844,3 +844,33 @@
     }
   }
 }
+
+[data-board-stage="chenxi"] .hud-cash {
+  position: relative;
+}
+
+[data-board-stage="chenxi"] .hud-cash dd {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+[data-board-stage="chenxi"] .hud-cash .hud-delta {
+  position: static;
+  display: block;
+  width: max-content;
+  margin: 2px 0 0;
+  animation-name: chenxi-cash-delta;
+}
+
+@keyframes chenxi-cash-delta {
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+[data-board-stage="chenxi"] .hud-cash .hud-value {
+  display: block;
+}
