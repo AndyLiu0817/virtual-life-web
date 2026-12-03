@@ -664,9 +664,9 @@ function showBoard(
       debug: debugChenxi,
       persist,
       getSave: () => save,
-      update(updated) {
+      update(updated, refresh = true) {
         save = updated;
-        status();
+        if (refresh) status();
       },
       place: () => placePawn("stand"),
       animateStep,

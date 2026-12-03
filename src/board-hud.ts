@@ -340,7 +340,7 @@ export function boardHud(root: HTMLElement, turns: number) {
           (key) => save.stats[key] - old.stats[key],
         ),
       ];
-      delta(cash, changes[0]);
+      delta(city ? cash.querySelector("dd")! : cash, changes[0]);
       if (changes.some((change) => change > 0)) playEffect("gain");
       if (changes.some((change) => change < 0)) playEffect("loss");
     }

@@ -214,6 +214,21 @@ export class Battle {
     return this.amounts(kind).reduce((sum, amount) => sum + amount, 0);
   }
 
+  private get attackMultiplier() {
+    return (
+      this.attackFactor *
+      this.amounts("boost").reduce((total, amount) => total * (1 + amount), 1)
+    );
+  }
+
+  get currentAttack() {
+    return this.hero.attack * this.attackMultiplier * (this.critical ? 1.5 : 1);
+  }
+
+  get currentDefense() {
+    return this.hero.defense * this.defenseFactor;
+  }
+
   private strike(
     label: string,
     attack: number,
@@ -228,12 +243,7 @@ export class Battle {
       this.enemy.defense * (1 - Math.min(tuning.maxBreak, this.sum("break")));
     let factor = 1;
     if (hero) {
-      factor =
-        this.attackFactor *
-        this.amounts("boost").reduce(
-          (total, amount) => total * (1 + amount),
-          1,
-        );
+      factor = this.attackMultiplier;
       if (this.critical && !fixedCritical) {
         factor *= 1.5;
         this.critical = false;
@@ -384,7 +394,7 @@ export class Battle {
     const amount = damage(
       enemy.attack,
       power,
-      this.hero.defense * this.defenseFactor,
+      this.currentDefense,
       this.random,
       1,
       1 - Math.min(tuning.maxWeaken, this.sum("weaken")),

@@ -1,6 +1,5 @@
 import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
-import { cardIds, battleCards, drawBattleCard } from "./data/battle-cards";
-import { beastStats } from "./data/beasts";
+import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
 import heroBoy from "../art/hero_boy_uni_final.jpg";
 import heroGirl from "../art/hero_girl_uni_final.jpg";
@@ -40,7 +39,7 @@ interface CityControls {
   debug: boolean;
   persist(showNotice?: boolean): void;
   getSave(): Save;
-  update(save: Save): void;
+  update(save: Save, refresh?: boolean): void;
   place(): void;
   animateStep(from: number, to: number): Promise<void>;
   chooseRoute(steps: number): Promise<void>;
@@ -207,35 +206,12 @@ export function bindChenxiTurns(controls: CityControls) {
       "",
       ["親自戰鬥", "自動戰鬥"],
     );
-    if (mode === 1) battle.auto();
-    else await playBattle(app, battle);
-    const result = settleBattle(battle);
-    commit(result.save);
-    const details = [
-      `戰鬥 ${battle.round} 回合・HP ${result.save.chenxi.hp}／${battle.hero.hp}`,
-      ...(result.cash
-        ? [`現金 +${money(result.cash)}・靈獸經驗 +${result.xp}`]
-        : []),
-      ...(result.bonus ? [`出場獎金 ${money(result.bonus)}`] : []),
-      ...(result.penalty ? [`現金 −${money(result.penalty)}`] : []),
-      ...(result.drop
-        ? [`獲得戰鬥卡「${battleCards[result.drop].name}」`]
-        : []),
-      ...(result.upgraded
-        ? [
-            `${beastStats(result.upgraded.species, result.upgraded.level).name} 升到 Lv${result.upgraded.level}`,
-          ]
-        : []),
-      ...(battle.outcome === "win" && !battle.enemy.species
-        ? [`掌握到追獵者的一個弱點（${result.save.chenxi.weaknesses}／3）`]
-        : []),
-    ];
-    await prompt(
-      { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤退" }[
-        battle.outcome!
-      ],
-      details.join("。"),
-    );
+    await playBattle(app, battle, mode === 1, () => {
+      const result = settleBattle(battle);
+      update(result.save, false);
+      persist(false);
+      return result;
+    });
   }
 
   async function landing() {
