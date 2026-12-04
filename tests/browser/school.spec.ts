@@ -283,6 +283,7 @@ for (const viewport of [landscape, portrait]) {
         await capture(page, "university-intro");
         await page.getByRole("button", { name: "開始", exact: true }).click();
         await page.getByRole("button", { name: /保留研習社/ }).click();
+        await expect(page.locator("#roll")).toBeEnabled();
         await expect(page.locator(".hud-turn dd")).toHaveText("1 ／ 40");
         await page.reload();
         await openSlot(page);
