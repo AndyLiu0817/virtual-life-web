@@ -145,34 +145,16 @@
 }
 
 .battle-play {
-  --center-y: 60%;
-  --ring-width: calc(100% - 20px);
-  --ring-height: min(52.5vw, 94dvh);
-  --stance: 0.44;
-  --step-x: calc(var(--ring-width) * var(--stance) / 4);
-  --step-y: calc(var(--ring-height) * var(--stance) / 4);
-  --actor-height: clamp(182px, 26dvh, 194px);
+  --center-y: 58%;
   --card-width: clamp(44px, 7.5vw, 96px);
   --hud-top: max(16px, env(safe-area-inset-top));
   --hud-edge: 10px;
-  --timer-gap: 104px;
-  --map: url("../art/map_chenxi_noroad_landscape_final.jpg");
+  --timer-gap: 120px;
   position: relative;
   isolation: isolate;
   height: 100%;
   overflow: hidden;
   font-weight: 700;
-}
-
-.battle-play::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(#24303538, #24303538),
-    var(--map) center / cover;
-  filter: grayscale(1) brightness(0.78);
 }
 
 .battle-play :is(h2, h3, p, dl, dd) {
@@ -212,10 +194,11 @@
   white-space: nowrap;
   box-sizing: border-box;
   padding: 2px 9px;
-  border: 2px solid #171a19;
-  border-radius: 2px;
-  background: #fffdf6;
-  color: #141817;
+  border: 1px solid #b5865a;
+  border-radius: 10px;
+  background: linear-gradient(#fff9ee, #fff0d8 55%, #dbc0a1);
+  box-shadow: 0 2px 4px #47281555;
+  color: #362218;
   font-size: 24px;
   line-height: 1.2;
 }
@@ -240,6 +223,9 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  background: #704629db;
+  border-radius: 8px;
+  padding-inline: 5px 0;
 }
 .battle-hp > span {
   color: #ffec9a;
@@ -247,6 +233,7 @@
 }
 .battle-side .battle-hp {
   flex-direction: row-reverse;
+  padding-inline: 0 5px;
 }
 .battle-hp-track {
   position: relative;
@@ -273,83 +260,43 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: 0;
-  border-radius: 3px;
+  border: 1px solid #7a3726;
+  border-radius: 8px;
   background: #51292b;
 }
 .battle-hp progress::-webkit-progress-bar {
   background: #51292b;
 }
 .battle-hp progress::-webkit-progress-value {
-  background: #bd3737;
+  background: linear-gradient(#ffaca4, #e45645 48%, #ba2c23 55%, #9e291c);
 }
 .battle-hp progress::-moz-progress-bar {
-  background: #bd3737;
+  background: linear-gradient(#ffaca4, #e45645 48%, #ba2c23 55%, #9e291c);
 }
 
 .battle-arena {
   position: absolute;
   inset: 0;
 }
-.battle-platform {
+/* Center the cover image and its character coordinates as one stage. */
+.battle-stage {
+  --stage-ratio: calc(1280 / 720);
+  --actor-height: calc(187 / 720 * 100cqh);
+  --enemy-x: 39%;
+  --enemy-y: 49%;
+  --hero-x: 61%;
+  --hero-y: 70%;
+  --ally-x: 77%;
+  --ally-y: 66%;
   position: absolute;
-  inset: var(--center-y) auto auto 50%;
-  width: var(--ring-width);
-  height: var(--ring-height);
+  top: 50%;
+  left: 50%;
   translate: -50% -50%;
-  filter: drop-shadow(0 4px 0 #2d2418);
-}
-.battle-platform::before,
-.battle-floor,
-.battle-floor::before,
-.battle-floor::after {
-  content: "";
-  position: absolute;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-.battle-platform::before {
-  inset: 18px 0 -24px;
-  background: linear-gradient(90deg, #5c482c 50%, #3c301f 50%);
-}
-.battle-floor {
-  inset: 0;
-  background: linear-gradient(
-    155deg,
-    #aa8c56,
-    #f2dc9e 47%,
-    #806239 52%,
-    #d0b579 76%
-  );
-}
-.battle-floor::before {
-  inset: 4px 10px;
-  background: linear-gradient(
-    156deg,
-    #dcc591,
-    #886d43 49%,
-    #c2a675 54%,
-    #efdbab 82%
-  );
-}
-.battle-floor::after {
-  inset: 19px 36px;
-  background:
-    radial-gradient(ellipse 7px 4px at 50% 50%, #ab8f5570 90%, transparent)
-      center / 112px 60px,
-    radial-gradient(ellipse 6px 3px at 50% 50%, #f8e8bb9c 90%, transparent)
-      calc(50% + 56px) calc(50% + 30px) / 112px 60px,
-    radial-gradient(ellipse at center, #f1e1b8, #d5bc83 76%);
-}
-.battle-platform i {
-  position: absolute;
-  inset: -9px 50% 50% 3px;
-  clip-path: polygon(100% 0, 100% 6%, 0 100%, 0 94%);
-  background: linear-gradient(#a3d2d5, #8db9be) padding-box;
-  filter: drop-shadow(0 5px 0 #23474d);
-}
-.battle-platform i:last-child {
-  inset: -9px 3px 50% 50%;
-  transform: scaleX(-1);
+  width: max(100%, calc(100dvh * var(--stage-ratio)));
+  aspect-ratio: var(--stage-ratio);
+  container-type: size;
+  height: max(100%, calc(100vw / var(--stage-ratio)));
+  background: url("../art/battle/arena_city_landscape.png") center / 100% 100%;
 }
 
 .battle-actor {
@@ -364,29 +311,48 @@
 .battle-actor::before {
   content: "";
   position: absolute;
-  inset: auto 0 -5px;
+  inset: auto 8% -8px;
   height: 20px;
   z-index: -1;
   border-radius: 50%;
-  background: #392e227d;
+  background: #392e2280;
+  filter: blur(4px);
 }
 .battle-opponent {
-  left: calc(50% - var(--step-x));
-  top: calc(var(--center-y) - var(--step-y));
+  left: var(--enemy-x);
+  top: var(--enemy-y);
 }
 .battle-hero {
-  left: calc(50% + var(--step-x));
-  top: calc(var(--center-y) + var(--step-y));
+  left: var(--hero-x);
+  top: var(--hero-y);
 }
 .battle-hero img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.battle-opponent > .battle-icon {
-  align-self: center;
-  width: 80px;
-  height: 105px;
+.battle-actor[data-sprite] {
+  width: calc(var(--actor-height) * var(--sprite-scale) * var(--sprite-aspect));
+  height: calc(var(--actor-height) * var(--sprite-scale));
+}
+.battle-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.battle-sprite-crop {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.battle-sprite-crop img {
+  position: absolute;
+  max-width: none;
+}
+.battle-sprite-flipped .battle-sprite-crop {
+  transform: scaleX(-1);
 }
 .battle-dummy {
   align-self: end;
@@ -414,19 +380,9 @@
   font-size: 10px;
 }
 .battle-ally {
-  position: absolute;
-  left: min(calc(50% + var(--step-x) + 65px), calc(100% - 34px));
-  top: calc(var(--center-y) + var(--step-y) - 145px);
-  translate: -50% 0;
+  left: var(--ally-x);
+  top: var(--ally-y);
   text-align: center;
-}
-.battle-ally .battle-icon {
-  width: 61px;
-  height: 55px;
-}
-.battle-ally small {
-  left: 50%;
-  translate: -50% 0;
 }
 .battle-ally strong {
   position: absolute;
@@ -462,7 +418,7 @@
 }
 .battle-hit,
 .battle-cue,
-.battle-ally-active .battle-icon {
+.battle-ally-active .battle-sprite {
   animation: battle-flash 1s ease-out;
 }
 @keyframes battle-flash {
@@ -529,11 +485,18 @@
   grid-template-rows: auto 1fr auto;
   gap: 3px;
   padding: 4px 2px;
-  background: #ffecc4;
+  background: linear-gradient(
+    #fff8eb,
+    color-mix(in srgb, var(--element) 23%, #fff3e0)
+  );
+  border-color: color-mix(in srgb, var(--element) 72%, #423326);
+  box-shadow:
+    inset 0 0 0 1px #fffc,
+    0 2px 3px #4b2b2b42;
   font-weight: 750;
 }
 .battle-play .battle-hand button[aria-pressed="true"] {
-  background: #ffd88b;
+  background: linear-gradient(#fff0bc, #f3bf6f);
   color: #2c2116;
   border-color: #994414;
   box-shadow: inset 0 0 0 1px #c05b22;
@@ -556,9 +519,11 @@
   place-items: center;
   width: 64%;
   aspect-ratio: 1;
-  border: 1px solid #302314;
+  border: 1px solid color-mix(in srgb, var(--element) 64%, #4e3b2c);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--element) 74%, #222835);
+  background:
+    radial-gradient(at 35% 18%, #fff7, transparent 55%),
+    color-mix(in srgb, var(--element) 35%, #b5a989);
 }
 .battle-card-symbol::after {
   content: "";
@@ -567,13 +532,59 @@
   background: #ffe59e;
   clip-path: polygon(50% 0, 100% 85%, 0 85%);
 }
+.battle-card-symbol[data-element="火"]::after {
+  border-radius: 60% 38% 55% 49%;
+  clip-path: polygon(
+    61% 0,
+    72% 11%,
+    81% 27%,
+    78% 44%,
+    87% 53%,
+    96% 40%,
+    100% 72%,
+    94% 88%,
+    78% 100%,
+    24% 100%,
+    8% 88%,
+    3% 73%,
+    10% 51%,
+    22% 64%,
+    34% 49%,
+    28% 28%,
+    45% 36%,
+    55% 25%
+  );
+  background: radial-gradient(
+    ellipse at 50% 80%,
+    #ffe780 5%,
+    #ffa833 32%,
+    #c84422 70%
+  );
+}
 .battle-card-symbol[data-element="水"]::after {
-  clip-path: circle(43%);
-  background: #c6ebff;
+  clip-path: none;
+  border-radius: 12% 75% 70% 75%;
+  transform: rotate(42deg) scale(0.86);
+  background: radial-gradient(
+    ellipse at 28% 29%,
+    #dcf7f9 2%,
+    #69c1da 27%,
+    #24779f 76%
+  );
 }
 .battle-card-symbol[data-element="木"]::after {
-  clip-path: polygon(50% 0, 98% 62%, 50% 100%, 2% 62%);
-  background: #d4ffb1;
+  clip-path: none;
+  border-radius: 72% 0 68% 0;
+  transform: rotate(-22deg) scale(0.9);
+  background:
+    linear-gradient(
+      135deg,
+      transparent 48%,
+      #d5dd95 50%,
+      #577236 53%,
+      transparent 55%
+    ),
+    linear-gradient(50deg, #3e6830, #adc473 72%);
 }
 .battle-card-symbol[data-element="雷"]::after {
   clip-path: polygon(60% 0, 9% 56%, 43% 56%, 32% 100%, 93% 37%, 58% 37%);
@@ -678,21 +689,27 @@
 }
 .battle-actions
   :is([data-battle-action="play"], [data-battle-action="special"]) {
-  background: #192329;
-  color: #ffedb9;
+  border-color: #245b58;
+  background: linear-gradient(#9bd9d4, #599e9a 47%, #347a77 53%, #22514e);
+  box-shadow:
+    inset 0 1px 2px #bce0db,
+    0 2px 4px #54392366;
+  color: #fff9e5;
+  text-shadow: 0 1px 2px #173c39;
 }
 .battle-actions button:disabled {
   opacity: 1;
-  color: #c9bc9c;
+  color: #f3edd8;
+  filter: saturate(0.62);
 }
 .battle-combat-stats {
   grid-area: stats;
   display: grid;
   align-content: center;
   padding: 4px 7px;
-  border: 1px solid #685c48;
-  border-radius: 5px;
-  background: #fffdf6;
+  border: 1px solid #a78868;
+  border-radius: 7px;
+  background: linear-gradient(#fffdf6, #f5e7d5);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -746,15 +763,11 @@
 
 @media (orientation: portrait) {
   .battle-play {
-    --center-y: calc(40% + clamp(0px, (844px - 100dvh) * 0.2, 13px));
-    --ring-width: 850px;
-    --ring-height: calc(var(--ring-width) * 0.525);
-    --actor-height: 187px;
+    --center-y: 48%;
     --card-width: calc((100vw - 133px) / 4);
     --hud-top: max(28px, calc(env(safe-area-inset-top) + 8px));
     --hud-edge: 6px;
-    --timer-gap: 100px;
-    --map: url("../art/map_chenxi_noroad_portrait_final.jpg");
+    --timer-gap: 112px;
   }
   .battle-enemy,
   .battle-side {
@@ -772,15 +785,38 @@
   .battle-hp-track strong {
     font-size: 12px;
   }
+  .battle-stage {
+    --stage-ratio: calc(390 / 844);
+    --actor-height: 187px;
+    --enemy-x: 24%;
+    --enemy-y: 45%;
+    --hero-x: 56%;
+    --hero-y: 66%;
+    --ally-y: 55%;
+    background-image: url("../art/battle/arena_city_portrait.png");
+  }
   .battle-actor {
     width: 82px;
+  }
+  .battle-opponent[data-sprite] {
+    left: max(
+      var(--enemy-x),
+      calc(
+        50% - 50vw + 5px + var(--actor-height) * var(--sprite-scale) *
+          var(--sprite-aspect) / 2
+      )
+    );
+  }
+  .battle-ally {
+    left: calc(50% + 50vw - 5px);
+    translate: -100% -100%;
+  }
+  .battle-spotlight:has(.battle-cue) {
+    left: 29%;
   }
   .battle-cue {
     font-size: 16px;
     -webkit-text-stroke-width: 3px;
-  }
-  .battle-ally {
-    top: calc(var(--center-y) + var(--step-y) - 142px);
   }
   .battle-controls {
     gap: 5px;
@@ -860,7 +896,7 @@
 @media (prefers-reduced-motion: reduce) {
   .battle-hit,
   .battle-cue,
-  .battle-ally-active .battle-icon {
+  .battle-ally-active .battle-sprite {
     animation: none;
   }
 }

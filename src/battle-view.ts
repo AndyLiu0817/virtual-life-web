@@ -1,5 +1,6 @@
 import boy from "./board-art/university/boy-stand.webp";
 import girl from "./board-art/university/girl-stand.webp";
+import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
 import { openAudioDialog, playEffect } from "./audio";
 import { battleCards, isCardId, type CardId } from "./data/battle-cards";
 import {
@@ -154,6 +155,16 @@ export function playBattle(
   dialog.classList.add("battle-session");
   const active = battle.save.chenxi.beast;
   const ally = active && beastStats(active.species, active.level);
+  const allySprite = ally && beastSprite(ally.name);
+  // The current game has single-enemy battles. Skin the two existing
+  // hunter variants without changing their encounter or adding a wave.
+  const hunterArsenal: Record<string, string> = {
+    黑幫手下甲: "裂稜",
+    黑幫手下乙: "障幕",
+  };
+  const enemySprite = beastSprite(
+    hunterArsenal[battle.enemy.name] ?? battle.enemy.name,
+  );
   const selected = new Set<number>();
   const pageSize = 8;
   let page = 0;
@@ -200,13 +211,14 @@ export function playBattle(
           <div class="battle-side"><h2></h2>${hpBar("主角", battle.hp, battle.hero.hp)}</div>
         </header>
         <section class="battle-arena" aria-label="擂台">
-          <div class="battle-platform" aria-hidden="true"><div class="battle-floor"></div><i></i><i></i></div>
-          <div class="battle-actor battle-opponent" aria-label="${enemy.name}">
-            ${enemy.species ? icon(enemy.element) : '<span class="battle-dummy" aria-hidden="true"></span>'}
-            <small>${enemy.name}${enemy.species ? "" : "（暫代）"}</small>${hits(outgoing)}
+          <div class="battle-stage">
+            <div class="battle-actor battle-opponent" aria-label="${enemy.name}" ${enemySprite ? spriteSizing(enemySprite) : ""}>
+              ${enemySprite ? spriteMarkup(enemySprite, "opponent") : '<span class="battle-dummy" aria-hidden="true"></span>'}
+              <small>${enemySprite?.name ?? `${enemy.name}（暫代）`}</small>${hits(outgoing)}
+            </div>
+            ${ally ? `<div class="battle-actor battle-ally${hasAssist() ? " battle-ally-active" : ""}" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally") : icon(ally.element)}<small>${ally.name}</small>${hasAssist() ? `<strong>${ally.name} 助攻</strong>` : ""}</div>` : ""}
+            <div class="battle-actor battle-hero"><img src="${battle.save.gender === "girl" ? girl : boy}" alt="">${hits(incoming)}</div>
           </div>
-          <div class="battle-actor battle-hero"><img src="${battle.save.gender === "girl" ? girl : boy}" alt="">${hits(incoming)}</div>
-          ${ally ? `<div class="battle-ally${hasAssist() ? " battle-ally-active" : ""}">${icon(ally.element)}<small>${ally.name}</small>${hasAssist() ? `<strong>${ally.name} 助攻</strong>` : ""}</div>` : ""}
           <div class="battle-spotlight" aria-live="polite">
             ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}
             ${cues.length ? `<div class="battle-cue">${cues.map(({ className, text }) => `<span class="${className}">${text}</span>`).join("")}</div>` : ""}
@@ -238,7 +250,7 @@ export function playBattle(
                     id === "swap" ? "魔王戰才能用" : card.description;
                   return `<div class="battle-card-slot">
                   ${selected.has(index) && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(slot / 4)}" style="--slot:${slot % 4}">${hint}</span>` : ""}
-                  <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" title="${hint}" aria-pressed="${selected.has(index)}" ${id === "swap" || locked ? "disabled" : ""} style="--element:${color(card.element)}">
+                  <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" title="${hint}" aria-pressed="${selected.has(index)}" ${id === "swap" || locked ? "disabled" : ""} data-element="${card.element}" style="--element:${color(card.element)}">
                     <strong><i>${card.element}</i>${card.name}</strong>
                     <span class="battle-card-symbol" data-element="${card.element}" aria-hidden="true"></span>
                     <b>${shortEffects[id]}</b>

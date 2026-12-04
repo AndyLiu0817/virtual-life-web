@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import manifest from "../../docs/battle-art/manifest.json" with { type: "json" };
 import { cardIds } from "../../src/data/battle-cards";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
@@ -458,7 +459,17 @@ async function checkControls(
     (await battle.locator(".battle-hp").all()).map((bar) => bar.boundingBox()),
   );
   const actions = await battle.locator(".battle-actions").boundingBox();
-  await expect(battle.locator(".battle-platform")).toBeVisible();
+  const stage = battle.locator(".battle-stage");
+  await expect(stage).toBeVisible();
+  await expect(stage).toHaveCSS(
+    "background-image",
+    new RegExp(
+      viewport.width < viewport.height
+        ? "arena_city_portrait"
+        : "arena_city_landscape",
+    ),
+  );
+  const stageBox = (await stage.boundingBox())!;
   const timer = (await battle.locator(".battle-timer").boundingBox())!;
   expect(timer.y).toBeGreaterThanOrEqual(viewport.width < 500 ? 28 : 16);
   const left = hp[0]!;
@@ -476,21 +487,33 @@ async function checkControls(
       actor.boundingBox(),
     ),
   );
-  const [enemy, hero] = actors.map((box) => box!);
+  const [enemy, , hero] = actors.map((box) => box!);
+  const center = (box: Box) => box.x + box.width / 2;
+  expect(center(enemy)).toBeLessThan(center(hero));
+  expect(enemy.y + enemy.height).toBeLessThan(hero.y + hero.height);
   const portrait = viewport.width < 500;
-  expect((enemy.x + enemy.width / 2) / viewport.width).toBeCloseTo(
-    portrait ? 0.25 : 0.39,
-    1,
+  expect((center(hero) - stageBox.x) / stageBox.width).toBeCloseTo(
+    portrait ? 0.56 : 0.61,
+    2,
   );
-  expect((hero.x + hero.width / 2) / viewport.width).toBeCloseTo(
-    portrait ? 0.75 : 0.61,
-    1,
+  expect((hero.y + hero.height - stageBox.y) / stageBox.height).toBeCloseTo(
+    portrait ? 0.66 : 0.7,
+    2,
   );
-  expect((hero.y + hero.height) / viewport.height).toBeCloseTo(
-    portrait ? 0.46 : 0.71,
-    1,
-  );
-  expect(hero.height).toBeGreaterThanOrEqual(180);
+  expect(hero.height).toBeGreaterThanOrEqual(187);
+  for (const sprite of await battle.locator("[data-sprite]").all()) {
+    const name = await sprite.getAttribute("data-sprite");
+    const asset = manifest.beasts.find((entry) => entry.name === name)!;
+    const img = sprite.locator("img");
+    await expect
+      .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBe(asset.pixelSize[0]);
+    const box = (await sprite.boundingBox())!;
+    expect(box.height).toBeCloseTo(hero.height * asset.heightScale, 1);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    for (const bar of hp) expect(overlaps(box, bar!)).toBe(false);
+  }
   for (const control of await battle.getByRole("button").all()) {
     const box = (await control.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
@@ -612,6 +635,11 @@ for (const [direction, viewport] of [
         ),
       ).toEqual(direction.startsWith("portrait") ? [4, 4] : [8]);
       await checkControls(page, viewport);
+      await expect(battle.locator(".battle-opponent img")).toHaveAttribute(
+        "alt",
+        "裂稜",
+      );
+      await capture(page, "hunter-lieleng");
       await battle.getByRole("button", { name: "下一頁" }).press("Enter");
       await expect(cards).toHaveCount(8);
       await battle.getByRole("button", { name: "上一頁" }).press("Enter");
@@ -726,6 +754,52 @@ for (const [direction, viewport] of [
       await expect(battleResult(page)).toContainText("+1,470 元");
       await finishBattle(page);
     });
+
+    for (const [scene, level, random] of [
+      ["hunter-zhangmu", 1, 0.4],
+      ["beast-stage-three", 20, 0.8],
+      ["battle-standard", 1, 0.8],
+    ] as const) {
+      test(`戰鬥美術 ${scene} 載入並完整顯示`, async ({ page }) => {
+        const requested = new Set<string>();
+        page.on("request", (request) => {
+          if (
+            request.resourceType() === "image" &&
+            request.url().includes("/art/beasts/")
+          )
+            requested.add(request.url().split("?")[0]);
+        });
+        await load(
+          page,
+          {
+            ...readyCity,
+            chenxi: {
+              ...readyCity.chenxi,
+              hand: cardIds.slice(0, 8),
+              beast: { species: "shuoxin", level, xp: 0 },
+            },
+          },
+          "chenxi",
+          random,
+        );
+        await menu(page, "平常戰");
+        await page.getByRole("button", { name: "親自戰鬥" }).click();
+        const battle = page.locator(".battle-session");
+        await expect(battle.locator(".battle-hand button")).toHaveCount(8);
+        await expect(battle.locator(".battle-ally img")).toHaveAttribute(
+          "alt",
+          level === 20 ? "赫輪" : "爍芯",
+        );
+        if (scene === "hunter-zhangmu")
+          await expect(battle.locator(".battle-opponent img")).toHaveAttribute(
+            "alt",
+            "障幕",
+          );
+        await checkControls(page, viewport);
+        expect(requested.size).toBe(2);
+        await capture(page, scene);
+      });
+    }
 
     test("自動戰鬥勝利只發七成獎勵", async ({ page }) => {
       await load(page, readyCity, "chenxi");
