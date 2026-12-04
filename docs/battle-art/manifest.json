@@ -1,0 +1,735 @@
+{
+  "note": "定稿戰鬥美術與靈獸 sprite 清單。圖檔不可修改（md5 固定）。heightScale 以小晴高=1.0 為基準；繪製高度＝小晴繪製高度×heightScale，以 sprite 透明邊界（alphaBBox）的高度為準，不要用 PNG 整張高度或寬度推算。",
+  "heroHeightReference": "小晴=1.0",
+  "arenas": [
+    {
+      "file": "art/battle/arena_city_landscape.png",
+      "size": [
+        1280,
+        720
+      ],
+      "md5": "5679ffa21b36cbb0426e289b0b48db50"
+    },
+    {
+      "file": "art/battle/arena_city_portrait.png",
+      "size": [
+        390,
+        844
+      ],
+      "md5": "b7cf53369b711b1b807be1986c9d5ad0"
+    }
+  ],
+  "styleReferences": [
+    {
+      "file": "docs/battle-art/ui_style_A.png",
+      "size": [
+        1280,
+        720
+      ],
+      "md5": "5a39a5a04543ded22bc6bdbc64c5751e"
+    },
+    {
+      "file": "docs/battle-art/card_style_A.png",
+      "size": [
+        1280,
+        720
+      ],
+      "md5": "94838b78ecbf1d04760ffd28bc4be0c8"
+    }
+  ],
+  "beasts": [
+    {
+      "id": "01",
+      "name": "爍芯",
+      "element": "火",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_01_shuoxin.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        899,
+        982
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        893,
+        976
+      ],
+      "alphaHeight": 970,
+      "md5": "5456b14ab765b5f96963010b85662f68"
+    },
+    {
+      "id": "01",
+      "name": "炎弧",
+      "element": "火",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_01_stage2_yanhu.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        906,
+        994
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        900,
+        988
+      ],
+      "alphaHeight": 982,
+      "md5": "69cbbaffd76846defe8061b3b8bd3723"
+    },
+    {
+      "id": "01",
+      "name": "赫輪",
+      "element": "火",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_01_stage3_helun.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        928,
+        1006
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        922,
+        1000
+      ],
+      "alphaHeight": 994,
+      "md5": "8b7f875d7e258458edd0ec6364db0047"
+    },
+    {
+      "id": "02",
+      "name": "溟珠",
+      "element": "水",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_02_mingzhu.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        989,
+        834
+      ],
+      "alphaBBox": [
+        5,
+        6,
+        983,
+        829
+      ],
+      "alphaHeight": 823,
+      "md5": "2f7128ba058219eba8722bba846e79c1"
+    },
+    {
+      "id": "02",
+      "name": "澄幕",
+      "element": "水",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_02_stage2_chengmu.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        984,
+        959
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        979,
+        954
+      ],
+      "alphaHeight": 949,
+      "md5": "1a1096b644eb71f3189f4e80b56085c9"
+    },
+    {
+      "id": "02",
+      "name": "瀚澄",
+      "element": "水",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_02_stage3_hancheng.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        1004,
+        929
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        1001,
+        923
+      ],
+      "alphaHeight": 918,
+      "md5": "da5d98ddf16a8fc3c660169d6b7c4b4f"
+    },
+    {
+      "id": "03",
+      "name": "青縷",
+      "element": "木",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_03_qinglv.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        672,
+        983
+      ],
+      "alphaBBox": [
+        5,
+        6,
+        666,
+        977
+      ],
+      "alphaHeight": 971,
+      "md5": "875c7393cad4f10d19894a0e0fd2aeee"
+    },
+    {
+      "id": "03",
+      "name": "翠脈",
+      "element": "木",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_03_stage2_cuimai.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        772,
+        979
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        766,
+        974
+      ],
+      "alphaHeight": 969,
+      "md5": "54226e21efbadfce2eaf34623b5b69c0"
+    },
+    {
+      "id": "03",
+      "name": "碧絡",
+      "element": "木",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_03_stage3_biluo.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        868,
+        1004
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        862,
+        998
+      ],
+      "alphaHeight": 993,
+      "md5": "609bf65431a4ae1b36bc20211260f5d5"
+    },
+    {
+      "id": "04",
+      "name": "霓芯",
+      "element": "火",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_04_stage1_nixin.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        898,
+        936
+      ],
+      "alphaBBox": [
+        5,
+        6,
+        893,
+        930
+      ],
+      "alphaHeight": 924,
+      "md5": "378555be40e3a68dabe473a7300dceff"
+    },
+    {
+      "id": "04",
+      "name": "虹灼",
+      "element": "火",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_04_stage2_hongzhuo.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        892,
+        976
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        886,
+        971
+      ],
+      "alphaHeight": 965,
+      "md5": "74d44ca279b1d2401183fffb3a19c84d"
+    },
+    {
+      "id": "04",
+      "name": "霄霓",
+      "element": "火",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_04_stage3_xiaoni.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        784,
+        993
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        779,
+        988
+      ],
+      "alphaHeight": 982,
+      "md5": "109f24133fcae2a169cf59e022dd4f58"
+    },
+    {
+      "id": "05",
+      "name": "波稜",
+      "element": "水",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_05_stage1_boleng.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        624,
+        980
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        618,
+        974
+      ],
+      "alphaHeight": 969,
+      "md5": "8d039278ffa3b4e420b81366bc046aef"
+    },
+    {
+      "id": "05",
+      "name": "銀漪",
+      "element": "水",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_05_stage2_yinyi.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        540,
+        981
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        535,
+        976
+      ],
+      "alphaHeight": 970,
+      "md5": "940efc051f7c01b320a11c71379fda7f"
+    },
+    {
+      "id": "05",
+      "name": "霜漪",
+      "element": "水",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_05_stage3_shuangyi.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        403,
+        982
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        397,
+        976
+      ],
+      "alphaHeight": 970,
+      "md5": "521cad6e22d224e21f6099ca642fd625"
+    },
+    {
+      "id": "06",
+      "name": "疊蔭",
+      "element": "木",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_06_stage1_dieyin.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        878,
+        857
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        873,
+        852
+      ],
+      "alphaHeight": 847,
+      "md5": "de23812d3aa1f0a4ba54c941b3cbc94f"
+    },
+    {
+      "id": "06",
+      "name": "森輪",
+      "element": "木",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_06_stage2_senlun.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        853,
+        857
+      ],
+      "alphaBBox": [
+        5,
+        6,
+        848,
+        853
+      ],
+      "alphaHeight": 847,
+      "md5": "46db0ce4650fe9a99773ff792fb71c85"
+    },
+    {
+      "id": "06",
+      "name": "玄嶂",
+      "element": "木",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_06_stage3_xuanzhang.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        862,
+        935
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        857,
+        931
+      ],
+      "alphaHeight": 926,
+      "md5": "259acd810bf8b735507c0d251f8c009c"
+    },
+    {
+      "id": "07",
+      "name": "閃稜",
+      "element": "雷",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_07_stage1_shanleng.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        865,
+        997
+      ],
+      "alphaBBox": [
+        3,
+        4,
+        861,
+        993
+      ],
+      "alphaHeight": 989,
+      "md5": "ad58586698f280666a3b565d64d554ec"
+    },
+    {
+      "id": "07",
+      "name": "雷環",
+      "element": "雷",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_07_stage2_leihuan.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        972,
+        975
+      ],
+      "alphaBBox": [
+        4,
+        4,
+        968,
+        971
+      ],
+      "alphaHeight": 967,
+      "md5": "044f739cd758dae3d37fc30f7169ae76"
+    },
+    {
+      "id": "07",
+      "name": "霆冕",
+      "element": "雷",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_07_stage3_tingmian.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        1087,
+        954
+      ],
+      "alphaBBox": [
+        4,
+        4,
+        1083,
+        951
+      ],
+      "alphaHeight": 947,
+      "md5": "2d1b09e85275f50348d079321839059f"
+    },
+    {
+      "id": "08",
+      "name": "青芒",
+      "element": "雷",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_08_stage1_qingmang.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        980,
+        714
+      ],
+      "alphaBBox": [
+        5,
+        6,
+        974,
+        709
+      ],
+      "alphaHeight": 703,
+      "md5": "cc38f75205482c03447b9e0647ad2b17"
+    },
+    {
+      "id": "08",
+      "name": "電絡",
+      "element": "雷",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_08_stage2_dianluo.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        816,
+        725
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        811,
+        719
+      ],
+      "alphaHeight": 713,
+      "md5": "45fa7a296ce1e5051fd62351b9057ce4"
+    },
+    {
+      "id": "08",
+      "name": "霆絡",
+      "element": "雷",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_08_stage3_tingluo.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        900,
+        824
+      ],
+      "alphaBBox": [
+        3,
+        6,
+        894,
+        819
+      ],
+      "alphaHeight": 813,
+      "md5": "ee91e2b903c963651fc7eb7bb326a98c"
+    },
+    {
+      "id": "09",
+      "name": "埴圓",
+      "element": "土",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_09_stage1_zhiyuan.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        808,
+        741
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        802,
+        736
+      ],
+      "alphaHeight": 731,
+      "md5": "6c5b263614ff91be113a0c30772d2e26"
+    },
+    {
+      "id": "09",
+      "name": "壘晶",
+      "element": "土",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_09_stage2_leijing.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        853,
+        786
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        848,
+        780
+      ],
+      "alphaHeight": 774,
+      "md5": "41342c8dfc78e9f19b30d0819a943c06"
+    },
+    {
+      "id": "09",
+      "name": "岩幕",
+      "element": "土",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_09_stage3_yanmu.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        906,
+        791
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        900,
+        786
+      ],
+      "alphaHeight": 781,
+      "md5": "0fc62aa10ac4e24465b679bd811cd9b6"
+    },
+    {
+      "id": "10",
+      "name": "垣芯",
+      "element": "土",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_10_stage1_yuanxin.png",
+      "heightScale": 1.0,
+      "role": "player-or-wild",
+      "pixelSize": [
+        863,
+        893
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        857,
+        887
+      ],
+      "alphaHeight": 882,
+      "md5": "7e686223bc22727a2856d2dacff487a5"
+    },
+    {
+      "id": "10",
+      "name": "坊晶",
+      "element": "土",
+      "stage": 2,
+      "file": "art/beasts/spirit_beast_10_stage2_fangjing.png",
+      "heightScale": 1.1,
+      "role": "player-or-wild",
+      "pixelSize": [
+        698,
+        986
+      ],
+      "alphaBBox": [
+        6,
+        6,
+        693,
+        980
+      ],
+      "alphaHeight": 974,
+      "md5": "bb59f5e3a2a17709c5bae5274b6ac315"
+    },
+    {
+      "id": "10",
+      "name": "鎮闕",
+      "element": "土",
+      "stage": 3,
+      "file": "art/beasts/spirit_beast_10_stage3_zhenque.png",
+      "heightScale": 1.25,
+      "role": "player-or-wild",
+      "pixelSize": [
+        745,
+        957
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        739,
+        952
+      ],
+      "alphaHeight": 947,
+      "md5": "61c56fd626358cee53097d624f961390"
+    },
+    {
+      "id": "11",
+      "name": "曦樞",
+      "element": "傳說",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_11_xishu.png",
+      "heightScale": 1.25,
+      "role": "legendary",
+      "pixelSize": [
+        1053,
+        988
+      ],
+      "alphaBBox": [
+        0,
+        0,
+        1053,
+        988
+      ],
+      "alphaHeight": 988,
+      "md5": "e666870707cf06f3af3d1baa76afc109"
+    },
+    {
+      "id": "a1",
+      "name": "裂稜",
+      "element": "土",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_a1_lieleng.png",
+      "heightScale": 1.15,
+      "role": "enemy-hunter-minion",
+      "pixelSize": [
+        947,
+        895
+      ],
+      "alphaBBox": [
+        6,
+        5,
+        941,
+        889
+      ],
+      "alphaHeight": 884,
+      "md5": "daae165bf6a732cf3914c5de8a1fe24c"
+    },
+    {
+      "id": "a2",
+      "name": "障幕",
+      "element": "土",
+      "stage": 1,
+      "file": "art/beasts/spirit_beast_a2_zhangmu.png",
+      "heightScale": 1.1,
+      "role": "enemy-hunter-minion",
+      "pixelSize": [
+        905,
+        718
+      ],
+      "alphaBBox": [
+        5,
+        5,
+        900,
+        713
+      ],
+      "alphaHeight": 708,
+      "md5": "2597d725cb23c4c416d1fc21c96bd697"
+    }
+  ]
+}
