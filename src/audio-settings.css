@@ -10,10 +10,6 @@ dialog.audio-settings {
   background: #fff5df;
 }
 
-.audio-settings::backdrop {
-  background: rgb(56 38 28 / 42%);
-}
-
 .audio-settings h2 {
   margin-top: 0;
 }

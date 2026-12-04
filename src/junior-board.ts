@@ -323,16 +323,22 @@ function showBoard(
         save.boardTile,
         to,
       );
-      button.style.left = `${x}%`;
-      button.style.top = `calc(${y}% - ${lift}cqw)`;
+      const heading = (angle * Math.PI) / 180;
+      const dx = Math.cos(heading);
+      const dy = Math.sin(heading);
+      const separating = city && orientation === "landscape";
+      const shift = separating
+        ? button === routeOptions.lastElementChild
+          ? 95
+          : 40
+        : 0;
+      button.style.left = `calc(${x}% + ${dx * shift}px / var(--board-zoom, 1))`;
+      button.style.top = `calc(${y}% - ${lift}cqw + ${dy * shift}px / var(--board-zoom, 1))`;
       button.style.setProperty("--route-face-width", `${faceWidth}cqw`);
       button.style.setProperty("--route-lift", `${lift}cqw`);
       button.style.setProperty("--route-angle", `${angle}deg`);
-      if (city && orientation === "portrait") {
-        const heading = (angle * Math.PI) / 180;
-        button.style.setProperty("--caption-x", String(Math.cos(heading)));
-        button.style.setProperty("--caption-y", String(Math.sin(heading)));
-      }
+      button.style.setProperty("--caption-x", String(dx));
+      button.style.setProperty("--caption-y", String(dy));
     }
   }
 
@@ -362,10 +368,16 @@ function showBoard(
             : `${index === 0 ? "沿外圈" : "走捷徑"}・第 ${tile + 1} 格${{ ...chenxiTileLabels, ...tileLabels }[board.tiles[tile].kind]}`,
         );
         button.innerHTML = `<img src="${routeArrow}" alt="" draggable="false">`;
-        if (city) {
+        if (city || stage === "junior") {
           const caption = document.createElement("span");
-          caption.className = "chenxi-route-caption";
-          caption.textContent = `${label}・還有 ${steps} 步`;
+          caption.className = city
+            ? "chenxi-route-caption"
+            : "junior-route-caption";
+          caption.textContent = city
+            ? `${label}・還有 ${steps} 步`
+            : index === 0
+              ? "沿外圈"
+              : "走捷徑";
           button.append(caption);
         }
         button.onclick = () => resolve(tile);

@@ -97,7 +97,7 @@ function sceneMarkup(
     <div class="actions">${controls}</div></section>`;
 }
 
-export function showStoryFragment(
+export async function showStoryFragment(
   fragment: Fragment,
   gender: Gender,
   controls = option("next", "繼續"),
@@ -110,16 +110,31 @@ export function showStoryFragment(
   ]
     .filter(Boolean)
     .join(" ");
+  const paragraphs = fragment.text.split("\n");
+  const opening = fragment.id === juniorOpening.id;
+  const scenery = art(fragment.scene, fragment.figure, gender);
+  if (opening) {
+    const first = await dialogPage(
+      sceneMarkup(
+        fragment.title,
+        `<p>${paragraphs.shift()}</p>`,
+        option("page", "下一頁") + (reread ? option("back", "回畫廊") : ""),
+        scenery,
+        fragment.scene,
+        label,
+      ),
+      classes,
+      reread,
+    );
+    if (first === "back") return first;
+  }
   return dialogPage(
     sceneMarkup(
       fragment.title,
-      `${fragment.text
-        .split("\n")
-        .map((paragraph) => `<p>${paragraph}</p>`)
-        .join("")}<p class="story-hook">${fragment.hook}</p>
-    ${!reread ? '<p class="story-note">已收入記憶畫廊</p>' : ""}`,
+      `${paragraphs.map((paragraph) => `<p>${paragraph}</p>`).join("")}<p class="story-hook">${fragment.hook}</p>
+    ${!reread || opening ? '<p class="story-note">已收入記憶畫廊</p>' : ""}`,
       controls,
-      art(fragment.scene, fragment.figure, gender),
+      scenery,
       fragment.scene,
       label,
     ),

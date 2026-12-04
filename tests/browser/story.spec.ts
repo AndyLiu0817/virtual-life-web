@@ -78,7 +78,7 @@ async function visibleStory(page: Page, title: string | RegExp) {
 }
 
 for (const [direction, width, height] of [
-  ["landscape", 1280, 800],
+  ["landscape", 1280, 720],
   ["portrait", 390, 844],
 ] as const) {
   test.describe(direction, () => {
@@ -114,15 +114,23 @@ for (const [direction, width, height] of [
       await page.getByRole("button", { name: "確認開局" }).click();
       const first = await visibleStory(page, "失蹤人口");
       await expect(first.getByText("主線故事・國中 1／5")).toBeVisible();
+      await expect(first.getByText(/雨夜.*明信片/)).toBeVisible();
+      await expect(first.getByText(/^升上國中那年/)).toHaveCount(0);
+      await expect(first.getByText(/荷包蛋|已收入記憶畫廊/)).toHaveCount(0);
+      await capture(page, "junior-opening-page-1", direction);
+      await first.getByRole("button", { name: "下一頁" }).click();
       await expect(first.getByText(/^升上國中那年/)).toBeVisible();
+      await expect(first.getByText(/荷包蛋/)).toBeVisible();
+      await expect(first.getByText("已收入記憶畫廊")).toBeVisible();
       const next = first.getByRole("button", { name: "繼續" });
       await expect(next).toBeInViewport();
-      await capture(page, "junior-opening", direction);
+      await capture(page, "junior-opening-page-2", direction);
       await next.click();
+      await expect(page.locator("#roll")).toBeHidden();
+      await capture(page, "junior-club", direction);
       await page.getByRole("button", { name: /研習社/ }).click();
-      await expect(
-        page.getByText("已收集主線故事・國中 1／5，可在記憶畫廊重看"),
-      ).toBeVisible();
+      await expect(page.locator("#roll")).toBeEnabled();
+      await capture(page, "junior-board", direction);
       const save: Save = await page.evaluate(
         (slot) => JSON.parse(localStorage.getItem(slot)!),
         slot,
@@ -136,6 +144,7 @@ for (const [direction, width, height] of [
       });
       await page.getByRole("button", { name: "選單", exact: true }).click();
       await page.getByRole("button", { name: "回標題" }).click();
+      await page.getByText("其他", { exact: true }).click();
       await page.getByRole("button", { name: "記憶畫廊" }).click();
       const gallery = await visibleStory(page, "記憶畫廊");
       await expect(gallery.getByRole("heading", { level: 3 })).toHaveText([
@@ -146,6 +155,7 @@ for (const [direction, width, height] of [
       await capture(page, "opening-gallery", direction);
       await gallery.getByRole("button", { name: /失蹤人口/ }).click();
       const replay = await visibleStory(page, "失蹤人口");
+      await replay.getByRole("button", { name: "下一頁" }).click();
       await expect(
         replay.getByRole("button", { name: "上一片" }),
       ).toBeDisabled();
@@ -168,6 +178,7 @@ for (const [direction, width, height] of [
       const fragment = await visibleStory(page, "失蹤人口");
       await expect(fragment.getByText("主線故事・國中 1／5")).toBeVisible();
       await capture(page, "fragment-earned", direction);
+      await fragment.getByRole("button", { name: "下一頁" }).click();
       await fragment.getByRole("button", { name: "繼續" }).click();
       const reminder = await visibleStory(page, /尚未完成（1／5）/);
       await expect(reminder.getByRole("button")).toHaveCount(3);
@@ -219,6 +230,9 @@ for (const [direction, width, height] of [
       await expect(complete.locator(".story-pin i")).toBeVisible();
       await capture(page, "stage-complete", direction);
       await complete.getByRole("button", { name: "繼續" }).click();
+      const club = page.getByRole("dialog", { name: "高中換社" });
+      await expect(page.locator("#roll")).toBeHidden();
+      await club.getByRole("button", { name: /保留/ }).click();
       await expect(
         page.getByRole("heading", { name: "高中棋盤" }),
       ).toBeVisible();

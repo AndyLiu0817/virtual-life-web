@@ -262,10 +262,8 @@ const catchFruit: Round = async ({ field, score, clock }) => {
   field.innerHTML = `<div class="mg-basket">${sprite("catch", 10)}</div>`;
   const scene = document.createElement("div");
   scene.className = "mg-catch-scene";
-  scene.innerHTML = minigameBackground("catch") + signboard;
+  scene.innerHTML = minigameBackground("catch");
   field.before(scene);
-  const signScore = scene.querySelector<HTMLElement>(".mg-sign-score")!;
-  const signClock = scene.querySelector<HTMLElement>(".mg-sign-clock")!;
   const basket = field.querySelector<HTMLElement>(".mg-basket")!;
   const items: {
     element: HTMLElement;
@@ -282,8 +280,7 @@ const catchFruit: Round = async ({ field, score, clock }) => {
   const options = { signal: input.signal };
 
   const paint = () => {
-    score.textContent = `接到 ${caught}・漏接 ${misses}`;
-    signScore.textContent = `接到 ${caught}・漏接 ${misses}/${minigames.catch.maxMisses}`;
+    score.textContent = `接到 ${caught}・漏接 ${misses}/${minigames.catch.maxMisses}`;
   };
   const move = (event: PointerEvent) => {
     const bounds = field.getBoundingClientRect();
@@ -344,43 +341,38 @@ const catchFruit: Round = async ({ field, score, clock }) => {
   const active = new Set<(typeof items)[number]>();
   let nextItem = 0;
   paint();
-  await animateRound(
-    clock,
-    30,
-    (elapsed) => {
-      while (nextItem < items.length && items[nextItem].at <= elapsed) {
-        const item = items[nextItem++];
-        field.append(item.element);
-        active.add(item);
+  await animateRound(clock, 30, (elapsed) => {
+    while (nextItem < items.length && items[nextItem].at <= elapsed) {
+      const item = items[nextItem++];
+      field.append(item.element);
+      active.add(item);
+    }
+    for (const item of active) {
+      const progress = (elapsed - item.at) / fall;
+      if (progress < 1) {
+        item.element.style.top = `${-10 + 92 * progress}%`;
+        continue;
       }
-      for (const item of active) {
-        const progress = (elapsed - item.at) / fall;
-        if (progress < 1) {
-          item.element.style.top = `${-10 + 92 * progress}%`;
-          continue;
+      active.delete(item);
+      item.element.remove();
+      if (Math.abs(item.x - center) <= 0.135) {
+        playEffect(item.junk ? "mg_miss" : "mg_hit");
+        caught = catchPoints(caught, item.junk);
+        if (item.junk) {
+          const bounds = basket.getBoundingClientRect();
+          roundFeedback(field, "−2", {
+            clientX: bounds.x + bounds.width / 2,
+            clientY: bounds.y,
+          });
         }
-        active.delete(item);
-        item.element.remove();
-        if (Math.abs(item.x - center) <= 0.135) {
-          playEffect(item.junk ? "mg_miss" : "mg_hit");
-          caught = catchPoints(caught, item.junk);
-          if (item.junk) {
-            const bounds = basket.getBoundingClientRect();
-            roundFeedback(field, "−2", {
-              clientX: bounds.x + bounds.width / 2,
-              clientY: bounds.y,
-            });
-          }
-        } else if (!item.junk) {
-          playEffect("mg_miss");
-          misses++;
-        }
-        paint();
+      } else if (!item.junk) {
+        playEffect("mg_miss");
+        misses++;
       }
-      return false;
-    },
-    signClock,
-  );
+      paint();
+    }
+    return false;
+  });
   input.abort();
   return { score: caught, misses };
 };

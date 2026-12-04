@@ -151,20 +151,22 @@ export function playBattle(
   automatic: boolean,
   settle: () => Settlement,
 ) {
-  const dialog = modal(parent, battle.enemy.name, true);
-  dialog.classList.add("battle-session");
   const active = battle.save.chenxi.beast;
   const ally = active && beastStats(active.species, active.level);
   const allySprite = ally && beastSprite(ally.name);
-  // The current game has single-enemy battles. Skin the two existing
-  // hunter variants without changing their encounter or adding a wave.
   const hunterArsenal: Record<string, string> = {
     黑幫手下甲: "裂稜",
     黑幫手下乙: "障幕",
+    黑幫手下丙: "閃稜",
   };
   const enemySprite = beastSprite(
     hunterArsenal[battle.enemy.name] ?? battle.enemy.name,
   );
+  const enemyName = enemySprite?.name ?? battle.enemy.name;
+  const owner = enemyName === battle.enemy.name ? "" : battle.enemy.name;
+  const opponentLabel = owner ? `${enemyName}・${owner}` : enemyName;
+  const dialog = modal(parent, opponentLabel, true);
+  dialog.classList.add("battle-session");
   const selected = new Set<number>();
   const pageSize = 8;
   let page = 0;
@@ -206,15 +208,15 @@ export function playBattle(
         `<div class="battle-hits">${lines.map((line) => `<span class="battle-hit" aria-label="${line}" title="${line}">${line.match(/−\d+/)?.[0]}</span>`).join("")}</div>`;
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
-          <div class="battle-enemy"><h2>${enemy.name}</h2>${hpBar("對手", battle.enemyHp, enemy.hp)}</div>
+          <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", battle.enemyHp, enemy.hp)}</div>
           <span class="battle-timer" aria-label="回合倒數">${remaining()}</span>
           <div class="battle-side"><h2></h2>${hpBar("主角", battle.hp, battle.hero.hp)}</div>
         </header>
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
-            <div class="battle-actor battle-opponent" aria-label="${enemy.name}" ${enemySprite ? spriteSizing(enemySprite) : ""}>
-              ${enemySprite ? spriteMarkup(enemySprite, "opponent") : '<span class="battle-dummy" aria-hidden="true"></span>'}
-              <small>${enemySprite?.name ?? `${enemy.name}（暫代）`}</small>${hits(outgoing)}
+            <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${enemySprite ? spriteSizing(enemySprite) : ""}>
+              ${enemySprite ? spriteMarkup(enemySprite, "opponent") : ""}
+              <small>${enemyName}</small>${hits(outgoing)}
             </div>
             ${ally ? `<div class="battle-actor battle-ally${hasAssist() ? " battle-ally-active" : ""}" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally") : icon(ally.element)}<small>${ally.name}</small>${hasAssist() ? `<strong>${ally.name} 助攻</strong>` : ""}</div>` : ""}
             <div class="battle-actor battle-hero"><img src="${battle.save.gender === "girl" ? girl : boy}" alt="">${hits(incoming)}</div>

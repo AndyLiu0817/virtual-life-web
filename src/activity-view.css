@@ -84,7 +84,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
-  max-height: min(710px, calc(100dvh - 2.5rem));
+  max-height: min(710px, var(--board-dialog-height, calc(100dvh - 2.5rem)));
   padding: 1rem;
   gap: 0.65rem;
 }
@@ -140,6 +140,7 @@
   }
   .shop-stock {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
   }
 }
 

@@ -119,9 +119,6 @@
   background: #fff9ee;
   color: inherit;
 }
-.board-dialog::backdrop {
-  background: #0c292c88;
-}
 .board-dialog .actions {
   margin-top: 0.75rem;
 }

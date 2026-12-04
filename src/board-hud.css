@@ -874,3 +874,13 @@
 [data-board-stage="chenxi"] .hud-cash .hud-value {
   display: block;
 }
+
+.hud-identity #character-name {
+  max-inline-size: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage:has(dialog[open] .activity-options.clubs) .board-controls {
+  visibility: hidden;
+}

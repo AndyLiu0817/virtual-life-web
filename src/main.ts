@@ -6,7 +6,6 @@ import {
   restartStage,
   snapshotStage,
   storyEnding,
-  storyProgress,
 } from "./game/main-story";
 import {
   confirmStoryRestart,
@@ -41,10 +40,8 @@ import {
   BLOOD_TYPES,
   calculateOpening,
   daysInMonth,
-  SEASONS,
   seasonFor,
   STAT_LABELS,
-  ZODIACS,
   zodiacFor,
   type Birthday,
   type Profile,
@@ -130,15 +127,27 @@ function title() {
     <h1 class="brand"><img alt="${gameName}" src="${assets.logo}"></h1>
     <nav class="title-actions" aria-label="遊戲選單">
       ${button("start", "開始新人生")}
-      ${debugChenxi ? button("debug-chenxi", "除錯：前往晨曦市") : ""}
-      ${button("continue", "繼續遊戲", !records.some((record) => record.save))}
+      ${records.some(({ save }) => save) ? button("continue", "繼續遊戲") : ""}
+      <p id="notice" role="status"></p>
+    </nav>
+    <details class="title-extras">
+      <summary>其他</summary>
+      <div class="title-extras-actions">
       ${button("gallery", "記憶畫廊")}
       ${button("import", "匯入存檔")}
       <button id="title-audio" class="action" type="button" data-audio-action>音訊設定</button>
+      ${debugChenxi ? button("debug-chenxi", "除錯：前往晨曦市") : ""}
+      </div>
       <input type="file" id="file" accept=".json,application/json" hidden>
-      <p id="notice" role="status"></p>
-    </nav>
+    </details>
   </div>`);
+  const extras = element<HTMLDetailsElement>(".title-extras");
+  extras.onkeydown = (event) => {
+    if (event.key !== "Escape" || !extras.open) return;
+    event.preventDefault();
+    extras.open = false;
+    extras.querySelector("summary")?.focus();
+  };
   action("title-audio", openAudioSettings);
   action("start", () => setup());
   if (debugChenxi)
@@ -152,7 +161,8 @@ function title() {
         stats: { intellect: 600, morality: 600, fitness: 600, charm: 600 },
       }),
     );
-  action("continue", () => selectSlot("load"));
+  if (records.some(({ save }) => save))
+    action("continue", () => selectSlot("load"));
   const file = element<HTMLInputElement>("#file");
   element("#gallery").dataset.audioAction = "";
   action("gallery", () =>
@@ -184,9 +194,6 @@ const options = (values: readonly (string | number)[], suffix = "") =>
     .join("");
 const numbers = (length: number) =>
   Array.from({ length }, (_, index) => index + 1);
-const birthdays = numbers(12).flatMap((month) =>
-  numbers(daysInMonth(month)).map((day) => ({ month, day })),
-);
 const portrait = (gender: Profile["gender"]) =>
   `<span class="portrait"><img src="${assets.heroes.junior[gender]}" alt=""></span>`;
 
@@ -207,10 +214,9 @@ function setup(profile = initialProfile) {
           <select id="month" aria-label="出生月份">${options(numbers(12), " 月")}</select>
           <select id="day" aria-label="出生日期"></select>
         </fieldset>
-        <label>星座<select id="zodiac">${options([...new Set(ZODIACS.map((row) => row[0]))], "座")}</select></label>
+        <div>星座 <output id="zodiac" aria-label="星座"></output></div>
         <label>血型<select id="blood">${options(Object.keys(BLOOD_TYPES), " 型")}</select></label>
-        <label class="wide">出生季節<select id="season">${options(SEASONS.map((row) => row[0]))}</select></label>
-        <p class="wide hint">星座與出生季節會依生日帶出。選擇星座或季節時，生日也會同步調整。</p>
+        <div class="wide">出生季節 <output id="season" aria-label="出生季節"></output></div>
       </div>
     </div>
     <div class="actions">${button("back", "回標題")}<button class="action" type="submit">查看開局結果</button></div>
@@ -219,8 +225,8 @@ function setup(profile = initialProfile) {
   const name = element<HTMLInputElement>("#name");
   const month = element<HTMLSelectElement>("#month");
   const day = element<HTMLSelectElement>("#day");
-  const zodiac = element<HTMLSelectElement>("#zodiac");
-  const season = element<HTMLSelectElement>("#season");
+  const zodiac = element<HTMLOutputElement>("#zodiac");
+  const season = element<HTMLOutputElement>("#season");
   const blood = element<HTMLSelectElement>("#blood");
   element<HTMLInputElement>(`[name=gender][value=${profile.gender}]`).checked =
     true;
@@ -230,7 +236,7 @@ function setup(profile = initialProfile) {
     month.value = String(birthday.month);
     day.innerHTML = options(numbers(daysInMonth(birthday.month)), " 日");
     day.value = String(birthday.day);
-    zodiac.value = zodiacFor(birthday)[0];
+    zodiac.value = `${zodiacFor(birthday)[0]}座`;
     season.value = seasonFor(birthday.month)[0];
   }
   sync(profile.birthday);
@@ -244,27 +250,6 @@ function setup(profile = initialProfile) {
       day: Math.min(Number(day.value), daysInMonth(Number(month.value))),
     });
   day.onchange = () => sync(currentBirthday());
-  function pickBirthday(
-    primary: (date: Birthday) => boolean,
-    preferred: (date: Birthday) => boolean,
-  ) {
-    const matches = birthdays.filter(primary);
-    sync(matches.find(preferred) ?? matches[0]);
-  }
-  zodiac.onchange = () => {
-    if (zodiac.value === zodiacFor(currentBirthday())[0]) return;
-    pickBirthday(
-      (date) => zodiacFor(date)[0] === zodiac.value,
-      (date) => seasonFor(date.month)[0] === season.value,
-    );
-  };
-  season.onchange = () => {
-    if (season.value === seasonFor(currentBirthday().month)[0]) return;
-    pickBirthday(
-      (date) => seasonFor(date.month)[0] === season.value,
-      (date) => zodiacFor(date)[0] === zodiac.value,
-    );
-  };
   name.oninput = () => name.setCustomValidity("");
   element<HTMLFormElement>("#profile").onsubmit = (event) => {
     event.preventDefault();
@@ -330,14 +315,7 @@ function confirmOpening(profile: Profile) {
         ...save,
         storyFragments: [juniorOpening.id],
       });
-      const { count, total } = storyProgress(updated.storyFragments, "junior");
-      const warning = persistExam(updated);
-      board(
-        updated,
-        [`已收集主線故事・國中 ${count}／${total}，可在記憶畫廊重看`, warning]
-          .filter(Boolean)
-          .join(" "),
-      );
+      board(updated, persistExam(updated));
     } catch {
       notice(new Error("無法自動存檔，請確認瀏覽器允許儲存網站資料。"));
     } finally {
@@ -718,10 +696,10 @@ function selectSlot(mode: SlotMode, pending?: Save) {
     `${mode === "import" ? '<p id="import-name"></p>' : ""}
     <ul class="slot-list">${available
       .map(
-        ({ label, index, save, unreadable }) =>
+        ({ label, index, save }) =>
           `<li><div><strong>${label}</strong><p id="slot-${index}"></p></div><div class="actions">
-        ${button("use-" + index, mode === "load" ? "讀取" : mode === "write" ? "儲存" : "匯入", mode === "load" && !save)}
-        ${mode === "load" ? button("export-" + index, "匯出", !save) : ""}
+        ${mode !== "load" || save ? button("use-" + index, mode === "load" ? "讀取" : mode === "write" ? "儲存" : "匯入") : ""}
+        ${mode === "load" && save ? button("export-" + index, "匯出") : ""}
       </div></li>`,
       )
       .join("")}</ul>
@@ -739,6 +717,7 @@ function selectSlot(mode: SlotMode, pending?: Save) {
       : unreadable
         ? "無法讀取"
         : "空白";
+    if (mode === "load" && !save) continue;
     action("use-" + index, () => {
       if (mode === "load" && save) board(save);
       if (!pending) return;

@@ -24,9 +24,6 @@
   border-radius: 1.25rem;
   background: #fff7e8;
 }
-.assessment-dialog::backdrop {
-  background: #0b222ac9;
-}
 .assessment-art {
   position: relative;
   isolation: isolate;

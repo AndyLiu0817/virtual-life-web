@@ -22,16 +22,22 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
       backdrop.evaluate((img) => (img as HTMLImageElement).currentSrc),
     )
     .toContain("title_kv_portrait_final");
-  await expect(page.getByRole("button", { name: "繼續遊戲" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "繼續遊戲" })).toHaveCount(0);
   await page.getByRole("button", { name: "開始新人生" }).click();
   await page.getByText("女主角", { exact: true }).click();
   await page.getByLabel("名字").fill("安安");
-  await page.getByLabel("星座").selectOption("天蠍");
-  await expect(page.getByLabel("出生季節")).toHaveValue("秋季");
+  await page.getByLabel("出生月份").selectOption("10");
+  await page.getByLabel("出生日期").selectOption("24");
+  await expect(page.getByLabel("星座")).toHaveText("天蠍座");
+  await expect(page.getByLabel("出生季節")).toHaveText("秋季");
   await page.getByLabel("血型").selectOption("AB");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await expect(page.getByText("140", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "確認開局" }).click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
@@ -44,6 +50,14 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
     )
     .toContain("map_junior_noroad_portrait_final");
   await expect(page.getByText("5,000 元")).toBeVisible();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("virtual-life-web:v3:slot:0")!),
+  );
+  expect(saved).toMatchObject({
+    birthday: { month: 10, day: 24 },
+    zodiac: "天蠍",
+    season: "秋季",
+  });
   await page.getByRole("button", { name: "選單", exact: true }).click();
   await page.getByRole("button", { name: "儲存到存檔格" }).click();
   await page.locator("#use-1").click();
@@ -72,6 +86,7 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
   await page.getByRole("button", { name: "選單", exact: true }).click();
   await page.getByRole("button", { name: "回標題" }).click();
 
+  await page.getByText("其他", { exact: true }).click();
   await page.locator("#file").setInputFiles({
     name: "壞掉.json",
     mimeType: "application/json",
@@ -96,6 +111,10 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
@@ -150,7 +169,7 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
       // A turn can include a reward, a route choice and a landing notice.
       const confirm = dialog.getByRole("button", { name: "確定" });
       const storyNext = dialog.getByRole("button", {
-        name: /^(繼續|繼續前進)$/,
+        name: /^(下一頁|繼續|繼續前進)$/,
       });
       const outer = map.getByRole("button", { name: /沿外圈/ });
       await expect(
@@ -200,6 +219,10 @@ test("路徑除錯標示與逐格落點在旋轉後仍對齊", async ({ page }) 
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
@@ -328,6 +351,10 @@ test("橫直版均可切換全圖且鏡頭移動時不露出地圖外緣", async
   await page.getByRole("button", { name: "確認開局" }).click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
     .click();
   await page.getByRole("button", { name: /研習社/ }).click();
@@ -416,6 +443,10 @@ test("前景依接地點遮擋棋子，兩版圖示仍可辨認並可檢查錨�
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
@@ -526,6 +557,10 @@ for (const portrait of [false, true]) {
     await page.getByLabel("名字").fill("小宇");
     await page.getByRole("button", { name: "查看開局結果" }).click();
     await page.getByRole("button", { name: "確認開局" }).click();
+    await page
+      .getByRole("dialog", { name: "失蹤人口" })
+      .getByRole("button", { name: "下一頁" })
+      .click();
     await page
       .getByRole("dialog", { name: "失蹤人口" })
       .getByRole("button", { name: "繼續" })
@@ -639,7 +674,7 @@ for (const portrait of [false, true]) {
 }
 
 for (const [direction, width, height] of [
-  ["landscape", 1280, 800],
+  ["landscape", 1280, 720],
   ["portrait", 390, 844],
 ] as const) {
   test.describe(direction, () => {
@@ -700,6 +735,25 @@ for (const [direction, width, height] of [
         expect(art.y).toBeGreaterThanOrEqual(map.y);
         expect(art.y + art.height).toBeLessThanOrEqual(map.y + map.height);
       }
+      const captions = group.locator(".junior-route-caption");
+      await expect(captions).toHaveText(["沿外圈", "走捷徑"]);
+      const pawnBounds = (await pawn
+        .locator("image[visibility=visible]")
+        .boundingBox())!;
+      const [outerCaption, shortcutCaption] = await Promise.all(
+        (await captions.all()).map((caption) => caption.boundingBox()),
+      );
+      function disjoint(a: typeof pawnBounds, b: typeof pawnBounds) {
+        return (
+          a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y
+        );
+      }
+      expect(disjoint(pawnBounds, outerCaption!)).toBe(true);
+      expect(disjoint(pawnBounds, shortcutCaption!)).toBe(true);
+      expect(disjoint(outerCaption!, shortcutCaption!)).toBe(true);
       const directory = process.env.STEP_9A2_SHOP_ROUTE_SCREENSHOTS;
       if (directory) {
         await group

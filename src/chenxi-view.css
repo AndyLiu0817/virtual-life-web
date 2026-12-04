@@ -6,10 +6,34 @@
 }
 
 .chenxi-tree {
-  max-height: 82dvh;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
   width: min(42rem, 92vw);
 }
 
+.chenxi-tree form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 3.5rem);
+}
+.chenxi-tree header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.chenxi-tree-hint {
+  margin: 0.25rem 0;
+  color: #695741;
+  font-size: 0.85rem;
+}
+.chenxi-tree-list {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  scrollbar-color: #79624a #eadac2;
+  padding: 0 0.55rem 0.6rem 0;
+  text-align: left;
+}
 .chenxi-tree ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
@@ -64,7 +88,8 @@
   display: none;
 }
 
-.chenxi-route-caption {
+.chenxi-route-caption,
+.junior-route-caption {
   position: absolute;
   top: 86%;
   left: 50%;
@@ -108,4 +133,14 @@
     translate: calc(-50% + var(--caption-x, 0) * 78px / var(--board-zoom, 1))
       calc(-50% + var(--caption-y, 0) * 78px / var(--board-zoom, 1));
   }
+}
+
+.board-dialog:has(.chenxi-intro-portrait) .board-detail {
+  white-space: pre-line;
+}
+
+.junior-route-caption {
+  top: 50%;
+  translate: calc(-50% + var(--caption-x) * 49px / var(--board-zoom, 1))
+    calc(-50% + var(--caption-y) * 49px / var(--board-zoom, 1));
 }
