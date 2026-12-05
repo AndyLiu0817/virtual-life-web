@@ -1,0 +1,138 @@
+{
+ "note": "晨曦市格子 A（浮雕圖示）。全部為頂面方形貼圖，載入方式與 src/board-art/*-clay.webp 相同（SVG 以 tileTop 矩陣投影，不要自己旋轉或縮放磚形）。chenxi-start/event/story/game/love/shop/fork 為現有 src/board-art 同名檔逐位元複製（已是浮雕圖示）。其餘 12 張為新繪：磚底沿用現有磚的顏色、圓角、細內框（取自現有 *-clay.webp 去字後），只加浮雕圖示；街區所有權狀態另加粗邊框。圖上無文字。",
+ "tileArtSize": 256,
+ "files": {
+  "chenxi-battle-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-card-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-mine-lv1-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-mine-lv2-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-mine-lv3-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-rival-lv1-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-rival-lv2-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-district-rival-lv3-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-event-clay.webp": {
+   "size": [
+    270,
+    273
+   ]
+  },
+  "chenxi-fork-clay.webp": {
+   "size": [
+    271,
+    276
+   ]
+  },
+  "chenxi-game-clay.webp": {
+   "size": [
+    270,
+    273
+   ]
+  },
+  "chenxi-job-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-lot-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-love-clay.webp": {
+   "size": [
+    271,
+    276
+   ]
+  },
+  "chenxi-metro-clay.webp": {
+   "size": [
+    256,
+    256
+   ]
+  },
+  "chenxi-shop-clay.webp": {
+   "size": [
+    271,
+    276
+   ]
+  },
+  "chenxi-start-clay.webp": {
+   "size": [
+    272,
+    273
+   ]
+  },
+  "chenxi-story-clay.webp": {
+   "size": [
+    274,
+    274
+   ]
+  }
+ },
+ "reusedFromBoardArt": [
+  "start",
+  "event",
+  "story",
+  "game",
+  "love",
+  "shop",
+  "fork"
+ ],
+ "ownerRim": {
+  "mine": "#2d58d6 (深鈷藍，與捷運磚淺藍 #8fbfe8 明顯不同)",
+  "rival": "#ca2a3e (深緋紅，與平常戰磚鮭紅 #e89282 明顯不同)"
+ },
+ "ownerSideWall": {
+  "mine": "#2a4aa8",
+  "rival": "#a6283a",
+  "unowned": "沿用 claySides.district #55755b"
+ }
+}
