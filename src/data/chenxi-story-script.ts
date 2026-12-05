@@ -10,7 +10,7 @@ export type Scene = {
   lines: (Line | { branch: Branch; lines: Line[] })[];
 };
 
-function lines(text: string): Line[] {
+export function lines(text: string): Line[] {
   return text
     .trim()
     .split("\n")

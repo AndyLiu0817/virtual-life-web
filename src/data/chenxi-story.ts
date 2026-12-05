@@ -1,7 +1,6 @@
 // 暫定，待 Andy 確認。其餘設定來自企劃 §9～§11 與劇本稿。
 export const chenxiStory = {
   tiles: [10, 23, 40],
-  awakenTurn: 14, // 暫定：第 15 回合視為已覺醒。
   dreams: 3,
   clues: 3,
   // 暫定：正式場景完成前使用既有背景。

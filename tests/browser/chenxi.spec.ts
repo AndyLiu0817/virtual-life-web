@@ -85,7 +85,9 @@ for (const [direction, viewport] of [
         "大學的日子告一段落，你提著行李走進晨曦市。",
       );
       await confirm(page);
-      await pickBeast(page);
+      await expect(
+        page.getByRole("dialog", { name: "選擇你的靈獸" }),
+      ).toHaveCount(0);
       const world = page.locator(".board-world");
       const zoom = () =>
         world.evaluate((world) =>
@@ -422,7 +424,9 @@ test("落榜讀檔保留高中學歷、同格重載並標記職業鎖定", async
     boardTile: 37,
   });
   await confirm(page);
-  await pickBeast(page);
+  await expect(page.getByRole("dialog", { name: "選擇你的靈獸" })).toHaveCount(
+    0,
+  );
   await page.reload();
   await page.getByRole("button", { name: "繼續遊戲" }).click();
   await page.locator("#use-0").click();
@@ -489,7 +493,9 @@ test("舊版聯考落榜存檔從結局進入晨曦市（橫向）", async ({ pa
     });
   await page.getByRole("button", { name: "前往晨曦市" }).click();
   await confirm(page);
-  await pickBeast(page);
+  await expect(page.getByRole("dialog", { name: "選擇你的靈獸" })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole("heading", { name: "晨曦市棋盤" })).toBeVisible();
   await expect
     .poll(async () => (await saved(page)).chenxi.introSeen)
@@ -685,7 +691,7 @@ for (const [direction, viewport] of [
         });
     };
 
-    test("舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
+    test("已覺醒但沒有主力的舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
       page,
     }) => {
       const { beast: _beast, ...legacy } = readyCity.chenxi;
@@ -695,7 +701,10 @@ for (const [direction, viewport] of [
           ...readyCity,
           turn: 35,
           stats: { ...city.stats, fitness: 250 },
-          chenxi: legacy as Save["chenxi"],
+          chenxi: {
+            ...legacy,
+            story: { ...legacy.story, awakened: true },
+          } as Save["chenxi"],
         },
         "chenxi",
       );

@@ -1,3 +1,4 @@
+import { beasts, beastRank } from "../data/beasts";
 import { currentPartner } from "../data/love-partners";
 import { chenxiStory } from "../data/chenxi-story";
 import {
@@ -14,6 +15,7 @@ export type ScriptVars = {
   name?: string;
   birthday?: Save["birthday"];
   partner?: string;
+  beast?: string;
   branches?: readonly Branch[];
   background?: string;
 };
@@ -24,14 +26,19 @@ export function fillScript(text: string, vars: ScriptVars) {
     主角姓: Array.from(vars.name ?? "")[0],
     主角生日: vars.birthday && `${vars.birthday.month}月${vars.birthday.day}日`,
     戀人: vars.partner,
+    靈獸: vars.beast,
   };
   return text.replace(/\{([^{}]+)\}/g, (_, key: string) => values[key] ?? "");
 }
 
 export function scriptVars(save: Save): ScriptVars {
   const ending = storyEnding({ ...save, stage: "graduated" });
+  const { beast } = save.chenxi;
   return {
     name: save.name,
+    beast: beast
+      ? beasts[beast.species].names[beastRank(beast.level)]
+      : undefined,
     birthday: save.birthday,
     partner: currentPartner(save.spouse ?? save.partner)?.name,
     branches: [
@@ -57,29 +64,36 @@ export function expandScript(scene: Scene, vars: ScriptVars) {
     }));
 }
 
-export function storyLanding(save: Save) {
+export function nextClue(save: Save) {
   const { clues: seen, story } = save.chenxi;
+  if (seen >= chenxiStory.clues) return null;
   const vars = scriptVars(save);
-  if (story.awakened || save.turn >= chenxiStory.awakenTurn) {
-    if (seen >= chenxiStory.clues)
-      return { notice: chenxiStory.noClue, save, scenes: [], vars };
-    return {
-      scenes: seen === 0 ? [clues[0], visit] : [clues[seen]],
-      vars,
-      save: {
-        ...save,
-        chenxi: {
-          ...save.chenxi,
-          clues: seen + 1,
-          story: {
-            ...story,
-            boxBrought:
-              story.boxBrought ||
-              (seen === 0 && !!vars.branches?.includes("noKey")),
-          },
+  return {
+    scenes: seen === 0 ? [clues[0], visit] : [clues[seen]],
+    save: {
+      ...save,
+      chenxi: {
+        ...save.chenxi,
+        clues: seen + 1,
+        story: {
+          ...story,
+          boxBrought:
+            story.boxBrought ||
+            (seen === 0 && !!vars.branches?.includes("noKey")),
         },
       },
-    };
+    },
+  };
+}
+
+export function storyLanding(save: Save) {
+  const { story } = save.chenxi;
+  const vars = scriptVars(save);
+  if (story.awakened) {
+    const clue = nextClue(save);
+    return clue
+      ? { ...clue, vars }
+      : { notice: chenxiStory.noClue, save, scenes: [], vars };
   }
   if (story.dreamsSeen >= chenxiStory.dreams)
     return { notice: chenxiStory.noDream, save, scenes: [], vars };

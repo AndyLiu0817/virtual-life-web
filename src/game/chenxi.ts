@@ -18,6 +18,7 @@ import { chenxiLove } from "../data/chenxi-story";
 import { spouseSalary } from "./chenxi-love";
 import { STAT_LABELS, type Stat } from "./opening";
 import { storyDefaults } from "./chenxi-story-schema";
+import { shadowDefaults } from "./chenxi-shadow-schema";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -42,6 +43,7 @@ export function enterChenxi(save: Save): Save {
       debt: 0,
       clues: 0,
       story: storyDefaults(),
+      shadow: shadowDefaults(),
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,

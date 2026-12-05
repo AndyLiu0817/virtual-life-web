@@ -1,8 +1,16 @@
+import { bindMainline } from "./chenxi-tiles/mainline";
+import { chenxiMainline } from "./data/chenxi-mainline";
+import {
+  needsOpeningBeast,
+  shouldAwaken,
+  shouldIntroduceShadow,
+  shouldInvite,
+} from "./game/chenxi-mainline";
 import { starters } from "./data/beasts";
 import { chenxiLot } from "./data/chenxi-economy";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
-import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
+import { playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
 import heroBoy from "./board-art/university/boy-intro.webp";
@@ -106,6 +114,8 @@ export function bindChenxiTurns(
     update(save);
     persist(false);
   }
+
+  const mainline = bindMainline({ app, getSave, commit, prompt });
 
   const tree = document.createElement("dialog");
   tree.className = "board-dialog chenxi-tree";
@@ -278,6 +288,10 @@ export function bindChenxiTurns(
   }
 
   async function normalBattle(save: Save) {
+    if (!save.chenxi.beast) {
+      await prompt(chenxiMainline.detour);
+      return;
+    }
     const battle = new Battle(save);
     const mode = await prompt(
       `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
@@ -395,6 +409,12 @@ export function bindChenxiTurns(
     }
   }
 
+  async function afterTurn() {
+    if (shouldIntroduceShadow(getSave())) await mainline.intro();
+    if (shouldAwaken(getSave())) await mainline.playAwakening();
+    if (shouldInvite(getSave())) await mainline.invite();
+  }
+
   let busy = false;
   async function run(work: () => Promise<void>, endsTurn = true) {
     if (busy || (endsTurn && !canRollChenxi(getSave()))) return;
@@ -416,7 +436,10 @@ export function bindChenxiTurns(
       }
       persist();
       if (salary) await prompt(`配偶薪水 ＋${chenxiMoney(salary)}`);
-      if (endsTurn) await checkProgress();
+      if (endsTurn) {
+        await afterTurn();
+        await checkProgress();
+      }
     } finally {
       busy = false;
       controls.lock(false);
@@ -623,21 +646,14 @@ export function bindChenxiTurns(
         controls.place();
         await landing();
       }, false);
-  if (!getSave().chenxi.introSeen || !getSave().chenxi.beast) {
+  if (!getSave().chenxi.introSeen || needsOpeningBeast(getSave())) {
     void run(async () => {
       if (!getSave().chenxi.introSeen) {
         await playChenxiOpening();
         const save = getSave();
         commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
       }
-      if (!getSave().chenxi.beast) {
-        const species = await chooseBeast(app);
-        const save = getSave();
-        commit({
-          ...save,
-          chenxi: { ...save.chenxi, beast: { species, level: 1, xp: 0 } },
-        });
-      }
+      if (needsOpeningBeast(getSave())) await mainline.selectBeast();
     }, false);
   }
   if (!canRollChenxi(getSave())) {
