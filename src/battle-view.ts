@@ -173,6 +173,9 @@ export function playBattle(
     黑幫手下甲: "裂稜",
     黑幫手下乙: "障幕",
     黑幫手下丙: "閃稜",
+    影: battle.enemy.species
+      ? beastStats(battle.enemy.species, battle.enemy.level).name
+      : "閃稜",
   };
   const enemySprite = beastSprite(
     hunterArsenal[battle.enemy.name] ?? battle.enemy.name,
@@ -226,7 +229,7 @@ export function playBattle(
         </header>
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
-            <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${enemySprite ? spriteSizing(enemySprite) : ""}>
+            <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
               ${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames) : icon(enemy.element)}
               <small>${enemyName}</small><div class="battle-hits"></div>
             </div>

@@ -1,8 +1,17 @@
+import { creditRival, shadowJob, withShadow } from "./game/chenxi-shadow";
+import { bindMainline } from "./chenxi-tiles/mainline";
+import { chenxiMainline } from "./data/chenxi-mainline";
+import {
+  needsOpeningBeast,
+  shouldAwaken,
+  shouldIntroduceShadow,
+  shouldInvite,
+} from "./game/chenxi-mainline";
 import { starters } from "./data/beasts";
 import { chenxiLot } from "./data/chenxi-economy";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
-import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
+import { playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
 import heroBoy from "./board-art/university/boy-intro.webp";
@@ -67,6 +76,9 @@ interface CityControls {
   getSave(): Save;
   update(save: Save, refresh?: boolean): void;
   place(): void;
+  placeRival?(tile: number | null): void;
+  animateRival?(from: number, to: number): Promise<void>;
+  rivalDice?(values: number[]): void;
   animateStep(from: number, to: number): Promise<void>;
   chooseRoute(steps: number): Promise<void>;
   follow(active: boolean): void;
@@ -106,6 +118,8 @@ export function bindChenxiTurns(
     update(save);
     persist(false);
   }
+
+  const mainline = bindMainline({ ...controls, commit });
 
   const tree = document.createElement("dialog");
   tree.className = "board-dialog chenxi-tree";
@@ -219,7 +233,11 @@ export function bindChenxiTurns(
   async function rivalDistrict(tile: number, owner: string) {
     const name = districtLabel(tile);
     const ownerName = districtOwnerName(owner);
-    const payment = settleRivalToll(getSave(), tile);
+    const payment = settleRivalToll(
+      getSave(),
+      tile,
+      shadowJob(getSave(), owner),
+    );
     if (payment.amount) {
       await prompt(
         `${name}・過路費`,
@@ -227,7 +245,7 @@ export function bindChenxiTurns(
         undefined,
         "block",
       );
-      commit(payment.save);
+      commit(creditRival(payment.save, owner, payment.amount));
       rivalPaid(owner, payment.amount);
       playEffect("loss");
       const details = [];
@@ -255,7 +273,7 @@ export function bindChenxiTurns(
       )) !== 0
     )
       return;
-    commit(purchase.save);
+    commit(creditRival(purchase.save, owner, purchase.price));
     rivalPaid(owner, purchase.price);
   }
 
@@ -278,6 +296,10 @@ export function bindChenxiTurns(
   }
 
   async function normalBattle(save: Save) {
+    if (!save.chenxi.beast) {
+      await prompt(chenxiMainline.detour);
+      return;
+    }
     const battle = new Battle(save);
     const mode = await prompt(
       `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
@@ -292,7 +314,8 @@ export function bindChenxiTurns(
     });
   }
 
-  async function landing() {
+  async function landing(duelTurn = getSave().turn) {
+    await mainline.shadowDuel(duelTurn);
     const save = getSave();
     const tile = save.boardTile;
     const kind = chenxiBoard.tiles[tile].kind;
@@ -331,7 +354,7 @@ export function bindChenxiTurns(
       );
       if (steps === 0) return;
       await walk(steps);
-      await landing();
+      await landing(duelTurn);
     }
     const handler = chenxiTileHandlers.get(kind);
     if (handler) {
@@ -395,8 +418,19 @@ export function bindChenxiTurns(
     }
   }
 
+  async function afterTurn() {
+    if (shouldIntroduceShadow(getSave())) await mainline.intro();
+    if (shouldAwaken(getSave())) await mainline.playAwakening();
+    if (shouldInvite(getSave())) await mainline.invite();
+    await mainline.playShadowTurn();
+  }
+
   let busy = false;
-  async function run(work: () => Promise<void>, endsTurn = true) {
+  async function run(
+    work: () => Promise<void>,
+    endsTurn = true,
+    options: { showNotice?: boolean; preview?: boolean } = {},
+  ) {
     if (busy || (endsTurn && !canRollChenxi(getSave()))) return;
     const previousDeity = getSave().deity;
     busy = true;
@@ -414,9 +448,12 @@ export function bindChenxiTurns(
         });
         playEffect("turn");
       }
-      persist();
+      persist(options.showNotice);
       if (salary) await prompt(`配偶薪水 ＋${chenxiMoney(salary)}`);
-      if (endsTurn) await checkProgress();
+      if (endsTurn) {
+        if (!options.preview) await afterTurn();
+        await checkProgress();
+      }
     } finally {
       busy = false;
       controls.lock(false);
@@ -424,6 +461,7 @@ export function bindChenxiTurns(
       if (!roll.disabled) roll.focus();
     }
   }
+  // Landing and Shadow’s response share the turn number persisted at the end.
   roll.onclick = () =>
     void run(async () => {
       const effect = deityTurnEffect(getSave());
@@ -447,7 +485,7 @@ export function bindChenxiTurns(
           "block",
         );
         await walk(stepsByDeity[choice]);
-        await landing();
+        await landing(getSave().turn + 1);
         return;
       }
       let steps = await draw();
@@ -467,7 +505,7 @@ export function bindChenxiTurns(
         steps = await draw();
       }
       await walk(walkingSteps(getSave(), steps));
-      await landing();
+      await landing(getSave().turn + 1);
     });
 
   const demoDistrictLevels = {
@@ -495,61 +533,213 @@ export function bindChenxiTurns(
     return { owner, level, invested: districtAt(tile)!.price * level };
   }
 
-  if (controls.debug)
+  if (controls.debug) {
+    const debugMainline = {
+      intro: () => run(mainline.intro, false, { showNotice: false }),
+      awaken: () =>
+        run(
+          async () => {
+            mainline.activateShadow();
+            await mainline.playAwakening();
+          },
+          false,
+          { showNotice: false },
+        ),
+      shadowTurn: (dice?: number[]) =>
+        run(() => mainline.playShadowTurn(dice), false, { showNotice: false }),
+      meet: () =>
+        run(
+          async () => {
+            mainline.activateShadow();
+            const save = getSave();
+            const { shadow, story, beast } = save.chenxi;
+            commit({
+              ...save,
+              chenxi: {
+                ...save.chenxi,
+                story: { ...story, awakened: true },
+                beast: beast ?? { species: starters[0], level: 1, xp: 0 },
+                shadow: {
+                  ...shadow,
+                  previousTile: shadow.tile,
+                  tile: save.boardTile,
+                  lastDuelTurn: null,
+                },
+              },
+            });
+            controls.placeRival?.(save.boardTile);
+            await mainline.shadowDuel();
+          },
+          false,
+          { showNotice: false },
+        ),
+      invite: () =>
+        run(
+          async () => {
+            const save = getSave();
+            if (save.chenxi.clues < 1)
+              commit({ ...save, chenxi: { ...save.chenxi, clues: 1 } });
+            await mainline.invite();
+          },
+          false,
+          { showNotice: false },
+        ),
+    };
+    if (typeof window !== "undefined")
+      Object.defineProperty(window, "__chenxiMainline", {
+        configurable: true,
+        value: debugMainline,
+      });
+    const debugActions: Record<string, () => Promise<void>> = {
+      "shadow-intro": debugMainline.intro,
+      awaken: debugMainline.awaken,
+      "shadow-turn": debugMainline.shadowTurn,
+      "shadow-meet": debugMainline.meet,
+      "shadow-invite": debugMainline.invite,
+      "shadow-waver": () =>
+        run(
+          async () => {
+            const save = getSave();
+            commit(
+              withShadow(save, {
+                wins: 2,
+                wavered: false,
+                duels: Math.max(1, save.chenxi.shadow.duels),
+              }),
+            );
+          },
+          false,
+          { showNotice: false },
+        ),
+      "shadow-rich": () =>
+        run(
+          async () => {
+            const save = getSave();
+            commit(creditRival(save, rivalOwner, chenxiMainline.debugCash));
+          },
+          false,
+          { showNotice: false },
+        ),
+    };
     for (const button of app.querySelectorAll<HTMLButtonElement>(
       "[data-chenxi-debug]",
     )) {
+      const action = debugActions[button.dataset.chenxiDebug!];
+      if (action) {
+        button.onclick = () => void action();
+        continue;
+      }
       button.onclick = () =>
-        void run(async () => {
-          let save = getSave();
-          const kind = button.dataset.chenxiDebug!;
-          if (kind === "hand") {
-            commit({ ...save, chenxi: { ...save.chenxi, hand: [...cardIds] } });
-            return;
-          }
-          if (kind === "districts") {
-            const districts = Object.fromEntries(
-              Object.entries(demoDistrictLevels).map(([id, signedLevel]) => [
-                id,
-                debugDistrict(
-                  Number(id),
-                  Math.abs(signedLevel) as Save["chenxi"]["jobLevel"],
-                  signedLevel > 0 ? "player" : rivalOwner,
-                ),
-              ]),
-            );
-            commit({ ...save, chenxi: { ...save.chenxi, districts } });
-            return;
-          }
-          if (kind === "rival-lot") {
-            const economy = save.chenxi.economy;
-            const target =
-              chenxiLot.tiles.find(
-                (id) => economy.lots[id] && economy.lots[id].owner !== "player",
-              ) ?? chenxiLot.tiles.find((id) => !economy.lots[id]);
-            if (target === undefined) {
-              await prompt("對手靈獸格", "目前每塊空地都有你的靈獸。");
+        void run(
+          async () => {
+            let save = getSave();
+            const kind = button.dataset.chenxiDebug!;
+            if (kind === "hand") {
+              commit({
+                ...save,
+                chenxi: { ...save.chenxi, hand: [...cardIds] },
+              });
               return;
             }
-            if (!economy.lots[target]) {
-              const species = starters.find(
-                (id) => id !== save.chenxi.beast?.species,
-              )!;
-              save = withEconomy(save, {
-                ...economy,
-                lots: {
-                  ...economy.lots,
-                  [target]: {
-                    owner: rivalOwner,
-                    species,
-                    level: chenxiLot.debugLevel,
-                    xp: chenxiLot.debugXp,
-                    invested: 0,
+            if (kind === "districts") {
+              const districts = Object.fromEntries(
+                Object.entries(demoDistrictLevels).map(([id, signedLevel]) => [
+                  id,
+                  debugDistrict(
+                    Number(id),
+                    Math.abs(signedLevel) as Save["chenxi"]["jobLevel"],
+                    signedLevel > 0 ? "player" : rivalOwner,
+                  ),
+                ]),
+              );
+              commit({ ...save, chenxi: { ...save.chenxi, districts } });
+              return;
+            }
+            if (kind === "rival-lot") {
+              const economy = save.chenxi.economy;
+              const target =
+                chenxiLot.tiles.find(
+                  (id) =>
+                    economy.lots[id] && economy.lots[id].owner !== "player",
+                ) ?? chenxiLot.tiles.find((id) => !economy.lots[id]);
+              if (target === undefined) {
+                await prompt("對手靈獸格", "目前每塊空地都有你的靈獸。");
+                return;
+              }
+              if (!economy.lots[target]) {
+                const species = starters.find(
+                  (id) => id !== save.chenxi.beast?.species,
+                )!;
+                save = withEconomy(save, {
+                  ...economy,
+                  lots: {
+                    ...economy.lots,
+                    [target]: {
+                      owner: rivalOwner,
+                      species,
+                      level: chenxiLot.debugLevel,
+                      xp: chenxiLot.debugXp,
+                      invested: 0,
+                    },
+                  },
+                });
+              }
+              commit({
+                ...save,
+                boardTile: target,
+                previousTile: null,
+                nextTile: null,
+              });
+              controls.place();
+              await landing();
+              return;
+            }
+            const own = districtTileIds.find(
+              (id) => save.chenxi.districts[id]?.owner === "player",
+            );
+            const open = districtTileIds.find(
+              (id) => !save.chenxi.districts[id],
+            );
+            if (kind === "build" && own === undefined && open !== undefined)
+              save = invest(
+                { ...save, cash: Math.max(save.cash, 200000) },
+                open,
+              );
+            let rival = districtTileIds.find(
+              (id) =>
+                save.chenxi.districts[id] &&
+                save.chenxi.districts[id].owner !== "player",
+            );
+            if (kind === "rival" && rival === undefined && open !== undefined) {
+              rival = open;
+              save = {
+                ...save,
+                chenxi: {
+                  ...save.chenxi,
+                  districts: {
+                    ...save.chenxi.districts,
+                    [rival]: debugDistrict(rival, 2, rivalOwner),
                   },
                 },
-              });
+              };
             }
-            commit({
+            const target = {
+              rival,
+              job: 2,
+              buy: open,
+              build: own ?? open,
+              metro: 9,
+              stub: 10,
+              battle: 8,
+              card: 6,
+            }[kind];
+            if (target === undefined && !["10", "5", "0"].includes(kind))
+              return;
+            if (target === undefined) {
+              update({ ...save, turn: chenxiBoard.turns - Number(kind) - 1 });
+              return;
+            }
+            update({
               ...save,
               boardTile: target,
               previousTile: null,
@@ -557,87 +747,37 @@ export function bindChenxiTurns(
             });
             controls.place();
             await landing();
-            return;
-          }
-          const own = districtTileIds.find(
-            (id) => save.chenxi.districts[id]?.owner === "player",
-          );
-          const open = districtTileIds.find((id) => !save.chenxi.districts[id]);
-          if (kind === "build" && own === undefined && open !== undefined)
-            save = invest({ ...save, cash: Math.max(save.cash, 200000) }, open);
-          let rival = districtTileIds.find(
-            (id) =>
-              save.chenxi.districts[id] &&
-              save.chenxi.districts[id].owner !== "player",
-          );
-          if (kind === "rival" && rival === undefined && open !== undefined) {
-            rival = open;
-            save = {
-              ...save,
-              chenxi: {
-                ...save.chenxi,
-                districts: {
-                  ...save.chenxi.districts,
-                  [rival]: debugDistrict(rival, 2, rivalOwner),
-                },
-              },
-            };
-          }
-          const target = {
-            rival,
-            job: 2,
-            buy: open,
-            build: own ?? open,
-            metro: 9,
-            stub: 10,
-            battle: 8,
-            card: 6,
-          }[kind];
-          if (target === undefined && !["10", "5", "0"].includes(kind)) return;
-          if (target === undefined) {
-            update({ ...save, turn: chenxiBoard.turns - Number(kind) - 1 });
-            return;
-          }
+          },
+          !["hand", "districts", "rival-lot"].includes(
+            button.dataset.chenxiDebug!,
+          ),
+          { preview: true },
+        );
+    }
+
+    if (typeof window !== "undefined")
+      (
+        window as unknown as { __chenxiJump?: (tile: number) => Promise<void> }
+      ).__chenxiJump = (tile) =>
+        run(async () => {
           update({
-            ...save,
-            boardTile: target,
+            ...getSave(),
+            boardTile: tile,
             previousTile: null,
             nextTile: null,
           });
           controls.place();
           await landing();
-        }, !["hand", "districts", "rival-lot"].includes(button.dataset.chenxiDebug!));
-    }
-
-  if (controls.debug && typeof window !== "undefined")
-    (
-      window as unknown as { __chenxiJump?: (tile: number) => Promise<void> }
-    ).__chenxiJump = (tile) =>
-      run(async () => {
-        update({
-          ...getSave(),
-          boardTile: tile,
-          previousTile: null,
-          nextTile: null,
-        });
-        controls.place();
-        await landing();
-      }, false);
-  if (!getSave().chenxi.introSeen || !getSave().chenxi.beast) {
+        }, false);
+  }
+  if (!getSave().chenxi.introSeen || needsOpeningBeast(getSave())) {
     void run(async () => {
       if (!getSave().chenxi.introSeen) {
         await playChenxiOpening();
         const save = getSave();
         commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
       }
-      if (!getSave().chenxi.beast) {
-        const species = await chooseBeast(app);
-        const save = getSave();
-        commit({
-          ...save,
-          chenxi: { ...save.chenxi, beast: { species, level: 1, xp: 0 } },
-        });
-      }
+      if (needsOpeningBeast(getSave())) await mainline.selectBeast();
     }, false);
   }
   if (!canRollChenxi(getSave())) {

@@ -29,7 +29,7 @@ const city = enterChenxi(
 );
 
 it("三格依序推進夢境與線索，覺醒後不補夢", () => {
-  const atBoundary = { ...city, turn: chenxiStory.awakenTurn - 1 };
+  const atBoundary = { ...city, turn: 30 };
   let save = atBoundary;
   for (const [index, tile] of chenxiStory.tiles.entries()) {
     expect(chenxiBoard.tiles[tile].kind).toBe("story");
@@ -43,7 +43,10 @@ it("三格依序推進夢境與線索，覺醒後不補夢", () => {
     save,
     notice: chenxiStory.noDream,
   });
-  save = { ...atBoundary, turn: chenxiStory.awakenTurn };
+  save = {
+    ...atBoundary,
+    chenxi: { ...city.chenxi, story: { ...city.chenxi.story, awakened: true } },
+  };
   for (let index = 0; index < chenxiStory.clues; index++) {
     const result = storyLanding(save);
     expect(result.scenes).toEqual(
@@ -78,7 +81,10 @@ it.each([
   (ending, fragments, key, postcard, boxBrought) => {
     const save: Save = {
       ...city,
-      turn: chenxiStory.awakenTurn,
+      chenxi: {
+        ...city.chenxi,
+        story: { ...city.chenxi.story, awakened: true },
+      },
       ending,
       storyFragments: [...fragments],
     };

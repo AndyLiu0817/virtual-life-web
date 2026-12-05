@@ -21,6 +21,7 @@ import { minigameIds, minigameTiers } from "./minigames";
 import { allowsAssists, attemptSchema } from "./questions";
 
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
+import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
 
 export const SAVE_VERSION = 1;
 export const SLOT_NAMES = [
@@ -191,6 +192,7 @@ const saveFields = z.object({
       debt: count.default(0),
       clues: count.default(0),
       story: storySchema.default(() => storyDefaults()),
+      shadow: shadowSchema.default(() => shadowDefaults()),
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),

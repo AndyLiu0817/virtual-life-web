@@ -1,0 +1,25 @@
+import { z } from "zod";
+import { freshman, jobNames } from "../data/chenxi-jobs";
+import { chenxiMainline } from "../data/chenxi-mainline";
+
+const count = z.number().int().nonnegative();
+const jobLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+
+export const shadowSchema = z.object({
+  active: z.boolean().default(false),
+  tile: count.default(chenxiMainline.shadow.startTile),
+  previousTile: count.nullable().default(null),
+  cash: count.default(chenxiMainline.shadow.startCash),
+  job: z.enum(jobNames).default(freshman),
+  jobLevel: jobLevel.default(1),
+  wins: count.default(0),
+  losses: count.default(0),
+  duels: count.default(0),
+  wavered: z.boolean().default(false),
+  lastDuelTurn: count.nullable().default(null),
+  line: count.default(0),
+});
+
+export function shadowDefaults() {
+  return shadowSchema.parse({});
+}

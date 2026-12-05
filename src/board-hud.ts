@@ -1,3 +1,4 @@
+import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
 import { progress as chenxiProgress } from "./game/chenxi";
@@ -105,6 +106,7 @@ export const boardHudMarkup = (
       </button>
       <p class="hud-love" hidden><img alt=""><span></span></p>
       <dl class="hud-badges hud-badges-drawer"></dl>
+      ${city ? '<p class="hud-rival" hidden></p>' : ""}
       <div class="actions">
         ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button>' : ""}
         ${
@@ -124,6 +126,13 @@ export const boardHudMarkup = (
                 ["10", "下一回提醒剩 10 回"],
                 ["5", "下一回提醒剩 5 回"],
                 ["0", "下一回結束第 60 回"],
+                ["shadow-intro", "主線：影初登場"],
+                ["awaken", "主線：立刻覺醒"],
+                ["shadow-turn", "影：走一回合"],
+                ["shadow-meet", "影：走到我這格"],
+                ["shadow-invite", "影：邀請（場次 8）"],
+                ["shadow-waver", "影：已被打贏 2 次"],
+                ["shadow-rich", "影：現金 ＋100,000"],
               ]
                 .map(
                   ([id, label]) =>
@@ -286,6 +295,15 @@ export function boardHud(root: HTMLElement, turns: number) {
       ? `第 ${Math.min(save.turn + 1, turns)} ／ ${turns} 回`
       : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
     if (city) {
+      const { shadow, districts, economy } = save.chenxi;
+      const rival = root.querySelector<HTMLElement>(".hud-rival")!;
+      rival.hidden = !shadow.active;
+      if (shadow.active) {
+        const count = (properties: Record<string, { owner: string }>) =>
+          Object.values(properties).filter(({ owner }) => owner === "shadow")
+            .length;
+        rival.textContent = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊`;
+      }
       const limit = heroMaxHp(save);
       root.querySelector("#chenxi-hp")!.textContent =
         `HP ${save.chenxi.hp ?? limit}／${limit}`;
