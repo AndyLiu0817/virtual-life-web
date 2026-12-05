@@ -1,5 +1,6 @@
 import type { BattleHealth } from "./game/battle";
 import art from "../art/battle-anim/process_info.json";
+import bounds from "./battle-frame-bounds.json";
 
 const urls = import.meta.glob<string>("../art/battle-anim/*.webp", {
   eager: true,
@@ -7,34 +8,68 @@ const urls = import.meta.glob<string>("../art/battle-anim/*.webp", {
   import: "default",
 });
 
-const pilots = {
-  boy: "hero_boy",
-  girl: "hero_girl",
-  爍芯: "beast01_shuoxin",
-  溟珠: "beast02_mingzhu",
-  青縷: "beast03_qinglv",
-  閃稜: "beast07_shanleng",
-} as const;
+const { note: _note, format: _format, ...characters } = art;
+const characterIds = new Map(
+  Object.entries(characters).map(([id, { name }]) => [
+    name,
+    id as keyof typeof characters,
+  ]),
+);
+characterIds.set("boy", "hero_boy");
+characterIds.set("girl", "hero_girl");
+const alphaBounds: Partial<
+  Record<keyof typeof characters, { charge: number; tallest: number }>
+> = bounds;
 
-export type Pose = "charge" | "attack" | "hit";
+const poses = ["charge", "attack", "hit"] as const;
+export type Pose = (typeof poses)[number];
 export type Actor = "hero" | "ally" | "opponent";
 
 export function actionFrames(name: string) {
-  const id = pilots[name as keyof typeof pilots];
+  const id = characterIds.get(name);
   if (!id) return "";
+  const sources = poses.map(
+    (pose) => urls[`../art/battle-anim/${id}_${pose}.webp`],
+  );
+  if (sources.some((src) => !src)) return "";
   const {
     canvas: [width, height],
     baseline_y: baseline,
     frames,
-  } = art[id];
+  } = characters[id];
   // Calibrate once to the charge silhouette. Preserve the pose height differences.
-  const reference = frames.charge.body_h;
-  return (["charge", "attack", "hit"] as const)
+  // Batch 2 bounds measure the alpha rows above the baseline in the approved WebPs.
+  const alpha = bounds[id as keyof typeof bounds] as
+    { charge: number; tallest: number } | undefined;
+  const reference = alpha?.charge ?? frames.charge.body_h;
+  const headroom = alpha
+    ? `--frame-headroom-ratio:${reference / alpha.tallest};`
+    : "";
+  return poses
     .map(
-      (pose) =>
-        `<img class="battle-frame" data-frame="${pose}" src="${urls[`../art/battle-anim/${id}_${pose}.webp`]}" alt="" style="--frame-height:${(100 * height) / reference}%;--frame-aspect:${width / height};--frame-bottom:${(-100 * (height - baseline)) / reference}%">`,
+      (pose, index) =>
+        `<img class="battle-frame" data-frame="${pose}" src="${sources[index]}" alt="" style="${headroom}--frame-height:calc(var(--frame-scale, 100%) * ${height / reference});--frame-aspect:${width / height};--frame-bottom:calc(var(--frame-scale, 100%) * ${(baseline - height) / reference})">`,
     )
     .join("");
+}
+
+export function enableActionFrames(dialog: HTMLElement) {
+  for (const actor of dialog.querySelectorAll<HTMLElement>(".battle-actor")) {
+    const frames = [
+      ...actor.querySelectorAll<HTMLImageElement>(".battle-frame"),
+    ];
+    if (!frames.length) continue;
+    const ready = () => {
+      if (frames.every((frame) => frame.complete && frame.naturalWidth > 0)) {
+        actor.dataset.framesReady = "";
+      }
+    };
+    for (const frame of frames) {
+      if (!frame.complete)
+        frame.addEventListener("load", ready, { once: true });
+    }
+    ready();
+  }
 }
 
 export type Impact = { text: string; number: string; health?: BattleHealth };

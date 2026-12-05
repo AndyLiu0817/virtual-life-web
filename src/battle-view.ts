@@ -19,6 +19,7 @@ import type {
 } from "./game/battle";
 import {
   actionFrames,
+  enableActionFrames,
   roundAnimation,
   type Impact,
   type Actor,
@@ -282,6 +283,7 @@ export function playBattle(
       </main>`;
       dialog.querySelector(".battle-side h2")!.textContent = battle.save.name;
       dialog.dataset.round = String(round);
+      enableActionFrames(dialog);
       const focusTarget = dialog.querySelector<HTMLButtonElement>(
         `[data-battle-action="${focus}"]:not(:disabled)`,
       );

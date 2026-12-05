@@ -11,8 +11,22 @@ async function openBattle(
   page: Page,
   gender: "boy" | "girl",
   fallback: boolean,
-  options: { hp?: number; speed?: number; enemyHp?: number } = {},
+  options: {
+    hp?: number;
+    speed?: number;
+    enemyHp?: number;
+    enemy?: string;
+    evolvedAlly?: boolean;
+  } = {},
 ) {
+  if (fallback) {
+    await page.route(
+      (url) =>
+        url.pathname.endsWith("/beastA1_lieleng_hit.webp") &&
+        !url.searchParams.has("import"),
+      (route) => route.abort(),
+    );
+  }
   await page.goto("/");
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
@@ -30,11 +44,13 @@ async function openBattle(
         birthday: { month: 5, day: 13 },
         bloodType: "A",
       });
-      save.chenxi.beast = { species: "shuoxin", level: 1, xp: 0 };
+      save.chenxi.beast = options.evolvedAlly
+        ? { species: "shanleng", level: 20, xp: 0 }
+        : { species: "shuoxin", level: 1, xp: 0 };
       save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
       save.chenxi.hp = options.hp ?? null;
       const opponent = {
-        name: fallback ? "黑幫手下甲" : "黑幫手下丙",
+        name: options.enemy ?? (fallback ? "黑幫手下甲" : "黑幫手下丙"),
         level: 1,
         hp: options.enemyHp ?? 120,
         attack: 10,
@@ -45,12 +61,16 @@ async function openBattle(
       void playBattle(document.body, battle, false, () =>
         settleBattle(battle, () => 0.5),
       );
-      await Promise.all(
+      const images = await Promise.allSettled(
         Array.from(
           document.querySelectorAll<HTMLImageElement>(".battle-actor img"),
           (image) => image.decode(),
         ),
       );
+      const failures = images.filter((result) => result.status === "rejected");
+      if (failures.length !== Number(fallback)) {
+        throw new Error(`動作圖載入失敗數量：${failures.length}`);
+      }
       const reference = new Battle(save, opponent, () => 0.5);
       reference.play({ kind: "attack" });
       const afterAttack = [reference.hp, reference.enemyHp] as const;
@@ -124,7 +144,9 @@ async function capture(page: Page, gender: string, phase: string) {
   const directory =
     gender === "hp"
       ? process.env.BATTLE_HP_SCREENSHOTS
-      : process.env.BATTLE_ANIM_SCREENSHOTS;
+      : gender.startsWith("batch2-")
+        ? process.env.BATTLE_BATCH2_SCREENSHOTS
+        : process.env.BATTLE_ANIM_SCREENSHOTS;
   if (!directory) return;
   const { width, height } = page.viewportSize()!;
   await page.screenshot({
@@ -223,7 +245,7 @@ for (const viewport of viewports) {
       });
     }
 
-    test("減少動態時照常切圖，未收錄靈獸沿用立繪", async ({ page }) => {
+    test("減少動態時照常切圖，動作圖載入失敗時沿用立繪", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openBattle(page, "girl", true);
       const hero = page.locator(".battle-hero");
@@ -238,6 +260,7 @@ for (const viewport of viewports) {
       await expectHealth(page, 83, 102);
       await expect(hero.locator('[data-frame="attack"]')).toBeVisible();
       await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
+      await expect(enemy.locator("[data-frame]:visible")).toHaveCount(0);
       await expect(enemy.locator(".battle-hit")).toHaveText(/^−\d+$/);
       await expect(hero).toHaveCSS("transform", "none");
       await expect(enemy).toHaveCSS("animation-name", "none");
@@ -342,3 +365,57 @@ test("最後一擊播完才出現勝負；自動結束直接更新 HP", async ({
   await expect(page.locator(".battle-outcome")).toHaveText("戰鬥勝利");
   await expect(page.locator(".battle-actor[data-pose]")).toHaveCount(0);
 });
+
+for (const viewport of [viewports[0], viewports[2]]) {
+  test.describe(`第二批逐格戰鬥 ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const [name, sprite, id, flipped] of [
+      ["赫輪", "赫輪", "helun", true],
+      ["曦樞", "曦樞", "xishu", true],
+      ["黑幫手下甲", "裂稜", "lieleng", false],
+    ] as const) {
+      test(`${sprite} 受擊與還擊、霆冕助攻`, async ({ page }) => {
+        const { afterAttack } = await openBattle(page, "girl", false, {
+          enemy: name,
+          evolvedAlly: true,
+          enemyHp: 240,
+        });
+        const ally = page.locator('.battle-ally[data-sprite="霆冕"]');
+        const enemy = page.locator(`.battle-opponent[data-sprite="${sprite}"]`);
+        await expect(ally.locator(".battle-sprite-flipped")).toHaveCount(1);
+        await expect(enemy.locator(".battle-sprite-flipped")).toHaveCount(
+          Number(flipped),
+        );
+        const attack = page.getByRole("button", {
+          name: "普通攻擊",
+          exact: true,
+        });
+        await attack.evaluate((button) =>
+          (button as HTMLButtonElement).click(),
+        );
+        await expectHealth(page, 83, 240);
+        await page.clock.runFor(290);
+        await expect(enemy.locator('[data-frame="hit"]')).toBeVisible();
+        await page.clock.runFor(360);
+        await expect(ally.locator('[data-frame="charge"]')).toBeVisible();
+        await page.clock.runFor(290);
+        await expect(ally.locator('[data-frame="attack"]')).toBeVisible();
+        await expect(enemy.locator('[data-frame="hit"]')).toBeVisible();
+        await freezeImpact(page);
+        await checkClearance(page);
+        await capture(page, `batch2-${id}`, "hit");
+        await page.clock.runFor(360);
+        await expect(enemy.locator('[data-frame="charge"]')).toBeVisible();
+        await page.clock.runFor(290);
+        await expect(enemy.locator('[data-frame="attack"]')).toBeVisible();
+        await freezeImpact(page);
+        await checkClearance(page);
+        await capture(page, `batch2-${id}`, "attack");
+        await page.clock.runFor(360);
+        await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
+        await expectHealth(page, ...afterAttack);
+      });
+    }
+  });
+}

@@ -1,8 +1,9 @@
 {
-  "note": "第一批戰鬥逐格動作（Andy 2026-12-05 核准）。同一角色的 charge／attack／hit 三張同畫布、同比例；腳底對齊用 baseline_y（從畫布頂端往下數的像素列）。檔案與本 JSON 同目錄，檔名為 {id}_{charge|attack|hit}.webp，透明無損 WebP。本批沒有待機／stand 圖，待機仍用現有大學立繪與 art/beasts 定稿立繪。",
+  "note": "戰鬥逐格動作素材（第一批 2026-12-05 核准：男女主角與爍芯、溟珠、青縷、閃稜；第二批補齊 docs/battle-art/manifest.json 其餘 29 隻靈獸，含二三階、曦樞、獵人小怪裂稜與障幕，共 33 隻各三姿）。同一角色的 charge／attack／hit 三張同畫布、同比例；腳底對齊用 baseline_y（從畫布頂端往下數的像素列）。檔案與本 JSON 同目錄，檔名為 {id}_{charge|attack|hit}.webp，透明無損 WebP。各靈獸條目含 manifest_id（對應 manifest 的 id）、stage、facing（稿件朝向：left／right／front，與定稿立繪相同；right＝閃稜、雷環、霆冕、電絡、霆絡、壘晶、裂稜、障幕；front＝青芒、岩幕、垣芯、鎮闕；其餘為 left）。本目錄沒有待機／stand 圖，待機仍用現有大學立繪與 art/beasts 定稿立繪。",
   "format": "webp",
   "hero_boy": {
     "name": "男主角",
+    "facing": "left",
     "canvas": [500, 739],
     "baseline_y": 715,
     "frames": {
@@ -13,6 +14,7 @@
   },
   "hero_girl": {
     "name": "女主角",
+    "facing": "left",
     "canvas": [513, 736],
     "baseline_y": 712,
     "frames": {
@@ -23,6 +25,9 @@
   },
   "beast01_shuoxin": {
     "name": "爍芯",
+    "manifest_id": "01",
+    "stage": 1,
+    "facing": "left",
     "canvas": [470, 455],
     "baseline_y": 435,
     "frames": {
@@ -31,8 +36,37 @@
       "hit": { "body_h": 411, "body_w": 400 }
     }
   },
+  "beast01_yanhu": {
+    "name": "炎弧",
+    "manifest_id": "01",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [498, 546],
+    "baseline_y": 526,
+    "frames": {
+      "charge": { "body_h": 506, "body_w": 387 },
+      "attack": { "body_h": 488, "body_w": 459 },
+      "hit": { "body_h": 484, "body_w": 407 }
+    }
+  },
+  "beast01_helun": {
+    "name": "赫輪",
+    "manifest_id": "01",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [474, 477],
+    "baseline_y": 457,
+    "frames": {
+      "charge": { "body_h": 437, "body_w": 420 },
+      "attack": { "body_h": 398, "body_w": 435 },
+      "hit": { "body_h": 407, "body_w": 374 }
+    }
+  },
   "beast02_mingzhu": {
     "name": "溟珠",
+    "manifest_id": "02",
+    "stage": 1,
+    "facing": "left",
     "canvas": [480, 406],
     "baseline_y": 386,
     "frames": {
@@ -41,8 +75,37 @@
       "hit": { "body_h": 356, "body_w": 407 }
     }
   },
+  "beast02_chengmu": {
+    "name": "澄幕",
+    "manifest_id": "02",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [542, 493],
+    "baseline_y": 473,
+    "frames": {
+      "charge": { "body_h": 453, "body_w": 384 },
+      "attack": { "body_h": 411, "body_w": 502 },
+      "hit": { "body_h": 411, "body_w": 391 }
+    }
+  },
+  "beast02_hancheng": {
+    "name": "瀚澄",
+    "manifest_id": "02",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [527, 447],
+    "baseline_y": 427,
+    "frames": {
+      "charge": { "body_h": 389, "body_w": 414 },
+      "attack": { "body_h": 384, "body_w": 470 },
+      "hit": { "body_h": 384, "body_w": 402 }
+    }
+  },
   "beast03_qinglv": {
     "name": "青縷",
+    "manifest_id": "03",
+    "stage": 1,
+    "facing": "left",
     "canvas": [486, 562],
     "baseline_y": 542,
     "frames": {
@@ -51,14 +114,342 @@
       "hit": { "body_h": 522, "body_w": 358 }
     }
   },
+  "beast03_cuimai": {
+    "name": "翠脈",
+    "manifest_id": "03",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [474, 512],
+    "baseline_y": 492,
+    "frames": {
+      "charge": { "body_h": 472, "body_w": 369 },
+      "attack": { "body_h": 442, "body_w": 435 },
+      "hit": { "body_h": 454, "body_w": 384 }
+    }
+  },
+  "beast03_biluo": {
+    "name": "碧絡",
+    "manifest_id": "03",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [462, 624],
+    "baseline_y": 604,
+    "frames": {
+      "charge": { "body_h": 584, "body_w": 406 },
+      "attack": { "body_h": 583, "body_w": 423 },
+      "hit": { "body_h": 568, "body_w": 388 }
+    }
+  },
+  "beast04_nixin": {
+    "name": "霓芯",
+    "manifest_id": "04",
+    "stage": 1,
+    "facing": "left",
+    "canvas": [470, 527],
+    "baseline_y": 507,
+    "frames": {
+      "charge": { "body_h": 454, "body_w": 415 },
+      "attack": { "body_h": 469, "body_w": 430 },
+      "hit": { "body_h": 422, "body_w": 414 }
+    }
+  },
+  "beast04_hongzhuo": {
+    "name": "虹灼",
+    "manifest_id": "04",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [478, 453],
+    "baseline_y": 433,
+    "frames": {
+      "charge": { "body_h": 391, "body_w": 439 },
+      "attack": { "body_h": 392, "body_w": 391 },
+      "hit": { "body_h": 364, "body_w": 360 }
+    }
+  },
+  "beast04_xiaoni": {
+    "name": "霄霓",
+    "manifest_id": "04",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [534, 540],
+    "baseline_y": 520,
+    "frames": {
+      "charge": { "body_h": 432, "body_w": 404 },
+      "attack": { "body_h": 451, "body_w": 452 },
+      "hit": { "body_h": 419, "body_w": 390 }
+    }
+  },
+  "beast05_boleng": {
+    "name": "波稜",
+    "manifest_id": "05",
+    "stage": 1,
+    "facing": "left",
+    "canvas": [500, 475],
+    "baseline_y": 455,
+    "frames": {
+      "charge": { "body_h": 412, "body_w": 384 },
+      "attack": { "body_h": 385, "body_w": 461 },
+      "hit": { "body_h": 435, "body_w": 388 }
+    }
+  },
+  "beast05_yinyi": {
+    "name": "銀漪",
+    "manifest_id": "05",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [594, 573],
+    "baseline_y": 553,
+    "frames": {
+      "charge": { "body_h": 533, "body_w": 378 },
+      "attack": { "body_h": 476, "body_w": 555 },
+      "hit": { "body_h": 480, "body_w": 393 }
+    }
+  },
+  "beast05_shuangyi": {
+    "name": "霜漪",
+    "manifest_id": "05",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [488, 618],
+    "baseline_y": 598,
+    "frames": {
+      "charge": { "body_h": 578, "body_w": 371 },
+      "attack": { "body_h": 574, "body_w": 448 },
+      "hit": { "body_h": 564, "body_w": 418 }
+    }
+  },
+  "beast06_dieyin": {
+    "name": "疊蔭",
+    "manifest_id": "06",
+    "stage": 1,
+    "facing": "left",
+    "canvas": [472, 397],
+    "baseline_y": 377,
+    "frames": {
+      "charge": { "body_h": 325, "body_w": 404 },
+      "attack": { "body_h": 343, "body_w": 416 },
+      "hit": { "body_h": 338, "body_w": 400 }
+    }
+  },
+  "beast06_senlun": {
+    "name": "森輪",
+    "manifest_id": "06",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [478, 438],
+    "baseline_y": 418,
+    "frames": {
+      "charge": { "body_h": 347, "body_w": 408 },
+      "attack": { "body_h": 392, "body_w": 438 },
+      "hit": { "body_h": 388, "body_w": 382 }
+    }
+  },
+  "beast06_xuanzhang": {
+    "name": "玄嶂",
+    "manifest_id": "06",
+    "stage": 3,
+    "facing": "left",
+    "canvas": [468, 471],
+    "baseline_y": 451,
+    "frames": {
+      "charge": { "body_h": 411, "body_w": 387 },
+      "attack": { "body_h": 411, "body_w": 429 },
+      "hit": { "body_h": 407, "body_w": 406 }
+    }
+  },
   "beast07_shanleng": {
     "name": "閃稜",
+    "manifest_id": "07",
+    "stage": 1,
+    "facing": "right",
     "canvas": [450, 479],
     "baseline_y": 459,
     "frames": {
       "charge": { "body_h": 439, "body_w": 386 },
       "attack": { "body_h": 429, "body_w": 394 },
       "hit": { "body_h": 389, "body_w": 411 }
+    }
+  },
+  "beast07_leihuan": {
+    "name": "雷環",
+    "manifest_id": "07",
+    "stage": 2,
+    "facing": "right",
+    "canvas": [470, 434],
+    "baseline_y": 414,
+    "frames": {
+      "charge": { "body_h": 381, "body_w": 374 },
+      "attack": { "body_h": 394, "body_w": 431 },
+      "hit": { "body_h": 390, "body_w": 401 }
+    }
+  },
+  "beast07_tingmian": {
+    "name": "霆冕",
+    "manifest_id": "07",
+    "stage": 3,
+    "facing": "right",
+    "canvas": [504, 489],
+    "baseline_y": 469,
+    "frames": {
+      "charge": { "body_h": 443, "body_w": 409 },
+      "attack": { "body_h": 424, "body_w": 465 },
+      "hit": { "body_h": 449, "body_w": 402 }
+    }
+  },
+  "beast08_qingmang": {
+    "name": "青芒",
+    "manifest_id": "08",
+    "stage": 1,
+    "facing": "front",
+    "canvas": [460, 371],
+    "baseline_y": 351,
+    "frames": {
+      "charge": { "body_h": 323, "body_w": 405 },
+      "attack": { "body_h": 322, "body_w": 421 },
+      "hit": { "body_h": 331, "body_w": 373 }
+    }
+  },
+  "beast08_dianluo": {
+    "name": "電絡",
+    "manifest_id": "08",
+    "stage": 2,
+    "facing": "right",
+    "canvas": [482, 434],
+    "baseline_y": 390,
+    "frames": {
+      "charge": { "body_h": 364, "body_w": 435 },
+      "attack": { "body_h": 332, "body_w": 443 },
+      "hit": { "body_h": 370, "body_w": 392 }
+    }
+  },
+  "beast08_tingluo": {
+    "name": "霆絡",
+    "manifest_id": "08",
+    "stage": 3,
+    "facing": "right",
+    "canvas": [460, 456],
+    "baseline_y": 436,
+    "frames": {
+      "charge": { "body_h": 416, "body_w": 409 },
+      "attack": { "body_h": 363, "body_w": 383 },
+      "hit": { "body_h": 369, "body_w": 376 }
+    }
+  },
+  "beast09_zhiyuan": {
+    "name": "埴圓",
+    "manifest_id": "09",
+    "stage": 1,
+    "facing": "left",
+    "canvas": [477, 397],
+    "baseline_y": 377,
+    "frames": {
+      "charge": { "body_h": 299, "body_w": 384 },
+      "attack": { "body_h": 357, "body_w": 434 },
+      "hit": { "body_h": 314, "body_w": 372 }
+    }
+  },
+  "beast09_leijing": {
+    "name": "壘晶",
+    "manifest_id": "09",
+    "stage": 2,
+    "facing": "right",
+    "canvas": [474, 421],
+    "baseline_y": 401,
+    "frames": {
+      "charge": { "body_h": 361, "body_w": 396 },
+      "attack": { "body_h": 381, "body_w": 429 },
+      "hit": { "body_h": 374, "body_w": 382 }
+    }
+  },
+  "beast09_yanmu": {
+    "name": "岩幕",
+    "manifest_id": "09",
+    "stage": 3,
+    "facing": "front",
+    "canvas": [514, 453],
+    "baseline_y": 433,
+    "frames": {
+      "charge": { "body_h": 376, "body_w": 378 },
+      "attack": { "body_h": 413, "body_w": 475 },
+      "hit": { "body_h": 369, "body_w": 354 }
+    }
+  },
+  "beast10_yuanxin": {
+    "name": "垣芯",
+    "manifest_id": "10",
+    "stage": 1,
+    "facing": "front",
+    "canvas": [466, 497],
+    "baseline_y": 477,
+    "frames": {
+      "charge": { "body_h": 449, "body_w": 376 },
+      "attack": { "body_h": 457, "body_w": 410 },
+      "hit": { "body_h": 434, "body_w": 426 }
+    }
+  },
+  "beast10_fangjing": {
+    "name": "坊晶",
+    "manifest_id": "10",
+    "stage": 2,
+    "facing": "left",
+    "canvas": [484, 574],
+    "baseline_y": 554,
+    "frames": {
+      "charge": { "body_h": 504, "body_w": 394 },
+      "attack": { "body_h": 534, "body_w": 444 },
+      "hit": { "body_h": 501, "body_w": 379 }
+    }
+  },
+  "beast10_zhenque": {
+    "name": "鎮闕",
+    "manifest_id": "10",
+    "stage": 3,
+    "facing": "front",
+    "canvas": [458, 589],
+    "baseline_y": 569,
+    "frames": {
+      "charge": { "body_h": 520, "body_w": 352 },
+      "attack": { "body_h": 549, "body_w": 402 },
+      "hit": { "body_h": 521, "body_w": 419 }
+    }
+  },
+  "beast11_xishu": {
+    "name": "曦樞",
+    "manifest_id": "11",
+    "stage": 1,
+    "facing": "left",
+    "canvas": [460, 504],
+    "baseline_y": 484,
+    "frames": {
+      "charge": { "body_h": 421, "body_w": 411 },
+      "attack": { "body_h": 434, "body_w": 420 },
+      "hit": { "body_h": 464, "body_w": 399 }
+    }
+  },
+  "beastA1_lieleng": {
+    "name": "裂稜",
+    "manifest_id": "a1",
+    "stage": 1,
+    "facing": "right",
+    "canvas": [502, 492],
+    "baseline_y": 472,
+    "frames": {
+      "charge": { "body_h": 312, "body_w": 424 },
+      "attack": { "body_h": 398, "body_w": 462 },
+      "hit": { "body_h": 452, "body_w": 395 }
+    }
+  },
+  "beastA2_zhangmu": {
+    "name": "障幕",
+    "manifest_id": "a2",
+    "stage": 1,
+    "facing": "right",
+    "canvas": [474, 424],
+    "baseline_y": 384,
+    "frames": {
+      "charge": { "body_h": 364, "body_w": 411 },
+      "attack": { "body_h": 349, "body_w": 435 },
+      "hit": { "body_h": 322, "body_w": 388 }
     }
   }
 }
