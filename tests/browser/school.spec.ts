@@ -125,6 +125,7 @@ async function checkTiles(page: Page, stage: BoardStage) {
   const board = schoolBoards[stage];
   await expect(page.locator(".board-tile")).toHaveCount(board.tiles.length);
   const tops = page.locator(".paver-top");
+  await expect(page.locator('.paver-top[href*="chenxi/"]')).toHaveCount(0);
   await expect(tops).toHaveCount(board.tiles.length);
   const valid = await tops.evaluateAll(async (images) =>
     Promise.all(

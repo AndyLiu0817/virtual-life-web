@@ -112,6 +112,8 @@ export const boardHudMarkup = (
             ? [
                 ["job", "跳到職業格"],
                 ["buy", "跳到無主街區"],
+                ["rival", "跳到對手街區"],
+                ["districts", "示範：街區各狀態"],
                 ["build", "跳到自己的街區"],
                 ["metro", "跳到捷運"],
                 ["stub", "跳到主線故事格"],

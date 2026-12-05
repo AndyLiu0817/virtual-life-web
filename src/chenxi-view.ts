@@ -6,24 +6,30 @@ import heroGirl from "./board-art/university/girl-intro.webp";
 import { openAudioDialog, playEffect } from "./audio";
 import {
   chenxiBoard,
+  districtAt,
   districtLabel,
   districtTileIds,
 } from "./data/chenxi-board";
 import { jobByName, jobs, type ChenxiJob } from "./data/chenxi-jobs";
 import { rollDice } from "./game/board";
 import {
+  buyOutRival,
   canRollChenxi,
   changeJob,
   chenxiStep,
+  districtOwnerName,
   finishChenxiTurn,
   invest,
   jobRestriction,
   metroDestination,
+  onRivalPaid,
   paySalary,
   progress,
   promotion,
   propertyCost,
   rideMetro,
+  rivalOwner,
+  settleRivalToll,
   stationName,
   stubNotice,
 } from "./game/chenxi";
@@ -34,7 +40,12 @@ import "./chenxi-view.css";
 
 interface CityControls {
   app: HTMLElement;
-  prompt(title: string, detail?: string, choices?: string[]): Promise<number>;
+  prompt(
+    title: string,
+    detail?: string,
+    choices?: string[],
+    cancel?: "block" | "decline",
+  ): Promise<number>;
   roll: HTMLButtonElement;
   debug: boolean;
   persist(showNotice?: boolean): void;
@@ -69,7 +80,10 @@ function requirements(job: ChenxiJob) {
   return "";
 }
 
-export function bindChenxiTurns(controls: CityControls) {
+export function bindChenxiTurns(
+  controls: CityControls,
+  rivalPaid = onRivalPaid,
+) {
   const { app, prompt, getSave, update, persist, roll } = controls;
   app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
     showHand(app, getSave().chenxi.hand);
@@ -159,7 +173,6 @@ export function bindChenxiTurns(controls: CityControls) {
     const tile = save.boardTile;
     const name = districtLabel(tile);
     const existing = save.chenxi.districts[tile];
-    if (existing && existing.owner !== "player") return;
     const cost = propertyCost(save, tile);
     if (cost === null) {
       await prompt(name, "這塊街區已蓋到第 3 級。");
@@ -183,6 +196,49 @@ export function bindChenxiTurns(controls: CityControls) {
       `${action}完成・${name}`,
       `第 ${updated.chenxi.districts[tile].level} 級`,
     );
+  }
+
+  async function rivalDistrict(tile: number, owner: string) {
+    const name = districtLabel(tile);
+    const ownerName = districtOwnerName(owner);
+    const payment = settleRivalToll(getSave(), tile);
+    if (payment.amount) {
+      await prompt(
+        `${name}・過路費`,
+        `這塊街區是${ownerName}的，過路費 NT$${payment.amount.toLocaleString("zh-TW")}。`,
+        undefined,
+        "block",
+      );
+      commit(payment.save);
+      rivalPaid(owner, payment.amount);
+      playEffect("loss");
+      const details = [];
+      if (payment.soldTiles.length)
+        details.push(
+          `現金不足，已賣掉 ${payment.soldTiles.length} 塊街區抵過路費。`,
+        );
+      if (payment.debtAdded)
+        details.push(
+          `還欠 NT$${payment.debtAdded.toLocaleString("zh-TW")}，之後的薪水會先扣。`,
+        );
+      if (details.length) await prompt("過路費結算", details.join("\n"));
+    }
+
+    // 之後由律師函卡傳入是否阻擋收購。
+    const purchase = buyOutRival(getSave(), tile, false);
+    if (!purchase) return;
+    const price = `NT$${purchase.price.toLocaleString("zh-TW")}`;
+    if (
+      (await prompt(
+        `${name}・強制收購`,
+        "",
+        [`強制收購 ${price}`, "放棄"],
+        "decline",
+      )) !== 0
+    )
+      return;
+    commit(purchase.save);
+    rivalPaid(owner, purchase.price);
   }
 
   async function walk(steps: number) {
@@ -230,7 +286,11 @@ export function bindChenxiTurns(controls: CityControls) {
     }
     if (kind === "battle") await normalBattle(save);
     if (kind === "job") await work();
-    if (kind === "district") await property();
+    if (kind === "district") {
+      const owner = save.chenxi.districts[tile]?.owner;
+      if (owner && owner !== "player") await rivalDistrict(tile, owner);
+      else await property();
+    }
     if (kind === "metro") {
       const destination = metroDestination(tile)!;
       if (
@@ -349,6 +409,31 @@ export function bindChenxiTurns(controls: CityControls) {
       await landing();
     });
 
+  const demoDistrictLevels = {
+    1: 1,
+    4: 2,
+    7: 3,
+    11: -1,
+    14: -2,
+    17: -3,
+    19: 2,
+    22: -1,
+    28: 1,
+    31: 3,
+    34: -2,
+    38: 2,
+    41: 1,
+    44: -3,
+  } as const;
+
+  function debugDistrict(
+    tile: number,
+    level: Save["chenxi"]["jobLevel"],
+    owner: string,
+  ) {
+    return { owner, level, invested: districtAt(tile)!.price * level };
+  }
+
   if (controls.debug)
     for (const button of app.querySelectorAll<HTMLButtonElement>(
       "[data-chenxi-debug]",
@@ -361,13 +446,46 @@ export function bindChenxiTurns(controls: CityControls) {
             commit({ ...save, chenxi: { ...save.chenxi, hand: [...cardIds] } });
             return;
           }
+          if (kind === "districts") {
+            const districts = Object.fromEntries(
+              Object.entries(demoDistrictLevels).map(([id, signedLevel]) => [
+                id,
+                debugDistrict(
+                  Number(id),
+                  Math.abs(signedLevel) as Save["chenxi"]["jobLevel"],
+                  signedLevel > 0 ? "player" : rivalOwner,
+                ),
+              ]),
+            );
+            commit({ ...save, chenxi: { ...save.chenxi, districts } });
+            return;
+          }
           const own = districtTileIds.find(
             (id) => save.chenxi.districts[id]?.owner === "player",
           );
           const open = districtTileIds.find((id) => !save.chenxi.districts[id]);
           if (kind === "build" && own === undefined && open !== undefined)
             save = invest({ ...save, cash: Math.max(save.cash, 200000) }, open);
+          let rival = districtTileIds.find(
+            (id) =>
+              save.chenxi.districts[id] &&
+              save.chenxi.districts[id].owner !== "player",
+          );
+          if (kind === "rival" && rival === undefined && open !== undefined) {
+            rival = open;
+            save = {
+              ...save,
+              chenxi: {
+                ...save.chenxi,
+                districts: {
+                  ...save.chenxi.districts,
+                  [rival]: debugDistrict(rival, 2, rivalOwner),
+                },
+              },
+            };
+          }
           const target = {
+            rival,
             job: 2,
             buy: open,
             build: own ?? open,
@@ -389,7 +507,7 @@ export function bindChenxiTurns(controls: CityControls) {
           });
           controls.place();
           await landing();
-        }, button.dataset.chenxiDebug !== "hand");
+        }, !["hand", "districts"].includes(button.dataset.chenxiDebug!));
     }
 
   if (!getSave().chenxi.introSeen || !getSave().chenxi.beast) {

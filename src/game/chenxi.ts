@@ -236,6 +236,61 @@ export function forcedPurchase(
   return { property: { ...property, owner: buyer, invested: price }, price };
 }
 
+export const rivalOwner = "shadow";
+
+export function districtOwnerName(owner: string): string {
+  if (owner === "player") return "你";
+  return owner === rivalOwner ? "影" : owner;
+}
+
+export function settleRivalToll(save: Save, tile: number, ownerJob?: string) {
+  const property = save.chenxi.districts[tile];
+  const amount =
+    property && property.owner !== "player"
+      ? toll(save, tile, ownerJob, save.chenxi.job)
+      : 0;
+  const settled = amount ? payToll(save, amount) : save;
+  const soldTiles = Object.entries(save.chenxi.districts)
+    .filter(
+      ([id, property]) =>
+        property.owner === "player" && !settled.chenxi.districts[id],
+    )
+    .sort(([, a], [, b]) => a.invested - b.invested)
+    .map(([id]) => Number(id));
+  return {
+    save: settled,
+    amount,
+    soldTiles,
+    debtAdded: settled.chenxi.debt - save.chenxi.debt,
+  };
+}
+
+export function buyOutRival(save: Save, tile: number, lawyerLetter = false) {
+  const current = save.chenxi.districts[tile];
+  if (!current) return null;
+  const { property, price } = forcedPurchase(
+    current,
+    "player",
+    save.cash,
+    lawyerLetter,
+  );
+  if (property === current) return null;
+  return {
+    price,
+    save: {
+      ...save,
+      cash: save.cash - price,
+      chenxi: {
+        ...save.chenxi,
+        districts: { ...save.chenxi.districts, [tile]: property },
+      },
+    },
+  };
+}
+
+// 之後由影的現金帳戶接手：過路費與強制收購款都歸原持有者。
+export const onRivalPaid = (_owner: string, _amount: number): void => {};
+
 export function chenxiStep(save: Save, steps: number) {
   const move = walkStep(chenxiBoard, save, steps);
   const reward =

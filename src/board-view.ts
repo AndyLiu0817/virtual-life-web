@@ -1,3 +1,6 @@
+import { districtArtOwner, tileArtName } from "./board-tile-art";
+import { districtOwnerName } from "./game/chenxi";
+import type { Save } from "./game/saves";
 import { chenxiRoutes } from "./data/chenxi-board";
 import { paverClearance } from "./board-clearance";
 import { debugGrid, measureTrack, tileArtSize } from "./board-track";
@@ -6,7 +9,7 @@ import type { BoardPresentation } from "./data/school-board";
 import { chenxiTileLabels, tileLabels, type TileKind } from "./data/junior";
 
 const sprites = import.meta.glob<string>(
-  "./board-art/{*-clay,boy-{stand,win},girl-{stand,win},walk-junior/*,high/*,high/walk/*,university/*,university/walk/*}.webp",
+  "./board-art/{*-clay,chenxi/*-clay,boy-{stand,win},girl-{stand,win},walk-junior/*,high/*,high/walk/*,university/*,university/walk/*}.webp",
   {
     eager: true,
     query: "?url",
@@ -57,6 +60,11 @@ export async function preloadSchool(
   const urls = [
     ...Object.values(board.maps),
     ...keys.map(sprite),
+    ...(board.stage === "chenxi"
+      ? Object.entries(sprites)
+          .filter(([path]) => path.startsWith("./board-art/chenxi/"))
+          .map(([, url]) => url)
+      : []),
     ...(intro ? [intro] : []),
   ];
   let done = 0;
@@ -126,11 +134,11 @@ export function boardView(
           <use href="#clay-body" fill="${claySides[kind]}"/>
           <use href="#clay-body" fill="url(#clay-side-light)"/>
         </g>
-        <image class="paver-top" href="${sprite(`${kind}-clay`)}" x="${-tileArtSize / 2}" y="${-tileArtSize / 2}" width="${tileArtSize}" height="${tileArtSize}" preserveAspectRatio="none" transform="${tileTop(center)}"/>
+        <image class="paver-top" href="${sprite(tileArtName(board.stage, kind))}" x="${-tileArtSize / 2}" y="${-tileArtSize / 2}" width="${tileArtSize}" height="${tileArtSize}" preserveAspectRatio="none" transform="${tileTop(center)}"/>
         ${
           kind === "story"
             ? `<svg class="story-tile-postcard" x="-123" y="-116" width="246" height="224" viewBox="23 29 226 204" transform="${tileTop(center)}" aria-hidden="true">
-          <image href="${sprite("story-clay")}" width="272" height="272" mask="url(#story-postcard-mask)"/>
+          <image href="${sprite(tileArtName(board.stage, "story"))}" width="272" height="272" mask="url(#story-postcard-mask)"/>
         </svg>`
             : ""
         }
@@ -317,7 +325,48 @@ export function boardView(
     );
   }
 
+  const districtTiles =
+    board.stage === "chenxi"
+      ? Array.from(
+          svg.querySelectorAll<SVGGElement>(
+            '.board-tile[data-kind="district"]',
+          ),
+          (tile) => ({
+            tile,
+            id: Number(tile.dataset.tile),
+            top: tile.querySelector(".paver-top")!,
+            side: tile.querySelector('use[href="#clay-body"]')!,
+          }),
+        )
+      : [];
+
   return {
+    setDistricts(districts: Save["chenxi"]["districts"]) {
+      for (const { tile, id, top, side } of districtTiles) {
+        const property = districts[id];
+        const owner = districtArtOwner(property);
+        const level = String(property?.level ?? 0);
+        const label = property
+          ? `街區・${owner === "mine" ? "我方" : districtOwnerName(property.owner)} ${level} 級`
+          : labels.district;
+        if (tile.getAttribute("aria-label") !== label)
+          tile.setAttribute("aria-label", label);
+        if (tile.dataset.owner === owner && tile.dataset.level === level)
+          continue;
+        tile.dataset.owner = owner;
+        tile.dataset.level = level;
+        top.setAttribute(
+          "href",
+          sprite(tileArtName(board.stage, "district", property)),
+        );
+        side.setAttribute(
+          "fill",
+          { none: claySides.district, mine: "#2a4aa8", rival: "#a6283a" }[
+            owner
+          ],
+        );
+      }
+    },
     place,
     routePlacement(from: number, to: number) {
       const start = centers[from];
