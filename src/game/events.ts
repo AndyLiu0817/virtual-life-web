@@ -15,7 +15,7 @@ import {
 } from "./deities";
 import type { Save } from "./saves";
 
-interface Story {
+export interface Story {
   id: string;
   scene: string;
   npc: string;
@@ -37,7 +37,19 @@ export type EventOutcome =
   | { kind: "good" | "bad"; story: Story; change: ValueChange };
 
 const stageMultipliers = { high: 1.25, university: 1.5 };
-const goodChance = (save: Save) => (save.turnaroundTurns > 0 ? 2 / 3 : 1 / 2);
+export const goodChance = (save: Save) =>
+  save.turnaroundTurns > 0 ? 2 / 3 : 1 / 2;
+
+export function drawEventDeity(save: Save, random: () => number) {
+  const id = pick(
+    random() < goodChance(save) ? goodDeities : badDeities,
+    random,
+  );
+  return {
+    save: { ...save, deity: { id, remainingTurns: deities[id].turns } },
+    outcome: { kind: "deity" as const, id },
+  };
+}
 
 export function drawEvent(
   initial: Save,
@@ -46,16 +58,7 @@ export function drawEvent(
   const deity = activeDeity(initial);
   const save = { ...initial, experience: initial.experience + 5 };
   const roll = random();
-  if (roll < 0.15) {
-    const id = pick(
-      random() < goodChance(save) ? goodDeities : badDeities,
-      random,
-    );
-    return {
-      save: { ...save, deity: { id, remainingTurns: deities[id].turns } },
-      outcome: { kind: "deity", id },
-    };
-  }
+  if (roll < 0.15) return drawEventDeity(save, random);
   if (deity && roll < 0.23)
     return { save, outcome: { kind: "offering", id: deity.id } };
 

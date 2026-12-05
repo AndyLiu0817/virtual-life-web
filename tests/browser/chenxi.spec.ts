@@ -260,12 +260,12 @@ for (const [direction, viewport] of [
     }
 
     for (const [route, destination, notice] of [
-      ["主環", 15, "道具店之後開放"],
-      ["捷徑", 50, "事件之後開放"],
+      ["主環", 15, "晨曦道具店"],
+      ["捷徑", 50, "電梯裡的稱讚"],
     ] as const) {
       test(`經過第 13 格選${route}，只觸發落地格`, async ({ page }, info) => {
         // Dice 2 + 2 from 11: one step to the fork, then three on the chosen route.
-        await load(page, { ...readyCity, boardTile: 11 }, "", 0.25);
+        await load(page, { ...readyCity, boardTile: 11 }, "", 0.31);
         await page.locator("#roll").click();
         const choices = page.locator(".board-routes");
         const main = choices.getByRole("button", { name: /^主環/ });
@@ -330,8 +330,17 @@ for (const [direction, viewport] of [
         });
         if (direction === "portrait") await choice.tap();
         else await choice.click();
-        await expect(prompt(page)).toContainText(notice);
-        await confirm(page);
+        const landing =
+          destination === 15
+            ? page.getByRole("dialog", { name: "晨曦道具店" })
+            : page.locator(".event-dialog:not(.activity-dialog)");
+        await expect(landing).toContainText(notice);
+        await landing
+          .getByRole("button", {
+            name: destination === 15 ? "離開" : "確定",
+            exact: true,
+          })
+          .click();
         await expect
           .poll(async () => (await saved(page)).boardTile)
           .toBe(destination);

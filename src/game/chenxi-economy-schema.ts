@@ -1,0 +1,55 @@
+import { z } from "zod";
+import { chenxiLot } from "../data/chenxi-economy";
+
+const count = z.number().int().min(0);
+const gearLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const equippedLevel = z.union([z.literal(0), gearLevel]);
+const beastFields = {
+  species: z.string(),
+  level: count.min(1).max(chenxiLot.levelCap),
+  xp: count.default(0),
+};
+
+export const economySchema = z.object({
+  items: z
+    .object({
+      lunchbox: count.default(0),
+      beefnoodle: count.default(0),
+      beastSnack: count.default(0),
+      beastFeast: count.default(0),
+      energyDrink: count.default(0),
+    })
+    .prefault({}),
+  lastDrinkTurn: count.nullable().default(null),
+  gear: z
+    .object({
+      hero: z
+        .object({
+          weapon: z.array(gearLevel).default([]),
+          armor: z.array(gearLevel).default([]),
+        })
+        .prefault({}),
+      equipped: z
+        .object({
+          weapon: equippedLevel.default(0),
+          armor: equippedLevel.default(0),
+        })
+        .prefault({}),
+      beastOwned: z.record(z.string(), count).default({}),
+      beastEquipped: z.record(z.string(), z.string().nullable()).default({}),
+    })
+    .prefault({}),
+  beastHouse: z.array(z.object(beastFields)).default([]),
+  lots: z
+    .record(
+      z.string(),
+      z.object({
+        ...beastFields,
+        owner: z.string().min(1),
+        invested: count,
+      }),
+    )
+    .default({}),
+});
+
+export const economyDefaults = () => economySchema.parse({});

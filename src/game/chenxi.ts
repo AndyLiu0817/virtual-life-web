@@ -1,3 +1,4 @@
+import { economyDefaults } from "./chenxi-economy-schema";
 import {
   chenxiBoard,
   districtAt,
@@ -9,7 +10,9 @@ import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
 import { activeDeity, nextDeity } from "./deities";
 import { battleDefaults, type Save } from "./saves";
-import { battleTuning, maxHp } from "../data/battle-tuning";
+import { battleTuning } from "../data/battle-tuning";
+import { chenxiLot } from "../data/chenxi-economy";
+import { heroMaxHp } from "./chenxi-gear";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -36,6 +39,7 @@ export function enterChenxi(save: Save): Save {
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,
+      economy: economyDefaults(),
     },
   };
   const { stageSnapshots, chenxiStart: previousStart, ...snapshot } = start;
@@ -322,6 +326,10 @@ export const stationName = (tile: number) =>
 export const ownedDistricts = (save: Save) =>
   districtTileIds.filter((id) => save.chenxi.districts[id]?.owner === "player")
     .length;
+export const ownedBeastLots = (save: Save) =>
+  chenxiLot.tiles.filter(
+    (id) => save.chenxi.economy?.lots[id]?.owner === "player",
+  ).length;
 export const progress = (save: Save) => [
   { label: "職級", value: save.chenxi.jobLevel, target: 2 },
   { label: "街區", value: ownedDistricts(save), target: 3 },
@@ -343,7 +351,7 @@ export function finishChenxiTurn(save: Save): Save {
 function turnHp(save: Save) {
   if (save.boardTile === chenxiBoard.start || save.chenxi.hp === null)
     return null;
-  const limit = maxHp(save.stats.fitness);
+  const limit = heroMaxHp(save);
   return Math.min(
     limit,
     save.chenxi.hp + Math.ceil(limit * battleTuning.turnRecovery),

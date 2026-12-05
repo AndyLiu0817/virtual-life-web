@@ -58,7 +58,9 @@ export function sceneArt(scene: string, role?: string) {
 export async function eventPresentation(
   outcome: EventOutcome,
   gender: Save["gender"],
+  experience = 5,
 ) {
+  const experienceText = `人生經驗 ＋${experience}`;
   if ("id" in outcome) {
     const deity = deities[outcome.id];
     return {
@@ -70,7 +72,7 @@ export async function eventPresentation(
         outcome.kind === "deity"
           ? `將附身 ${deity.turns} 回合。${deity.detail}`
           : `花費 ${deity.price.toLocaleString("zh-TW")} 元，送走${deity.name}。`,
-      result: "人生經驗 ＋5",
+      result: experienceText,
     };
   }
 
@@ -91,7 +93,7 @@ export async function eventPresentation(
       label: "護心獅",
       title: "無事發生",
       text: "護心獅打了個哈欠，順手把今天的小倒楣吹走了。",
-      result: "人生經驗 ＋5",
+      result: experienceText,
     };
   }
   if (outcome.kind === "card") {
@@ -101,7 +103,7 @@ export async function eventPresentation(
       label: "收集卡",
       title: story.title,
       text: story.text,
-      result: "已放入卡片欄 ・ 人生經驗 ＋5",
+      result: `已放入卡片欄 ・ ${experienceText}`,
     };
   }
   return {
@@ -110,6 +112,6 @@ export async function eventPresentation(
     label: outcome.kind === "good" ? "好事" : "壞事",
     title: story.title,
     text: story.text,
-    result: `${changeText(outcome.change)} ・ 人生經驗 ＋5`,
+    result: `${changeText(outcome.change)} ・ ${experienceText}`,
   };
 }

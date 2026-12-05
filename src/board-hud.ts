@@ -1,4 +1,4 @@
-import { maxHp } from "./data/battle-tuning";
+import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
 import { progress as chenxiProgress } from "./game/chenxi";
 import { isBoardStage } from "./data/school-board";
@@ -106,13 +106,14 @@ export const boardHudMarkup = (
       <p class="hud-love" hidden><img alt=""><span></span></p>
       <dl class="hud-badges hud-badges-drawer"></dl>
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button>' : ""}
         ${
           debugChenxi
             ? [
                 ["job", "跳到職業格"],
                 ["buy", "跳到無主街區"],
                 ["rival", "跳到對手街區"],
+                ["rival-lot", "對手靈獸格"],
                 ["districts", "示範：街區各狀態"],
                 ["build", "跳到自己的街區"],
                 ["metro", "跳到捷運"],
@@ -257,7 +258,7 @@ export function boardHud(root: HTMLElement, turns: number) {
     const { title, art, target } = city
       ? { ...schools.university, title: "晨曦市" }
       : schools[school];
-    const deity = city ? undefined : activeDeity(save);
+    const deity = activeDeity(save);
     const partner = currentPartner(save.partner);
     love.hidden = !partner;
     if (partner) {
@@ -285,7 +286,7 @@ export function boardHud(root: HTMLElement, turns: number) {
       ? `第 ${Math.min(save.turn + 1, turns)} ／ ${turns} 回`
       : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
     if (city) {
-      const limit = maxHp(save.stats.fitness);
+      const limit = heroMaxHp(save);
       root.querySelector("#chenxi-hp")!.textContent =
         `HP ${save.chenxi.hp ?? limit}／${limit}`;
       root.querySelector("#battle-hand")!.textContent =

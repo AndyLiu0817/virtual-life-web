@@ -1,10 +1,18 @@
+import { shopItems } from "../data/chenxi-economy";
+import {
+  cityEconomy,
+  equippedBeastStats,
+  heroGearBonus,
+  heroMaxHp,
+} from "./chenxi-gear";
+import { isBattleItem, type BattleItem } from "./chenxi-items";
 import {
   battleCards,
   drawBattleCard,
   isCardId,
   type CardId,
 } from "../data/battle-cards";
-import { battleTuning as tuning, maxHp } from "../data/battle-tuning";
+import { battleTuning as tuning } from "../data/battle-tuning";
 import {
   beastRank,
   beastStats,
@@ -25,7 +33,9 @@ export type Enemy = Stats & {
   element?: Element;
 };
 export type BattleAction =
-  { kind: "attack" | "special" } | { kind: "cards"; indices: number[] };
+  | { kind: "attack" | "special" }
+  | { kind: "cards"; indices: number[] }
+  | { kind: "item"; id: BattleItem };
 export type BattleHealth = { hp: number; enemyHp: number };
 export type Outcome = "win" | "loss" | "escape";
 
@@ -48,13 +58,18 @@ export function heroStats(save: Save): Stats {
   const { fitness, intellect } = save.stats;
   const { job, jobLevel } = save.chenxi;
   const { attack, defense } = jobByName(job);
+  const baseAttack = Math.round(
+    (tuning.baseAttack + attack * jobLevel * tuning.jobAttack) *
+      (1 + intellectBonus(intellect)),
+  );
+  const baseDefense =
+    tuning.baseDefense + defense * jobLevel * tuning.jobDefense;
+  const weapon = heroGearBonus(save, "weapon");
+  const armor = heroGearBonus(save, "armor");
   return {
-    hp: maxHp(fitness),
-    attack: Math.round(
-      (tuning.baseAttack + attack * jobLevel * tuning.jobAttack) *
-        (1 + intellectBonus(intellect)),
-    ),
-    defense: tuning.baseDefense + defense * jobLevel * tuning.jobDefense,
+    hp: heroMaxHp(save),
+    attack: Math.round(baseAttack * (1 + weapon)),
+    defense: armor ? Math.round(baseDefense * (1 + armor)) : baseDefense,
     speed: tuning.baseSpeed + Math.floor(fitness / tuning.fitnessPerSpeed),
   };
 }
@@ -142,6 +157,8 @@ export class Battle {
   readonly hero;
   readonly special;
   readonly hand;
+  readonly items;
+  readonly ally;
   readonly log: string[] = [];
   readonly healthLog = new Map<number, BattleHealth>();
   readonly modifiers = new Map<string, Modifier>();
@@ -176,13 +193,28 @@ export class Battle {
       save.chenxi.jobLevel - 1
     ];
     this.hand = [...save.chenxi.hand];
-    this.hp = save.chenxi.hp ?? this.hero.hp;
+    const economy = cityEconomy(save);
+    this.items = economy && { ...economy.items };
+    const beast = save.chenxi.beast;
+    this.ally = beast && equippedBeastStats(save, beast.species, beast.level);
+    this.hp = economy
+      ? Math.min(save.chenxi.hp ?? this.hero.hp, this.hero.hp)
+      : (save.chenxi.hp ?? this.hero.hp);
     this.enemyHp = this.enemy.hp;
     if (save.chenxi.job === "特勤警察")
       this.heal(this.hero.hp * tuning.policeRecovery);
     if (save.chenxi.job === "心理師")
       this.setModifier("心理師", "weaken", tuning.psychologistWeaken, Infinity);
     if (this.hp === 0) this.outcome = "loss";
+  }
+
+  canUseItem(id: BattleItem) {
+    return (
+      isBattleItem(id) &&
+      !this.automatic &&
+      (this.items?.[id] ?? 0) > 0 &&
+      this.hp < this.hero.hp
+    );
   }
 
   get canSpecial() {
@@ -277,8 +309,8 @@ export class Battle {
 
   private assist() {
     const beast = this.save.chenxi.beast;
-    if (!beast) return;
-    const ally = beastStats(beast.species, beast.level);
+    const ally = this.ally;
+    if (!beast || !ally) return;
     this.strike(
       `${ally.name}・${ally.skill.name}`,
       ally.attack,
@@ -443,6 +475,7 @@ export class Battle {
   play(action: BattleAction) {
     if (this.outcome || (action.kind === "special" && !this.canSpecial))
       return false;
+    if (action.kind === "item" && !this.canUseItem(action.id)) return false;
     const indices = action.kind === "cards" ? action.indices : [];
     const cards = indices.map((index) => this.hand[index]).filter(isCardId);
     if (
@@ -467,6 +500,7 @@ export class Battle {
       this.special.effects.some(({ kind }) => kind === "priority");
     const enemySpeed = this.enemy.speed * (1 - Math.min(1, this.sum("slow")));
     const first =
+      action.kind === "item" ||
       this.priority ||
       cards.includes("initiative") ||
       prioritySpecial ||
@@ -494,9 +528,13 @@ export class Battle {
             element,
           );
         }
+      } else if (action.kind === "item") {
+        this.items![action.id]--;
+        this.log.push(`使用${shopItems[action.id].name}`);
+        this.heal(this.hero.hp * shopItems[action.id].heal);
       } else if (action.kind === "special") this.useSpecial(false);
       else this.strike("普通攻擊", this.hero.attack, 1);
-      if (this.round === 1) this.assist();
+      if (this.round === 1 && action.kind !== "item") this.assist();
     }
     if (first && this.hp && this.enemyHp) this.opponent();
     if (!this.hp) this.outcome = "loss";
@@ -529,6 +567,8 @@ export function settleBattle(battle: Battle, random = Math.random) {
     hand: [...battle.hand],
     battles: { ...save.chenxi.battles },
   };
+  if (battle.items)
+    chenxi.economy = { ...chenxi.economy, items: { ...battle.items } };
   let cash = 0;
   let xp = 0;
   let drop: CardId | undefined;
