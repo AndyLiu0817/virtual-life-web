@@ -14,6 +14,7 @@ import {
 import { itemRestriction, mapItemIds, useMapItem } from "../game/chenxi-items";
 import type { Save } from "../game/saves";
 import { cityDialog } from "./dialog";
+import { gearIcon, removeFailedGearIcon } from "./gear-icon";
 
 export async function showItems(
   app: HTMLElement,
@@ -25,6 +26,7 @@ export async function showItems(
     <form method="dialog"><button>關閉</button></form></header>
     <div class="chenxi-a-stock" tabindex="0" role="region" aria-label="背包內容"></div>`;
   const list = dialog.querySelector<HTMLElement>(".chenxi-a-stock")!;
+  list.addEventListener("error", removeFailedGearIcon, true);
   let actions: ((save: Save) => Save)[] = [];
   const action = (
     label: string,
@@ -53,7 +55,8 @@ export async function showItems(
             gear.hero[type]
               .map((level: GearLevel) => {
                 const equipped = gear.equipped[type] === level;
-                return `<article><strong>${heroGear[type].name} Lv${level}</strong>
+                const icon = gearIcon(type, level);
+                return `<article${icon ? ' class="has-icon"' : ""}>${icon}<strong>${heroGear[type].name} Lv${level}</strong>
             ${action(equipped ? "卸下" : "裝備", (s) => equipHero(s, type, equipped ? 0 : level))}</article>`;
               })
               .join(""),
@@ -70,7 +73,9 @@ export async function showItems(
                 if (!spec) return "";
                 const equipped = gear.beastEquipped[species] === key;
                 const free = freeBeastGear(gear, key);
-                return `<article><strong>${spec.name} Lv${spec.level}・持有 ${count}</strong>
+                const [type] = key.split("-");
+                const icon = gearIcon(type, spec.level);
+                return `<article${icon ? ' class="has-icon"' : ""}>${icon}<strong>${spec.name} Lv${spec.level}・持有 ${count}</strong>
               ${action(equipped ? "卸下" : free > 0 ? "裝備" : "已由其他靈獸裝備", (s) => equipBeast(s, species, equipped ? null : key), !equipped && free <= 0)}</article>`;
               })
               .join("");
