@@ -12,6 +12,12 @@ import {
   type Element,
 } from "./data/beasts";
 import type { Battle, BattleAction, settleBattle } from "./game/battle";
+import {
+  actionFrames,
+  roundAttacks,
+  type Actor,
+  type Pose,
+} from "./battle-animation";
 import "./battle-view.css";
 
 const color = (element?: Element) =>
@@ -162,6 +168,9 @@ export function playBattle(
   const enemySprite = beastSprite(
     hunterArsenal[battle.enemy.name] ?? battle.enemy.name,
   );
+  const heroFrames = actionFrames(battle.save.gender);
+  const allyFrames = allySprite ? actionFrames(allySprite.name) : "";
+  const enemyFrames = enemySprite ? actionFrames(enemySprite.name) : "";
   const enemyName = enemySprite?.name ?? battle.enemy.name;
   const owner = enemyName === battle.enemy.name ? "" : battle.enemy.name;
   const opponentLabel = owner ? `${enemyName}・${owner}` : enemyName;
@@ -174,6 +183,7 @@ export function playBattle(
   let result: Settlement | undefined;
   let showResult = false;
   let cues: { className: string; text: string }[] = [];
+  let animating = false;
   let recentCard: number | undefined;
   // This clock is visual only. Expiring it does not select or play a move.
   let roundStarted = performance.now();
@@ -195,17 +205,9 @@ export function playBattle(
         Math.ceil(battle.hand.length / pageSize) - 1,
       );
       page = Math.min(page, lastPage);
-      const locked = !!outcome;
-      const appeared = outcome && !cues.length;
+      const locked = animating || !!outcome;
+      const appeared = outcome && !animating && !cues.length;
       const specialLabel = `<span>必殺技</span><strong>${special.name}</strong>`;
-      const incoming = roundLog.filter(
-        (line) => line.startsWith(`${enemy.name}・`) && line.includes(" −"),
-      );
-      const outgoing = roundLog.filter(
-        (line) => / −\d+/.test(line) && !incoming.includes(line),
-      );
-      const hits = (lines: string[]) =>
-        `<div class="battle-hits">${lines.map((line) => `<span class="battle-hit" aria-label="${line}" title="${line}">${line.match(/−\d+/)?.[0]}</span>`).join("")}</div>`;
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
           <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", battle.enemyHp, enemy.hp)}</div>
@@ -215,11 +217,11 @@ export function playBattle(
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
             <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${enemySprite ? spriteSizing(enemySprite) : ""}>
-              ${enemySprite ? spriteMarkup(enemySprite, "opponent") : ""}
-              <small>${enemyName}</small>${hits(outgoing)}
+              ${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames) : icon(enemy.element)}
+              <small>${enemyName}</small><div class="battle-hits"></div>
             </div>
-            ${ally ? `<div class="battle-actor battle-ally${hasAssist() ? " battle-ally-active" : ""}" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally") : icon(ally.element)}<small>${ally.name}</small>${hasAssist() ? `<strong>${ally.name} 助攻</strong>` : ""}</div>` : ""}
-            <div class="battle-actor battle-hero"><img src="${battle.save.gender === "girl" ? girl : boy}" alt="">${hits(incoming)}</div>
+            ${ally ? `<div class="battle-actor battle-ally" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally", allyFrames) : icon(ally.element)}<small>${ally.name}</small><strong data-assist>${ally.name} 助攻</strong></div>` : ""}
+            <div class="battle-actor battle-hero"><img class="battle-hero-stand" src="${battle.save.gender === "girl" ? girl : boy}" alt="">${heroFrames}<div class="battle-hits"></div></div>
           </div>
           <div class="battle-spotlight" aria-live="polite">
             ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}
@@ -284,21 +286,83 @@ export function playBattle(
       )?.focus({ preventScroll: true });
     }
 
-    function hasAssist() {
-      return (
-        ally &&
-        roundLog.some((line) =>
-          line.startsWith(`${ally.name}・${ally.skill.name} −`),
-        )
+    async function animateRound(focus: string) {
+      const attacks = roundAttacks(
+        roundLog,
+        battle.enemy.name,
+        ally ? `${ally.name}・${ally.skill.name}` : undefined,
       );
+      if (!attacks.length) {
+        finishRound(focus);
+        return;
+      }
+      window.clearTimeout(cueTimer);
+      animating = true;
+      const resolvedLog = roundLog;
+      roundLog = [];
+      render();
+      const actors = {
+        hero: dialog.querySelector<HTMLElement>(".battle-hero")!,
+        opponent: dialog.querySelector<HTMLElement>(".battle-opponent")!,
+        ally: dialog.querySelector<HTMLElement>(".battle-ally"),
+      };
+      const pause = (ms: number) =>
+        new Promise<void>((done) => window.setTimeout(done, ms));
+      const pose = (actor: Actor, frame: Pose) => {
+        actors[actor]!.dataset.pose = frame;
+      };
+      const impact = (
+        actor: "hero" | "opponent",
+        hit: { text: string; number: string },
+      ) => {
+        pose(actor, "hit");
+        const number = document.createElement("span");
+        number.className = "battle-hit";
+        number.textContent = hit.number;
+        number.title = hit.text;
+        number.setAttribute("aria-label", hit.text);
+        actors[actor].querySelector(".battle-hits")!.replaceChildren(number);
+      };
+      const reset = () => {
+        for (const actor of Object.values(actors)) {
+          if (actor) delete actor.dataset.pose;
+          actor?.querySelector(".battle-hits")?.replaceChildren();
+        }
+      };
+
+      for (const { actor, hits, reflected } of attacks) {
+        pose(actor, "charge");
+        await pause(290);
+        pose(actor, "attack");
+        const target = actor === "opponent" ? "hero" : "opponent";
+        if (!hits.length) await pause(270);
+        for (const [index, hit] of hits.entries()) {
+          impact(target, hit);
+          await pause((reflected ? 210 : 270) / hits.length);
+          if (index < hits.length - 1) {
+            reset();
+            await pause(45);
+            pose(actor, "attack");
+          }
+        }
+        if (reflected) {
+          impact("opponent", reflected);
+          await pause(120);
+        }
+        reset();
+        await pause(90);
+      }
+      roundLog = resolvedLog;
+      animating = false;
+      finishRound(focus, true);
     }
 
-    function finishRound(focus?: string) {
+    function finishRound(focus?: string, animated = false) {
       window.clearTimeout(cueTimer);
       if (battle.outcome) result = settle();
       roundStarted = performance.now();
       render(focus);
-      if (!roundLog.length && !cues.length && !result) return;
+      if (!cues.length && !result) return;
       cueTimer = window.setTimeout(
         () => {
           cues = [];
@@ -310,17 +374,10 @@ export function playBattle(
               render("confirm");
             }, 220);
           } else {
-            dialog
-              .querySelectorAll(
-                ".battle-cue, .battle-hits, .battle-ally-active > strong",
-              )
-              .forEach((effect) => effect.remove());
-            dialog
-              .querySelector(".battle-ally-active")
-              ?.classList.remove("battle-ally-active");
+            dialog.querySelector(".battle-cue")?.remove();
           }
         },
-        cues.length || roundLog.length ? 1000 : 0,
+        cues.length ? (animated ? 220 : 1000) : 0,
       );
     }
 
@@ -337,7 +394,7 @@ export function playBattle(
         "button",
       );
       const action = target?.dataset.battleAction;
-      if (!action || target?.disabled) return;
+      if (animating || !action || target?.disabled) return;
       if (action === "confirm") {
         window.clearInterval(clock);
         dialog.close();
@@ -392,7 +449,7 @@ export function playBattle(
         });
       selected.clear();
       playEffect("turn");
-      finishRound(action);
+      void animateRound(action);
     };
     render("attack");
     openAudioDialog(dialog);

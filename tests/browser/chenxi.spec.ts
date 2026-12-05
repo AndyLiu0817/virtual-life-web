@@ -530,7 +530,7 @@ async function checkControls(
     2,
   );
   if (portrait) {
-    const img = (await battle.locator(".battle-hero img").boundingBox())!;
+    const img = (await battle.locator(".battle-hero-stand").boundingBox())!;
     const face = {
       x: img.x + img.width * 0.32,
       y: img.y + img.height * 0.026,
@@ -547,7 +547,7 @@ async function checkControls(
     }
   }
   const heroAlphaHeight = await battle
-    .locator(".battle-hero img")
+    .locator(".battle-hero-stand")
     .evaluate(async (img: HTMLImageElement) => {
       await img.decode();
       const canvas = document.createElement("canvas");
@@ -586,7 +586,7 @@ async function checkControls(
   for (const sprite of await battle.locator("[data-sprite]").all()) {
     const name = await sprite.getAttribute("data-sprite");
     const asset = manifest.beasts.find((entry) => entry.name === name)!;
-    const img = sprite.locator("img");
+    const img = sprite.locator(".battle-sprite-crop img");
     await expect
       .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBe(asset.pixelSize[0]);
@@ -719,10 +719,9 @@ for (const [direction, viewport] of [
         ),
       ).toEqual(direction.startsWith("portrait") ? [4, 4] : [8]);
       await checkControls(page, viewport);
-      await expect(battle.locator(".battle-opponent img")).toHaveAttribute(
-        "alt",
-        "裂稜",
-      );
+      await expect(
+        battle.locator(".battle-opponent .battle-sprite-crop img"),
+      ).toHaveAttribute("alt", "裂稜");
       await capture(page, "hunter-lieleng");
       await battle.getByRole("button", { name: "下一頁" }).press("Enter");
       await expect(cards).toHaveCount(8);
@@ -826,13 +825,13 @@ for (const [direction, viewport] of [
       await page.getByRole("button", { name: "親自戰鬥" }).click();
       await expect(page.locator(".battle-pages")).toHaveCount(0);
       await page.getByRole("button", { name: "普通攻擊" }).press("Enter");
-      await expect(page.locator(".battle-ally")).toContainText("爍芯 助攻");
       await expect(
         page.locator('.battle-hit[aria-label^="普通攻擊 −"]'),
       ).toBeInViewport({ ratio: 1 });
       await expect(
         page.locator('.battle-hit[aria-label^="爍芯・赫閃 −"]'),
       ).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText("爍芯 助攻", { exact: true })).toBeVisible();
       await capture(page, "assist");
       await page.getByRole("button", { name: "自動結束" }).click();
       await expect(battleResult(page)).toContainText("+1,470 元");
@@ -892,15 +891,13 @@ for (const [direction, viewport] of [
           );
         }
         await expect(battle.locator(".battle-hand button")).toHaveCount(8);
-        await expect(battle.locator(".battle-ally img")).toHaveAttribute(
-          "alt",
-          level === 20 ? "赫輪" : "爍芯",
-        );
+        await expect(
+          battle.locator(".battle-ally .battle-sprite-crop img"),
+        ).toHaveAttribute("alt", level === 20 ? "赫輪" : "爍芯");
         if (scene === "hunter-zhangmu")
-          await expect(battle.locator(".battle-opponent img")).toHaveAttribute(
-            "alt",
-            "障幕",
-          );
+          await expect(
+            battle.locator(".battle-opponent .battle-sprite-crop img"),
+          ).toHaveAttribute("alt", "障幕");
         await checkControls(page, viewport);
         expect(requested.size).toBe(2);
         await capture(page, scene);

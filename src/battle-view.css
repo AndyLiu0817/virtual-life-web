@@ -333,7 +333,7 @@
   left: var(--hero-x);
   top: var(--hero-y);
 }
-.battle-hero img {
+.battle-hero-stand {
   width: auto;
   height: var(--actor-height);
   max-width: none;
@@ -345,6 +345,7 @@
   height: calc(var(--beast-base-height) * var(--sprite-scale));
 }
 .battle-sprite {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -379,7 +380,8 @@
   top: var(--ally-y);
   text-align: center;
 }
-.battle-ally strong {
+.battle-ally [data-assist] {
+  display: none;
   position: absolute;
   bottom: calc(100% + 5px);
   left: 50%;
@@ -391,6 +393,77 @@
     0 0 4px #241908;
   font-size: 13px;
 }
+/* Frame bottom includes the transparent rows below the approved baseline. */
+.battle-frame {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: var(--frame-bottom);
+  translate: -50% 0;
+  height: var(--frame-height);
+  width: auto;
+  aspect-ratio: var(--frame-aspect);
+  max-width: none;
+  pointer-events: none;
+}
+.battle-hero .battle-frame {
+  /* Match the alpha height and foot row of the university stand image. */
+  height: calc(var(--frame-height) * 189 / 197);
+  bottom: calc((var(--frame-bottom) - 300% / 189) * 189 / 197);
+}
+.battle-sprite-flipped .battle-frame {
+  scale: -1 1;
+}
+[data-pose="charge"] [data-frame="charge"],
+[data-pose="attack"] [data-frame="attack"],
+[data-pose="hit"] [data-frame="hit"],
+.battle-ally[data-pose="attack"] [data-assist] {
+  display: block;
+}
+.battle-actor[data-pose]:has(.battle-frame)
+  :is(.battle-hero-stand, .battle-sprite-crop) {
+  visibility: hidden;
+}
+.battle-actor {
+  --advance-x: -9px;
+  --advance-y: -5px;
+}
+.battle-opponent {
+  --advance-x: 9px;
+  --advance-y: 5px;
+}
+.battle-actor[data-pose="attack"] {
+  animation: battle-lunge 220ms ease-out both;
+}
+.battle-actor[data-pose="hit"] {
+  animation: battle-recoil 220ms ease-out both;
+}
+.battle-actor[data-pose="hit"]
+  > :is(.battle-frame, .battle-sprite, .battle-icon) {
+  animation: battle-brighten 180ms ease-out;
+}
+@keyframes battle-lunge {
+  28% {
+    transform: translate(var(--advance-x), var(--advance-y));
+  }
+}
+@keyframes battle-recoil {
+  22% {
+    transform: translate(
+      calc(var(--advance-x) * -0.65),
+      calc(var(--advance-y) * -0.65)
+    );
+  }
+}
+@keyframes battle-brighten {
+  from {
+    filter: brightness(1.75) saturate(0.45);
+  }
+  to {
+    filter: none;
+  }
+}
+
 .battle-hits {
   position: absolute;
   inset: -12px auto auto 68%;
@@ -412,8 +485,7 @@
   white-space: nowrap;
 }
 .battle-hit,
-.battle-cue,
-.battle-ally-active .battle-sprite {
+.battle-cue {
   animation: battle-flash 1s ease-out;
 }
 @keyframes battle-flash {
@@ -792,6 +864,12 @@
   }
   .battle-actor {
     width: 82px;
+    --advance-x: -4px;
+    --advance-y: -3px;
+  }
+  .battle-opponent {
+    --advance-x: 4px;
+    --advance-y: 3px;
   }
   .battle-opponent[data-sprite] {
     left: max(
@@ -892,7 +970,9 @@
 @media (prefers-reduced-motion: reduce) {
   .battle-hit,
   .battle-cue,
-  .battle-ally-active .battle-sprite {
+  .battle-actor[data-pose],
+  .battle-actor[data-pose="hit"]
+    > :is(.battle-frame, .battle-sprite, .battle-icon) {
     animation: none;
   }
 }
