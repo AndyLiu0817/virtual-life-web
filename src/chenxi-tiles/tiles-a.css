@@ -142,3 +142,23 @@
   flex: 1;
   padding-inline: 0.2rem;
 }
+.chenxi-gear-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  align-self: center;
+  pointer-events: none;
+}
+.chenxi-a-product.has-icon {
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 0.65rem;
+  align-items: center;
+}
+.chenxi-a-product.has-icon .chenxi-gear-icon {
+  grid-row: 1 / span 2;
+}
+.chenxi-a-bag article.has-icon {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  column-gap: 0.65rem;
+  align-items: center;
+}

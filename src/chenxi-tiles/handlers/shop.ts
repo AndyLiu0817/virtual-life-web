@@ -16,10 +16,12 @@ import {
   type Product,
 } from "../../game/chenxi-shop";
 import { cityDialog, money } from "../dialog";
+import { gearIcon, removeFailedGearIcon } from "../gear-icon";
 import type { ChenxiTileHandler } from "../registry";
 
 function productInfo(product: Product) {
-  if (product.kind === "card") return cardFace(product.id);
+  if (product.kind === "card")
+    return `<div class="chenxi-a-product">${cardFace(product.id)}</div>`;
   if (product.kind === "heal") {
     const item = shopItems[product.id];
     const detail =
@@ -28,7 +30,7 @@ function productInfo(product: Product) {
           ? "主角回滿 HP"
           : `主角回復 ${Math.round(item.heal * 100)}% 最大 HP`
         : `體能 ＋${item.fitness}，每回合限 ${item.perTurn} 瓶`;
-    return `<strong>${item.name}</strong><span>${detail}</span>`;
+    return `<div class="chenxi-a-product"><strong>${item.name}</strong><span>${detail}</span></div>`;
   }
   const spec =
     product.kind === "heroGear" ? heroGear[product.id] : beastGear[product.id];
@@ -38,7 +40,8 @@ function productInfo(product: Product) {
       : product.id === "weapon"
         ? "主角攻擊"
         : "主角防禦與最大 HP";
-  return `<strong>${spec.name} Lv${product.level}</strong><span>${effect} ＋${Math.round(spec.levels[product.level - 1].bonus * 100)}%</span>`;
+  const icon = gearIcon(product.id, product.level);
+  return `<div class="chenxi-a-product${icon ? " has-icon" : ""}">${icon}<strong>${spec.name} Lv${product.level}</strong><span>${effect} ＋${Math.round(spec.levels[product.level - 1].bonus * 100)}%</span></div>`;
 }
 
 export default {
@@ -65,6 +68,7 @@ export default {
       <nav aria-label="商品分類">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</nav>
       <div class="chenxi-a-stock" tabindex="0" role="region" aria-label="商品清單"></div>`;
     const stock = dialog.querySelector<HTMLElement>(".chenxi-a-stock")!;
+    stock.addEventListener("error", removeFailedGearIcon, true);
     const sellButton = dialog.querySelector<HTMLButtonElement>("[data-sell]")!;
     const nav = dialog.querySelector("nav")!;
 
@@ -93,7 +97,7 @@ export default {
               : price === original
                 ? money(original)
                 : `<s>${money(original)}</s> 折扣價 ${money(price)}`;
-            return `<article><div class="chenxi-a-product">${productInfo(product)}</div>
+            return `<article>${productInfo(product)}
           <div>${priceText}・持有 ${quantity(save, product)}</div>
           <button data-product="${index}" ${reason ? "disabled" : ""}>${reason || (selling ? "賣出" : "購買")}</button></article>`;
           })
