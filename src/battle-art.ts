@@ -28,7 +28,11 @@ export function spriteSizing(sprite: Sprite) {
   return `data-sprite="${sprite.name}" style="--sprite-scale:${sprite.heightScale};--sprite-aspect:${(right - left) / sprite.alphaHeight}"`;
 }
 
-export function spriteMarkup(sprite: Sprite, side: "ally" | "opponent") {
+export function spriteMarkup(
+  sprite: Sprite,
+  side: "ally" | "opponent",
+  frames = "",
+) {
   const { name, file, pixelSize, alphaBBox, alphaHeight } = sprite;
   const [left, top, right] = alphaBBox;
   const [width, height] = pixelSize;
@@ -36,6 +40,6 @@ export function spriteMarkup(sprite: Sprite, side: "ally" | "opponent") {
   const flipped =
     !frontFacing.has(name) && rightFacing.has(name) === (side === "ally");
   return `<span class="battle-sprite${flipped ? " battle-sprite-flipped" : ""}">
-    <span class="battle-sprite-crop"><img src="${spriteUrls[`../${file}`]}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>
+    <span class="battle-sprite-crop"><img src="${spriteUrls[`../${file}`]}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>${frames}
   </span>`;
 }

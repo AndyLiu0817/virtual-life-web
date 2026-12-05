@@ -1,0 +1,64 @@
+{
+  "note": "第一批戰鬥逐格動作（Andy 2026-12-05 核准）。同一角色的 charge／attack／hit 三張同畫布、同比例；腳底對齊用 baseline_y（從畫布頂端往下數的像素列）。檔案與本 JSON 同目錄，檔名為 {id}_{charge|attack|hit}.webp，透明無損 WebP。本批沒有待機／stand 圖，待機仍用現有大學立繪與 art/beasts 定稿立繪。",
+  "format": "webp",
+  "hero_boy": {
+    "name": "男主角",
+    "canvas": [500, 739],
+    "baseline_y": 715,
+    "frames": {
+      "charge": { "body_h": 691, "body_w": 406 },
+      "attack": { "body_h": 654, "body_w": 452 },
+      "hit": { "body_h": 677, "body_w": 337 }
+    }
+  },
+  "hero_girl": {
+    "name": "女主角",
+    "canvas": [513, 736],
+    "baseline_y": 712,
+    "frames": {
+      "charge": { "body_h": 688, "body_w": 413 },
+      "attack": { "body_h": 656, "body_w": 465 },
+      "hit": { "body_h": 664, "body_w": 395 }
+    }
+  },
+  "beast01_shuoxin": {
+    "name": "爍芯",
+    "canvas": [470, 455],
+    "baseline_y": 435,
+    "frames": {
+      "charge": { "body_h": 415, "body_w": 375 },
+      "attack": { "body_h": 408, "body_w": 431 },
+      "hit": { "body_h": 411, "body_w": 400 }
+    }
+  },
+  "beast02_mingzhu": {
+    "name": "溟珠",
+    "canvas": [480, 406],
+    "baseline_y": 386,
+    "frames": {
+      "charge": { "body_h": 364, "body_w": 413 },
+      "attack": { "body_h": 366, "body_w": 440 },
+      "hit": { "body_h": 356, "body_w": 407 }
+    }
+  },
+  "beast03_qinglv": {
+    "name": "青縷",
+    "canvas": [486, 562],
+    "baseline_y": 542,
+    "frames": {
+      "charge": { "body_h": 465, "body_w": 393 },
+      "attack": { "body_h": 496, "body_w": 447 },
+      "hit": { "body_h": 522, "body_w": 358 }
+    }
+  },
+  "beast07_shanleng": {
+    "name": "閃稜",
+    "canvas": [450, 479],
+    "baseline_y": 459,
+    "frames": {
+      "charge": { "body_h": 439, "body_w": 386 },
+      "attack": { "body_h": 429, "body_w": 394 },
+      "hit": { "body_h": 389, "body_w": 411 }
+    }
+  }
+}
