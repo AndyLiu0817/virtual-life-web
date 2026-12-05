@@ -821,18 +821,27 @@ for (const [direction, viewport] of [
         },
         "chenxi",
       );
+      await page.clock.install();
       await menu(page, "平常戰");
       await page.getByRole("button", { name: "親自戰鬥" }).click();
       await expect(page.locator(".battle-pages")).toHaveCount(0);
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
       await page.getByRole("button", { name: "普通攻擊" }).press("Enter");
+      // If speed gives the opponent the first move, advance past that beat.
+      if (await page.locator('.battle-opponent[data-pose="charge"]').count())
+        await page.clock.runFor(650);
+      await page.clock.runFor(290);
       await expect(
         page.locator('.battle-hit[aria-label^="普通攻擊 −"]'),
       ).toBeInViewport({ ratio: 1 });
+      await page.clock.runFor(650);
       await expect(
         page.locator('.battle-hit[aria-label^="爍芯・赫閃 −"]'),
       ).toBeInViewport({ ratio: 1 });
       await expect(page.getByText("爍芯 助攻", { exact: true })).toBeVisible();
       await capture(page, "assist");
+      await page.clock.runFor(1010);
+      await page.clock.resume();
       await page.getByRole("button", { name: "自動結束" }).click();
       await expect(battleResult(page)).toContainText("+1,470 元");
       await finishBattle(page);
