@@ -20,6 +20,8 @@ import { contestEventIds } from "./contests";
 import { minigameIds, minigameTiers } from "./minigames";
 import { allowsAssists, attemptSchema } from "./questions";
 
+import { storySchema, storyDefaults } from "./chenxi-story-schema";
+
 export const SAVE_VERSION = 1;
 export const SLOT_NAMES = [
   "自動存檔",
@@ -137,7 +139,10 @@ const saveFields = z.object({
   completedDates: count.default(0),
   lastDateQuestions: z.array(z.string()).default([]),
   spouse: nullableId.default(null),
-  marriage: z.null().default(null),
+  marriage: z
+    .object({ turn: count, partner: z.string() })
+    .nullable()
+    .default(null),
   children: z.array(z.object({ id: z.string(), name: z.string() })),
   deity: z.object({ id: z.string(), remainingTurns: count }).nullable(),
   retrogradeTurns: count,
@@ -185,6 +190,7 @@ const saveFields = z.object({
         .default({}),
       debt: count.default(0),
       clues: count.default(0),
+      story: storySchema.default(() => storyDefaults()),
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),

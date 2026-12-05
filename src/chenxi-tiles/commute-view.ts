@@ -1,0 +1,127 @@
+import { commuteRewards, commuteRush as rules } from "../data/chenxi-story";
+import {
+  createRun,
+  step,
+  tierOf,
+  type Move,
+  type Tier,
+} from "../game/chenxi-commute";
+import "./commute-view.css";
+
+type Result = { tier: Tier; score: number | null };
+
+export async function playCommute(
+  app: HTMLElement,
+  settle: (result: Result) => string[],
+  random = Math.random,
+) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "chenxi-commute";
+  dialog.setAttribute("aria-labelledby", "commute-title");
+  dialog.oncancel = (event) => event.preventDefault();
+  app.append(dialog);
+  let frame = 0;
+  try {
+    dialog.innerHTML = `
+      <section class="commute-panel">
+        <h2 id="commute-title">打卡衝刺</h2>
+        <p>上班快遲到了！在 ${rules.durationMs / 1000} 秒內左右閃開路人和機車。</p>
+        <p>點畫面左右半邊、按 ◀ ▶，或用方向鍵與 A／D 換道。</p>
+        <p>成功閃過障礙 ＋1 分，撞到 −${rules.hitPenalty} 分。S 級需要 ${rules.tiers.S} 分。</p>
+        <button type="button" value="start">開始</button>
+        <button type="button" value="skip">跳過（直接拿 B 級獎勵）</button>
+      </section>`;
+    const decision = new Promise<string>((resolve) => {
+      dialog.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+        button.onclick = () => resolve(button.value);
+      });
+    });
+    dialog.showModal();
+    const choice = await decision;
+    let result: Result = { tier: commuteRewards.skip, score: null };
+    if (choice === "start") {
+      dialog.innerHTML = `
+        <div class="commute-play">
+          <header><h2 id="commute-title">打卡衝刺</h2><span class="commute-meter"></span></header>
+          <div class="commute-road" aria-label="三線道"></div>
+          <footer><button type="button" aria-label="向左">◀</button><button type="button" aria-label="向右">▶</button></footer>
+        </div>`;
+      const road = dialog.querySelector<HTMLElement>(".commute-road")!;
+      const meter = dialog.querySelector<HTMLElement>(".commute-meter")!;
+      const [left, right] =
+        dialog.querySelectorAll<HTMLButtonElement>("footer button");
+      road.style.setProperty("--lane-width", `${100 / rules.lanes}%`);
+      let run = createRun(Math.floor(random() * 2 ** 32));
+      function input(direction: Move) {
+        run = step(run, 0, direction);
+        render();
+      }
+      left.onclick = () => input(-1);
+      right.onclick = () => input(1);
+      dialog.onclick = (event) => {
+        if ((event.target as HTMLElement).closest("button")) return;
+        const { left, width } = dialog.getBoundingClientRect();
+        input(event.clientX < left + width / 2 ? -1 : 1);
+      };
+      dialog.onkeydown = (event) => {
+        const key = event.key.toLowerCase();
+        const move =
+          key === "arrowleft" || key === "a"
+            ? -1
+            : key === "arrowright" || key === "d"
+              ? 1
+              : 0;
+        if (move) {
+          event.preventDefault();
+          if (!event.repeat) input(move);
+        }
+      };
+      function render() {
+        meter.textContent = `${Math.ceil((rules.durationMs - run.elapsed) / 1000)} 秒 ・ ${run.score} 分`;
+        const laneX = (lane: number) => ((lane + 0.5) * 100) / rules.lanes;
+        road.innerHTML =
+          run.obstacles
+            .map(
+              ({ lane, position, type }) =>
+                `<span class="commute-token ${type}" style="left:${laneX(lane)}%;top:${position * 100}%">${type === "walker" ? "路人" : "機車"}</span>`,
+            )
+            .join("") +
+          `<span class="commute-token player" data-stunned="${run.elapsed < run.stunUntil}" data-safe="${run.elapsed < run.safeUntil}" style="left:${laneX(run.lane)}%;top:${rules.playerPosition * 100}%">你</span>`;
+      }
+      render();
+      left.focus();
+      result = await new Promise<Result>((resolve) => {
+        let previous = performance.now();
+        const animate = (now: number) => {
+          run = step(run, Math.max(0, now - previous));
+          previous = now;
+          render();
+          if (run.elapsed >= rules.durationMs)
+            resolve({ tier: tierOf(run.score), score: run.score });
+          else frame = requestAnimationFrame(animate);
+        };
+        frame = requestAnimationFrame(animate);
+      });
+    }
+    dialog.onkeydown = null;
+    dialog.onclick = null;
+    const rewards = settle(result);
+    dialog.innerHTML = `
+      <section class="commute-panel">
+        <h2 id="commute-title">打卡衝刺・結算</h2>
+        <p class="commute-tier">${result.tier} 級</p>
+        <p>${result.score === null ? "已跳過" : `${result.score} 分`}</p>
+        <ul>${rewards.map((reward) => `<li>${reward}</li>`).join("")}</ul>
+        <button type="button">確定</button>
+      </section>`;
+    const confirm = dialog.querySelector<HTMLButtonElement>("button")!;
+    await new Promise<void>((resolve) => {
+      confirm.onclick = () => resolve();
+      confirm.focus();
+    });
+  } finally {
+    cancelAnimationFrame(frame);
+    dialog.close();
+    dialog.remove();
+  }
+}
