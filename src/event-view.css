@@ -9,9 +9,6 @@
   background: #fdf6e8;
   box-shadow: 0 20px 70px #081d2670;
 }
-.event-dialog::backdrop {
-  background: #0b222ac9;
-}
 .event-stage {
   position: relative;
   isolation: isolate;

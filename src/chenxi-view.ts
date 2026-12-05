@@ -1,8 +1,8 @@
 import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
-import heroBoy from "../art/hero_boy_uni_final.jpg";
-import heroGirl from "../art/hero_girl_uni_final.jpg";
+import heroBoy from "./board-art/university/boy-intro.webp";
+import heroGirl from "./board-art/university/girl-intro.webp";
 import { openAudioDialog, playEffect } from "./audio";
 import {
   chenxiBoard,
@@ -85,8 +85,10 @@ export function bindChenxiTurns(controls: CityControls) {
   app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () => {
     const save = getSave();
     const tiers = ["起始", "第一層", "第二層", "第三層", "靈能", "最終職業"];
-    tree.innerHTML = `<form method="dialog"><h2 id="chenxi-tree-title">晨曦市轉職樹</h2>
-      <button autofocus class="action">關閉</button>
+    tree.innerHTML = `<form method="dialog"><header><h2 id="chenxi-tree-title">晨曦市轉職樹</h2>
+      <button autofocus class="action">關閉</button></header>
+      <p class="chenxi-tree-hint">捲動查看全部職業</p>
+      <div class="chenxi-tree-list" tabindex="0" role="region" aria-label="職業清單">
       ${tiers
         .map(
           (tier, index) =>
@@ -104,7 +106,7 @@ export function bindChenxiTurns(controls: CityControls) {
               })
               .join("")}</ul></section>`,
         )
-        .join("")}</form>`;
+        .join("")}</div></form>`;
     openAudioDialog(tree);
   };
 
@@ -290,7 +292,10 @@ export function bindChenxiTurns(controls: CityControls) {
     portrait.src = getSave().gender === "girl" ? heroGirl : heroBoy;
     app.querySelector("#board-prompt")!.before(portrait);
     try {
-      await prompt("開場劇情之後開放");
+      await prompt(
+        "大學的日子告一段落，你提著行李走進晨曦市。",
+        "這裡比校園熱鬧，也比校園陌生。\n先找到落腳的地方，新的生活就要開始了。",
+      );
     } finally {
       portrait.remove();
     }

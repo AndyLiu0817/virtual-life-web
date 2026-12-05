@@ -85,6 +85,9 @@ dialog.story-gallery {
   background-position: center;
   color: #fff6e5;
 }
+.story-gallery {
+  scroll-padding-block-start: 4.5rem;
+}
 .story-gallery-header,
 .story-shelf header,
 .story-closure {
@@ -124,12 +127,12 @@ dialog.story-gallery {
 .story-cards {
   display: flex;
   gap: 0.6rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
   padding: 0.32rem 0.25rem 0.55rem;
 }
 .story-postcard {
   position: relative;
-  flex: 0 0 128px;
+  flex: 0 0 112px;
   min-height: 92px;
   min-width: 72px;
   overflow: hidden;
@@ -303,6 +306,10 @@ dialog.story-black {
   }
 }
 @media (orientation: portrait) {
+  .story-postcard {
+    flex: 0 0 calc((100% - 1.2rem) / 3);
+    min-height: 76px;
+  }
   .story-junior-opening .story-stage {
     height: clamp(150px, 29dvh, 275px);
   }

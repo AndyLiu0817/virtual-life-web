@@ -62,6 +62,10 @@ test("直向必選社團，橫向造訪領獎並更新存檔", async ({ page }) 
   await page.getByRole("button", { name: "確認開局" }).click();
   await page
     .getByRole("dialog", { name: "失蹤人口" })
+    .getByRole("button", { name: "下一頁" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "失蹤人口" })
     .getByRole("button", { name: "繼續" })
     .click();
   const dialog = page.getByRole("dialog");

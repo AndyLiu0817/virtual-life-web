@@ -264,6 +264,7 @@ export function boardHud(root: HTMLElement, turns: number) {
         `${partner.name} ・ ${save.dating ? "交往中" : "已認識"} ・ 愛情度 ${save.affection} ／ ${save.dating ? 99 : 60}`;
     }
     name.textContent = save.name;
+    name.title = save.name;
     date.textContent = city
       ? ""
       : `生日 ${save.birthday.month}/${save.birthday.day}`;

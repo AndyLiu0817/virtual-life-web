@@ -300,8 +300,8 @@ form > .actions {
   list-style: none;
 }
 .slot-list li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -309,6 +309,12 @@ form > .actions {
   border-radius: 0.65rem;
   background: #e4f1ee;
   overflow-wrap: anywhere;
+}
+.slot-list .actions {
+  flex-wrap: nowrap;
+}
+.slot-list .action {
+  min-width: 52px;
 }
 progress {
   width: 100%;
@@ -320,14 +326,13 @@ progress {
     width: min(92vw, 390px);
     margin-top: 3vh;
   }
-  .title-actions {
-    flex-direction: column;
-    align-items: center;
-    width: min(100%, 260px);
+  .title {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
+
   .title-actions .action {
-    width: 100%;
-    min-height: 56px;
+    min-height: 44px;
+    width: auto;
   }
 }
 @media (max-width: 530px) {
@@ -345,23 +350,94 @@ progress {
   }
 }
 
-@media (orientation: landscape) {
-  .title-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 186px));
+dialog::backdrop {
+  background: rgba(11, 24, 29, 0.75);
+  backdrop-filter: blur(4px);
+}
+
+.title-extras {
+  position: absolute;
+  z-index: 1;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+.title-extras summary {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: max-content;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 0.7rem;
+  background: #fff8ed;
+  cursor: pointer;
+  font-weight: 750;
+}
+.title-extras-actions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+  padding: 0.55rem;
+  border-radius: 0.9rem;
+  background: #fff8ed;
+}
+
+@media (orientation: portrait) {
+  .title .brand {
+    grid-row: 1;
   }
-  .title-actions #notice {
-    grid-column: 1 / -1;
-  }
-  .title-actions .action {
-    width: 100%;
-  }
-  .title-actions #gallery {
-    grid-column: 2;
+
+  .title-extras {
+    position: static;
     grid-row: 2;
-  }
-  .title-actions #import {
     grid-column: 1;
-    grid-row: 2;
+  }
+
+  .title-extras summary {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .title-extras-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+    padding: 0.3rem;
+  }
+
+  .title-extras-actions .action {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+
+  .title-extras-actions:has(#debug-chenxi) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(24rem, calc(100vw - 2rem));
+  }
+
+  .title-extras-actions:has(#debug-chenxi) .action {
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+}
+
+@media (orientation: portrait) {
+  .stage[data-board-stage]
+    dialog:is(
+      .board-dialog,
+      .event-dialog,
+      .assessment-dialog,
+      .love-dialog
+    ):not(:has(.activity-options.clubs, .mg-play), .chenxi-tree) {
+    --dialog-hud-clearance: calc(164px + env(safe-area-inset-bottom));
+    --board-dialog-height: calc(100dvh - var(--dialog-hud-clearance) - 20px);
+    margin-block: auto;
+    inset-block: 0 var(--dialog-hud-clearance);
+    max-height: var(--board-dialog-height);
+    overflow-y: auto;
   }
 }

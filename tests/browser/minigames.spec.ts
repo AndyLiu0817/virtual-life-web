@@ -486,20 +486,15 @@ test("接水果 accepts a held mouse drag and records fruit and misses", async (
   const dialog = await openGame(page, 0.8125, true);
   await freeze(page);
   await begin(page, dialog, true);
-  const sign = dialog.locator(".mg-signboard");
-  await expect(sign.locator(".mg-sign-score")).toHaveText("接到 0・漏接 0/5");
-  await expect(sign.locator(".mg-sign-clock")).toHaveText("30 秒");
-  await expectSignOnBackdrop(dialog);
-  await page.setViewportSize({ width: 780, height: 360 });
-  await expectSignOnBackdrop(dialog);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(dialog.locator(".mg-signboard")).toHaveCount(0);
+  await expect(dialog.locator(".mg-clock")).toHaveText("30 秒");
   const basket = dialog.locator(".mg-basket img");
   await expect(basket).toHaveCSS("object-fit", "contain");
   const field = dialog.locator(".mg-field");
   const box = (await field.boundingBox())!;
   const score = dialog.locator(".mg-score");
   await keyMash(page);
-  await expect(score).toHaveText("接到 0・漏接 0");
+  await expect(score).toHaveText("接到 0・漏接 0/5");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.9);
   await page.mouse.down();
   for (let i = 0; i < 35; i++) {
@@ -523,9 +518,8 @@ test("接水果 accepts a held mouse drag and records fruit and misses", async (
     } else await page.clock.runFor(790);
   }
   await page.mouse.up();
-  await expect(score).toHaveText("接到 30・漏接 5");
-  await expect(sign.locator(".mg-sign-score")).toHaveText("接到 30・漏接 5/5");
-  await expect(sign.locator(".mg-sign-clock")).toHaveText("1 秒");
+  await expect(score).toHaveText("接到 30・漏接 5/5");
+  await expect(dialog.locator(".mg-clock")).toHaveText("1 秒");
   await page.clock.fastForward(2000);
   await confirmResult(page, dialog, "catch", 30, "優秀");
 });
@@ -753,10 +747,10 @@ test("接到炸彈扣兩分，漏接計數維持原值", async ({ page }) => {
   await page.clock.runFor(790);
   await move(0.9);
   await page.clock.runFor(790);
-  await expect(dialog.locator(".mg-score")).toHaveText("接到 3・漏接 0");
+  await expect(dialog.locator(".mg-score")).toHaveText("接到 3・漏接 0/5");
   await page.clock.runFor(400);
   await expect(dialog.locator(".mg-mistake-message")).toHaveText("−2");
-  await expect(dialog.locator(".mg-score")).toHaveText("接到 1・漏接 0");
+  await expect(dialog.locator(".mg-score")).toHaveText("接到 1・漏接 0/5");
   await review(page, "catch-mistake");
   await page.mouse.up();
 });

@@ -79,8 +79,11 @@ for (const [direction, viewport] of [
         Math.random = () => 0;
       });
       await page.goto("/?debug=chenxi");
+      await page.getByText("其他", { exact: true }).click();
       await page.getByRole("button", { name: "除錯：前往晨曦市" }).click();
-      await expect(prompt(page)).toContainText("開場劇情之後開放");
+      await expect(prompt(page)).toContainText(
+        "大學的日子告一段落，你提著行李走進晨曦市。",
+      );
       await confirm(page);
       await pickBeast(page);
       const world = page.locator(".board-world");
@@ -98,8 +101,25 @@ for (const [direction, viewport] of [
       );
       await capture("03-full-map");
 
+      // Record the peak on the page so a fast walk cannot finish between polls.
+      await world.evaluate((node) => {
+        const record = () => {
+          const value = Number(node.style.getPropertyValue("--board-zoom"));
+          node.dataset.peakWalkZoom = String(
+            Math.max(value, Number(node.dataset.peakWalkZoom ?? 0)),
+          );
+        };
+        new MutationObserver(record).observe(node, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+      });
       await page.locator("#roll").click();
-      await expect.poll(zoom, { intervals: [25, 50] }).toBeGreaterThan(2.13);
+      await expect
+        .poll(async () =>
+          Number(await world.getAttribute("data-peak-walk-zoom")),
+        )
+        .toBeGreaterThan(2.13);
       await capture("04-follow-walk", true);
       await expect(prompt(page)).toContainText("實習生・薪水 2,000 元");
       await capture("05-salary");
@@ -255,7 +275,7 @@ for (const [direction, viewport] of [
           expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
           await button.click({ trial: true });
         }
-        if (direction === "portrait") {
+        {
           const [outer, shortcut] = await Promise.all(
             (await choices.locator(".chenxi-route-caption").all()).map(
               (caption) => caption.boundingBox(),
@@ -272,6 +292,15 @@ for (const [direction, viewport] of [
             b.x < a.x + a.width &&
             a.y < b.y + b.height &&
             b.y < a.y + a.height;
+          if (direction === "landscape") {
+            const buttons = await choices.getByRole("button").all();
+            expect(
+              overlaps(
+                (await buttons[0].boundingBox())!,
+                (await buttons[1].boundingBox())!,
+              ),
+            ).toBe(false);
+          }
           expect(overlaps(outer!, shortcut!)).toBe(false);
           expect(overlaps(outer!, pawn!)).toBe(false);
           expect(overlaps(shortcut!, pawn!)).toBe(false);
@@ -493,14 +522,67 @@ async function checkControls(
   expect(enemy.y + enemy.height).toBeLessThan(hero.y + hero.height);
   const portrait = viewport.width < 500;
   expect((center(hero) - stageBox.x) / stageBox.width).toBeCloseTo(
-    portrait ? 0.56 : 0.61,
+    portrait ? 0.32 : 0.61,
     2,
   );
   expect((hero.y + hero.height - stageBox.y) / stageBox.height).toBeCloseTo(
     portrait ? 0.66 : 0.7,
     2,
   );
-  expect(hero.height).toBeGreaterThanOrEqual(187);
+  if (portrait) {
+    const img = (await battle.locator(".battle-hero img").boundingBox())!;
+    const face = {
+      x: img.x + img.width * 0.32,
+      y: img.y + img.height * 0.026,
+      width: img.width * 0.36,
+      height: img.height * 0.23,
+    };
+    const [, ally] = actors;
+    const hud = (await battle.locator(".battle-hud").boundingBox())!;
+    const hand = (await battle.locator(".battle-hand").boundingBox())!;
+    const regions = [enemy, ally!, face, hud, hand];
+    for (const [i, region] of regions.entries()) {
+      for (const other of regions.slice(i + 1))
+        expect(overlaps(region, other)).toBe(false);
+    }
+  }
+  const heroAlphaHeight = await battle
+    .locator(".battle-hero img")
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let first = canvas.height;
+      let last = -1;
+      for (let i = 3; i < data.length; i += 4) {
+        if (!data[i]) continue;
+        const y = Math.floor(i / 4 / canvas.width);
+        first = Math.min(first, y);
+        last = Math.max(last, y);
+      }
+      return (
+        (img.getBoundingClientRect().height * (last - first + 1)) /
+        canvas.height
+      );
+    });
+  const opponent = battle.locator(".battle-opponent");
+  const name = await opponent.getAttribute("data-sprite");
+  expect(name).toBeTruthy();
+  await expect(opponent.locator("small")).toHaveText(name!);
+  await expect(battle.locator(".battle-enemy h2")).toHaveText(name!);
+  await expect(battle.locator(".battle-dummy")).toHaveCount(0);
+  await expect(battle).not.toContainText("暫代");
+  const holders: Record<string, string> = {
+    裂稜: "黑幫手下甲",
+    障幕: "黑幫手下乙",
+  };
+  const owner = await battle.locator(".battle-owner").allTextContents();
+  if (name === "閃稜" && owner.length) expect(owner).toEqual(["黑幫手下丙"]);
+  else expect(owner).toEqual(holders[name!] ? [holders[name!]] : []);
   for (const sprite of await battle.locator("[data-sprite]").all()) {
     const name = await sprite.getAttribute("data-sprite");
     const asset = manifest.beasts.find((entry) => entry.name === name)!;
@@ -509,7 +591,9 @@ async function checkControls(
       .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBe(asset.pixelSize[0]);
     const box = (await sprite.boundingBox())!;
-    expect(box.height).toBeCloseTo(hero.height * asset.heightScale, 1);
+    expect(
+      Math.abs(box.height - heroAlphaHeight * asset.heightScale),
+    ).toBeLessThanOrEqual(2);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     for (const bar of hp) expect(overlaps(box, bar!)).toBe(false);
@@ -757,6 +841,7 @@ for (const [direction, viewport] of [
 
     for (const [scene, level, random] of [
       ["hunter-zhangmu", 1, 0.4],
+      ["hunter-shanleng", 1, 0.8],
       ["beast-stage-three", 20, 0.8],
       ["battle-standard", 1, 0.8],
     ] as const) {
@@ -773,6 +858,7 @@ for (const [direction, viewport] of [
           page,
           {
             ...readyCity,
+            gender: level === 20 ? "boy" : "girl",
             chenxi: {
               ...readyCity.chenxi,
               hand: cardIds.slice(0, 8),
@@ -782,9 +868,29 @@ for (const [direction, viewport] of [
           "chenxi",
           random,
         );
-        await menu(page, "平常戰");
+        if (scene === "hunter-shanleng") {
+          await page.locator(".hud-menu-trigger").click();
+          await page.evaluate(() => {
+            let first = true;
+            Math.random = () => {
+              if (!first) return 0.8;
+              first = false;
+              return 0.4;
+            };
+          });
+          await page.getByRole("button", { name: "平常戰" }).click();
+        } else await menu(page, "平常戰");
         await page.getByRole("button", { name: "親自戰鬥" }).click();
         const battle = page.locator(".battle-session");
+        if (scene === "hunter-shanleng") {
+          await expect(battle.locator(".battle-opponent")).toHaveAttribute(
+            "data-sprite",
+            "閃稜",
+          );
+          await expect(battle.locator(".battle-owner")).toHaveText(
+            "黑幫手下丙",
+          );
+        }
         await expect(battle.locator(".battle-hand button")).toHaveCount(8);
         await expect(battle.locator(".battle-ally img")).toHaveAttribute(
           "alt",

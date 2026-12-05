@@ -283,6 +283,7 @@ for (const viewport of [landscape, portrait]) {
         await capture(page, "university-intro");
         await page.getByRole("button", { name: "開始", exact: true }).click();
         await page.getByRole("button", { name: /保留研習社/ }).click();
+        await expect(page.locator("#roll")).toBeEnabled();
         await expect(page.locator(".hud-turn dd")).toHaveText("1 ／ 40");
         await page.reload();
         await openSlot(page);
@@ -297,7 +298,9 @@ for (const viewport of [landscape, portrait]) {
         await captureChenxiEntry(page, "02-exam-fail-entry", direction);
         await page.getByRole("button", { name: "前往晨曦市" }).click();
         await expect(
-          page.getByRole("heading", { name: "開場劇情之後開放" }),
+          page.getByRole("heading", {
+            name: "大學的日子告一段落，你提著行李走進晨曦市。",
+          }),
         ).toBeVisible();
         await page
           .locator(".board-dialog")
@@ -348,7 +351,9 @@ for (const viewport of [landscape, portrait]) {
       await captureChenxiEntry(page, "01-graduation-entry", direction);
       await page.getByRole("button", { name: "前往晨曦市" }).click();
       await expect(
-        page.getByRole("heading", { name: "開場劇情之後開放" }),
+        page.getByRole("heading", {
+          name: "大學的日子告一段落，你提著行李走進晨曦市。",
+        }),
       ).toBeVisible();
       await page
         .locator(".board-dialog")
@@ -705,12 +710,17 @@ for (const [stage, viewport] of [
         (node) => new DOMMatrix(getComputedStyle(node).transform).a,
       );
     await expect.poll(zoom).toBe(1);
+    // Capture the walking frame while the short animation is still in progress.
+    await page.clock.install();
+    await page.clock.pauseAt(new Date(Date.now() + 1_000));
     await page.locator("#roll").click();
+    await page.clock.runFor(1_750);
     await expect.poll(zoom).toBeGreaterThan(2.1);
     await expect(
       page.locator(".board-pawn image[id^=pawn-pose-][visibility=visible]"),
     ).toHaveAttribute("id", /^pawn-pose-(front|back)-/);
     await capture(page, `step-8h-${stage}-walk-${direction}`);
+    await page.clock.runFor(4_000);
     await expect.poll(zoom).toBe(1);
     await expect(overview).toHaveAttribute("aria-pressed", "true");
   });

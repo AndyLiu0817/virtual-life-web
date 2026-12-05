@@ -161,24 +161,15 @@
 }
 .mg-catch-scene {
   position: absolute;
-  --image-height: max(100cqh, 56.25cqw);
-  /* Keep the centered cover crop unless the header would cover the sign. */
-  top: clamp(
-    calc((100cqh - var(--image-height)) / 2),
-    calc(52px - var(--image-height) * 0.16),
-    0px
-  );
+  top: 50%;
   left: 50%;
   width: max(100%, calc(100cqh * 16 / 9));
   aspect-ratio: 16 / 9;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   container-type: size;
   isolation: isolate;
   z-index: -1;
   pointer-events: none;
-}
-.mg-catch-scene .mg-sign-score {
-  font-size: 0.8em;
 }
 
 .mg-play[data-game="catch"] .mg-field {
