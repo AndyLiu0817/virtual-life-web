@@ -25,3 +25,18 @@
 | 1280×720 | [hp-charge-landscape-1280x720.jpg](hp-charge-landscape-1280x720.jpg) | [hp-opponent-hit-landscape-1280x720.jpg](hp-opponent-hit-landscape-1280x720.jpg) | [hp-hero-hit-landscape-1280x720.jpg](hp-hero-hit-landscape-1280x720.jpg) |
 
 重拍血條時序可執行 `BATTLE_HP_SCREENSHOTS=docs/battle-anim npm run test:browser -- tests/browser/battle-animation.spec.ts`。
+
+## 第二批戰鬥逐格動作
+
+女主角攜帶面向右的三階靈獸霆冕上場。我方霆冕沿用定稿的翻轉規則，敵方裂稜維持稿件朝向。「受擊」截圖取自霆冕助攻、敵方切換受擊姿並扣 HP 的同一刻。「還擊」截圖取自敵方出招、主角受擊的同一刻。
+
+| 尺寸 | 敵方 | 受擊（霆冕助攻） | 還擊 |
+| --- | --- | --- | --- |
+| 390×844 | 赫輪（三階） | [batch2-helun-hit-portrait-390x844.jpg](batch2-helun-hit-portrait-390x844.jpg) | [batch2-helun-attack-portrait-390x844.jpg](batch2-helun-attack-portrait-390x844.jpg) |
+| 390×844 | 曦樞 | [batch2-xishu-hit-portrait-390x844.jpg](batch2-xishu-hit-portrait-390x844.jpg) | [batch2-xishu-attack-portrait-390x844.jpg](batch2-xishu-attack-portrait-390x844.jpg) |
+| 390×844 | 裂稜（黑幫手下甲） | [batch2-lieleng-hit-portrait-390x844.jpg](batch2-lieleng-hit-portrait-390x844.jpg) | [batch2-lieleng-attack-portrait-390x844.jpg](batch2-lieleng-attack-portrait-390x844.jpg) |
+| 1280×720 | 赫輪（三階） | [batch2-helun-hit-landscape-1280x720.jpg](batch2-helun-hit-landscape-1280x720.jpg) | [batch2-helun-attack-landscape-1280x720.jpg](batch2-helun-attack-landscape-1280x720.jpg) |
+| 1280×720 | 曦樞 | [batch2-xishu-hit-landscape-1280x720.jpg](batch2-xishu-hit-landscape-1280x720.jpg) | [batch2-xishu-attack-landscape-1280x720.jpg](batch2-xishu-attack-landscape-1280x720.jpg) |
+| 1280×720 | 裂稜（黑幫手下甲） | [batch2-lieleng-hit-landscape-1280x720.jpg](batch2-lieleng-hit-landscape-1280x720.jpg) | [batch2-lieleng-attack-landscape-1280x720.jpg](batch2-lieleng-attack-landscape-1280x720.jpg) |
+
+重拍第二批畫面可執行 `BATTLE_BATCH2_SCREENSHOTS=docs/battle-anim npm run test:browser -- tests/browser/battle-animation.spec.ts --grep 第二批`。

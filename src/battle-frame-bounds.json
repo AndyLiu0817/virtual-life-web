@@ -1,0 +1,118 @@
+{
+  "beast01_yanhu": {
+    "charge": 506,
+    "tallest": 506
+  },
+  "beast01_helun": {
+    "charge": 437,
+    "tallest": 437
+  },
+  "beast02_chengmu": {
+    "charge": 453,
+    "tallest": 453
+  },
+  "beast02_hancheng": {
+    "charge": 407,
+    "tallest": 407
+  },
+  "beast03_cuimai": {
+    "charge": 472,
+    "tallest": 472
+  },
+  "beast03_biluo": {
+    "charge": 584,
+    "tallest": 584
+  },
+  "beast04_nixin": {
+    "charge": 454,
+    "tallest": 487
+  },
+  "beast04_hongzhuo": {
+    "charge": 413,
+    "tallest": 413
+  },
+  "beast04_xiaoni": {
+    "charge": 472,
+    "tallest": 500
+  },
+  "beast05_boleng": {
+    "charge": 412,
+    "tallest": 435
+  },
+  "beast05_yinyi": {
+    "charge": 533,
+    "tallest": 533
+  },
+  "beast05_shuangyi": {
+    "charge": 578,
+    "tallest": 578
+  },
+  "beast06_dieyin": {
+    "charge": 325,
+    "tallest": 357
+  },
+  "beast06_senlun": {
+    "charge": 348,
+    "tallest": 398
+  },
+  "beast06_xuanzhang": {
+    "charge": 411,
+    "tallest": 431
+  },
+  "beast07_leihuan": {
+    "charge": 381,
+    "tallest": 394
+  },
+  "beast07_tingmian": {
+    "charge": 443,
+    "tallest": 449
+  },
+  "beast08_qingmang": {
+    "charge": 323,
+    "tallest": 331
+  },
+  "beast08_dianluo": {
+    "charge": 364,
+    "tallest": 370
+  },
+  "beast08_tingluo": {
+    "charge": 416,
+    "tallest": 416
+  },
+  "beast09_zhiyuan": {
+    "charge": 299,
+    "tallest": 357
+  },
+  "beast09_leijing": {
+    "charge": 361,
+    "tallest": 381
+  },
+  "beast09_yanmu": {
+    "charge": 376,
+    "tallest": 413
+  },
+  "beast10_yuanxin": {
+    "charge": 449,
+    "tallest": 457
+  },
+  "beast10_fangjing": {
+    "charge": 504,
+    "tallest": 534
+  },
+  "beast10_zhenque": {
+    "charge": 520,
+    "tallest": 549
+  },
+  "beast11_xishu": {
+    "charge": 421,
+    "tallest": 464
+  },
+  "beastA1_lieleng": {
+    "charge": 336,
+    "tallest": 452
+  },
+  "beastA2_zhangmu": {
+    "charge": 364,
+    "tallest": 364
+  }
+}

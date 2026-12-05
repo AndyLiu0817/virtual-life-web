@@ -145,6 +145,9 @@
   --card-width: clamp(44px, 7.5vw, 96px);
   --hud-top: max(16px, env(safe-area-inset-top));
   --hud-edge: 10px;
+  --hud-name-row: 48px;
+  --hud-hp-row: 30px;
+  --hud-row-gap: 13px;
   --timer-gap: 120px;
   position: relative;
   isolation: isolate;
@@ -168,8 +171,8 @@
 .battle-enemy,
 .battle-side {
   display: grid;
-  grid-template-rows: 48px 30px;
-  gap: 13px;
+  grid-template-rows: var(--hud-name-row) var(--hud-hp-row);
+  gap: var(--hud-row-gap);
   min-width: 0;
 }
 
@@ -289,7 +292,7 @@
   /* Both university stand images have 189 alpha rows in a 197px image. */
   --beast-base-height: calc(var(--actor-height) * 189 / 197);
   --enemy-x: 39%;
-  --enemy-y: 49%;
+  --enemy-y: 49cqh;
   --hero-x: 61%;
   --hero-y: 70%;
   --ally-x: 77%;
@@ -406,6 +409,17 @@
   max-width: none;
   pointer-events: none;
 }
+/* Use one scale for all poses. Leave room for recoil above the foot point. */
+.battle-opponent .battle-frame {
+  --frame-scale: min(
+    100%,
+    (
+        var(--enemy-y) - (100cqh - 100dvh) / 2 - var(--hud-top) -
+          var(--hud-name-row) - var(--hud-hp-row) - var(--hud-row-gap) - 4px
+      ) *
+      var(--frame-headroom-ratio)
+  );
+}
 .battle-hero .battle-frame {
   /* Match the alpha height and foot row of the university stand image. */
   height: calc(var(--frame-height) * 189 / 197);
@@ -414,13 +428,13 @@
 .battle-sprite-flipped .battle-frame {
   scale: -1 1;
 }
-[data-pose="charge"] [data-frame="charge"],
-[data-pose="attack"] [data-frame="attack"],
-[data-pose="hit"] [data-frame="hit"],
+[data-frames-ready][data-pose="charge"] [data-frame="charge"],
+[data-frames-ready][data-pose="attack"] [data-frame="attack"],
+[data-frames-ready][data-pose="hit"] [data-frame="hit"],
 .battle-ally[data-pose="attack"] [data-assist] {
   display: block;
 }
-.battle-actor[data-pose]:has(.battle-frame)
+.battle-actor[data-frames-ready][data-pose]
   :is(.battle-hero-stand, .battle-sprite-crop) {
   visibility: hidden;
 }
@@ -837,12 +851,10 @@
     --card-width: calc((100vw - 133px) / 4);
     --hud-top: max(28px, calc(env(safe-area-inset-top) + 8px));
     --hud-edge: 6px;
+    --hud-name-row: 44px;
+    --hud-hp-row: 18px;
+    --hud-row-gap: 12px;
     --timer-gap: 112px;
-  }
-  .battle-enemy,
-  .battle-side {
-    grid-template-rows: 44px 18px;
-    gap: 12px;
   }
   .battle-hud h2 {
     font-size: 18px;
@@ -859,7 +871,7 @@
     --stage-ratio: calc(390 / 844);
     --actor-height: calc(157 / 844 * 100cqh);
     --enemy-x: 24%;
-    --enemy-y: 38%;
+    --enemy-y: 38cqh;
     --hero-x: 32%;
     --hero-y: 66%;
     --ally-y: 61%;
