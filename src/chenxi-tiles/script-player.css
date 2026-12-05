@@ -1,0 +1,108 @@
+.chenxi-script {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: #181522;
+  overflow: hidden;
+}
+
+.chenxi-script-art {
+  overflow: clip;
+}
+
+.chenxi-script-art,
+.chenxi-script-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.chenxi-script[data-scene="wedding"] .chenxi-script-art img {
+  object-fit: contain;
+  object-position: center;
+  height: calc(100% - 8rem);
+}
+
+.chenxi-script[data-scene="wedding"]
+  .chenxi-script-art
+  .chenxi-script-backdrop {
+  height: 100%;
+  object-fit: fill;
+  filter: blur(24px) brightness(0.46);
+}
+
+.chenxi-script[data-mood="dream"] .chenxi-script-art img {
+  filter: sepia(0.35) saturate(0.8);
+}
+
+.chenxi-script[data-mood="dream"] .chenxi-script-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(6px);
+  mask-image: radial-gradient(ellipse, transparent 48%, #000 91%);
+  box-shadow: inset 0 0 20vmin #291a16;
+}
+
+.chenxi-script-skip {
+  position: absolute;
+  z-index: 1;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 1rem;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid #e3c28d;
+  border-radius: 0.5rem;
+  background: #221c32ed;
+  color: #fff4df;
+  font: inherit;
+}
+
+.chenxi-script-next {
+  position: absolute;
+  inset: auto max(1rem, calc((100% - 960px) / 2))
+    max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.5rem;
+  min-height: 7rem;
+  padding: 1rem 2.25rem 1rem 1rem;
+  background: #221c32f2;
+  border: 1px solid #b99b70;
+  border-radius: 0.75rem;
+  color: #fff4df;
+  text-align: start;
+  line-height: 1.55;
+  font-size: clamp(1rem, 2.7vw, 1.3rem);
+  overflow-wrap: anywhere;
+}
+
+.chenxi-script-next[data-letter="true"] {
+  background: #f5e6c8;
+  color: #442b20;
+  font-family: serif;
+}
+
+.chenxi-script-speaker {
+  color: #f3ca93;
+  font-weight: 700;
+}
+
+.chenxi-script-next[data-letter="true"] .chenxi-script-speaker {
+  color: #674527;
+}
+
+.chenxi-script-advance {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 0.8rem;
+}

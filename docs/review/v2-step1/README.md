@@ -15,4 +15,4 @@
 | 街區加蓋 | [橫向](08-upgrade-district-landscape.jpg) | [直向](08-upgrade-district-portrait.jpg) |
 | 捷運轉乘詢問 | [橫向](09-metro-landscape.jpg) | [直向](09-metro-portrait.jpg) |
 | 剩 10 回提醒 | [橫向](10-ten-turn-warning-landscape.jpg) | [直向](10-ten-turn-warning-portrait.jpg) |
-| 主線故事格「之後開放」 | [橫向](11-story-placeholder-landscape.jpg) | [直向](11-story-placeholder-portrait.jpg) |
+| 主線故事格「夢一」 | [橫向](../../chenxi-tiles-b/01-dream1-landscape.png) | [直向](../../chenxi-tiles-b/01-dream1-portrait.png) |

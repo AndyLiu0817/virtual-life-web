@@ -7,9 +7,14 @@ import {
 import { freshman, jobByName, type ChenxiJob } from "../data/chenxi-jobs";
 import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
-import { activeDeity, nextDeity } from "./deities";
+import { activeDeity, changeValue, nextDeity } from "./deities";
 import { battleDefaults, type Save } from "./saves";
 import { battleTuning, maxHp } from "../data/battle-tuning";
+
+import { chenxiLove } from "../data/chenxi-story";
+import { spouseSalary } from "./chenxi-love";
+import { STAT_LABELS, type Stat } from "./opening";
+import { storyDefaults } from "./chenxi-story-schema";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -33,6 +38,7 @@ export function enterChenxi(save: Save): Save {
       districts: {},
       debt: 0,
       clues: 0,
+      story: storyDefaults(),
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,
@@ -301,11 +307,16 @@ export function chenxiStep(save: Save, steps: number) {
     move.save.boardTile === chenxiBoard.start
       ? { ...move.save.chenxi, hp: null }
       : move.save.chenxi;
-  return {
-    ...move,
-    reward,
-    save: { ...move.save, chenxi, cash: save.cash + reward },
-  };
+  const spouseBonus =
+    move.save.boardTile === chenxiBoard.start && save.spouse
+      ? chenxiLove.spouseStat
+      : 0;
+  let updated: Save = { ...move.save, chenxi, cash: save.cash + reward };
+  if (spouseBonus) {
+    for (const stat of Object.keys(STAT_LABELS) as Stat[])
+      updated = changeValue(updated, stat, spouseBonus).save;
+  }
+  return { ...move, reward, spouseBonus, save: updated };
 }
 
 export function metroDestination(tile: number) {
@@ -333,6 +344,7 @@ export function finishChenxiTurn(save: Save): Save {
   return {
     ...save,
     turn: save.turn + 1,
+    cash: save.cash + spouseSalary(save),
     chenxi: { ...save.chenxi, hp: turnHp(save) },
     deity:
       activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,

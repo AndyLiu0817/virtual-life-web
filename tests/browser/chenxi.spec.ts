@@ -175,16 +175,24 @@ for (const [direction, viewport] of [
 
       const before = await saved(page, debugSlot);
       await menu(page, "跳到主線故事格");
-      await expect(prompt(page)).toContainText("主線故事之後開放");
-      await capture("11-story-placeholder");
-      await confirm(page);
+      await expect(page.locator(".chenxi-script")).toContainText(
+        "你做了一個很短的夢。又是那個雨夜。",
+      );
+      await capture("11-story-dream1");
+      await page.getByRole("button", { name: "跳過", exact: true }).click();
       await expect
         .poll(async () => (await saved(page, debugSlot)).turn)
         .toBe(before.turn + 1);
       expect(await saved(page, debugSlot)).toMatchObject({
         stats: before.stats,
         cash: before.cash,
-        chenxi: before.chenxi,
+        chenxi: {
+          ...before.chenxi,
+          story: {
+            ...before.chenxi.story,
+            dreamsSeen: before.chenxi.story.dreamsSeen + 1,
+          },
+        },
         cards: before.cards,
         storyFragments: before.storyFragments,
       });
@@ -387,9 +395,12 @@ test("迷途使減一步並在岔口隨機選路", async ({ page }) => {
 test("捷徑存檔重開後繼續往匯合格", async ({ page }) => {
   await load(page, { ...readyCity, boardTile: 54, previousTile: 53 });
   await page.locator("#roll").click();
-  await expect(prompt(page)).toContainText("小遊戲之後開放");
+  const commute = page.locator(".chenxi-commute");
+  await expect(commute).toContainText("打卡衝刺");
   await expect(page.locator(".board-routes")).toBeHidden();
-  await confirm(page);
+  await commute.getByRole("button", { name: /跳過/ }).click();
+  await expect(commute).toContainText("NT$1,000");
+  await commute.getByRole("button", { name: "確定" }).click();
   await expect.poll(async () => (await saved(page)).boardTile).toBe(45);
   expect((await saved(page)).previousTile).toBe(55);
 });
