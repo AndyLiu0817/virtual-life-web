@@ -1,3 +1,4 @@
+import { chenxiBoard } from "./data/chenxi-board";
 import { enterChenxi } from "./game/chenxi";
 import { playEffect, setMusic } from "./audio";
 import { openAudioSettings } from "./audio-settings";
@@ -328,7 +329,7 @@ function board(save: Save, message = ""): void {
   rememberStory(save);
   if (save.stage === "chenxi") {
     setMusic("board_university");
-    showChenxiBoard(app, save, message, boardNavigation());
+    void loadChenxi(save, message);
     return;
   }
   if (save.examResultPending) return schoolResult(save, message);
@@ -375,6 +376,33 @@ function openBoard(save: Save, school: SchoolBoard, message: string) {
     ...boardNavigation(),
     complete: (save) => void completeSchool(save),
   });
+}
+
+async function loadChenxi(
+  save: Save,
+  message: string,
+  navigation = boardNavigation(),
+) {
+  panel(
+    "正在載入晨曦市",
+    '<progress id="chenxi-progress" aria-label="晨曦市素材載入進度"></progress>',
+  );
+  const progress = element<HTMLProgressElement>("#chenxi-progress");
+  try {
+    await preloadSchool(chenxiBoard, save.gender, (done, total) => {
+      progress.max = total;
+      progress.value = done;
+    });
+  } catch {
+    panel(
+      "晨曦市素材載入失敗",
+      `<div class="actions">${button("retry-chenxi", "重試")}${button("home", "回標題")}</div>`,
+    );
+    action("retry-chenxi", () => loadChenxi(save, message, navigation));
+    action("home", title);
+    return;
+  }
+  showChenxiBoard(app, save, message, navigation);
 }
 
 async function loadSchool(save: Save, school: SchoolBoard, message: string) {
@@ -661,7 +689,7 @@ function arriveChenxi(save: Save) {
 function startChenxiDebug(save: Save) {
   setMusic("board_university");
   const navigation = boardNavigation();
-  showChenxiBoard(app, enterChenxi(save), "", {
+  void loadChenxi(enterChenxi(save), "", {
     ...navigation,
     autoSave: (updated) => debugSlots.write(0, updated),
   });

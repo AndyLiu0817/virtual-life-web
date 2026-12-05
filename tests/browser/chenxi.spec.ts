@@ -143,11 +143,20 @@ for (const [direction, viewport] of [
       await expect(prompt(page)).toContainText("晨光西町一");
       await capture("07-buy-district");
       await page.getByRole("button", { name: "買下", exact: true }).click();
+      const district = page.locator('.board-tile[data-tile="1"]');
+      await expect(district.locator(".paver-top")).toHaveAttribute(
+        "href",
+        /mine-lv1/,
+      );
       await confirm(page);
       await menu(page, "跳到自己的街區");
       await expect(prompt(page)).toContainText("加蓋需要 20,000 元");
       await capture("08-upgrade-district");
       await page.getByRole("button", { name: "加蓋", exact: true }).click();
+      await expect(district.locator(".paver-top")).toHaveAttribute(
+        "href",
+        /mine-lv2/,
+      );
       await confirm(page);
       await expect
         .poll(
@@ -963,5 +972,237 @@ for (const [direction, viewport] of [
         await expect.poll(async () => (await saved(page)).chenxi.hp).toBe(24);
       });
     }
+  });
+}
+
+const districtTile = (page: Page, id: number) =>
+  page.locator(`.board-tile[data-tile="${id}"]`);
+
+for (const [direction, viewport, rotated] of [
+  ["landscape", { width: 1280, height: 720 }, { width: 390, height: 844 }],
+  ["portrait", { width: 390, height: 844 }, { width: 1280, height: 720 }],
+] as const) {
+  test.describe(`晨曦市街區 ${direction}`, () => {
+    test.use({ viewport });
+
+    async function capture(page: Page, name: string) {
+      if (process.env.CHENXI_TILE_SCREENSHOTS)
+        await page.screenshot({
+          path: `${process.env.CHENXI_TILE_SCREENSHOTS}/${name}-${direction}.png`,
+          animations: "disabled",
+        });
+    }
+
+    test("街區圖、預載、所有權與方向切換", async ({ page }) => {
+      const textures = new Set<string>();
+      page.on("request", (request) => {
+        if (
+          request.resourceType() === "image" &&
+          request.url().includes("/chenxi/")
+        )
+          textures.add(request.url());
+      });
+      await load(page, readyCity, "chenxi");
+      await expect(page.locator('.paver-top[href*="chenxi/"]')).toHaveCount(56);
+      expect(textures.size).toBe(19);
+      const states = [
+        [1, 1],
+        [4, 2],
+        [7, 3],
+        [11, -1],
+        [14, -2],
+        [17, -3],
+        [19, 2],
+        [22, -1],
+        [25, 0],
+        [28, 1],
+        [31, 3],
+        [34, -2],
+        [38, 2],
+        [41, 1],
+        [44, -3],
+      ];
+      await menu(page, "示範：街區各狀態");
+      async function checkStates() {
+        for (const [id, signedLevel] of states) {
+          const tile = districtTile(page, id);
+          const owner =
+            signedLevel > 0 ? "mine" : signedLevel < 0 ? "rival" : "none";
+          const level = Math.abs(signedLevel);
+          await expect(tile).toHaveAttribute("data-owner", owner);
+          await expect(tile).toHaveAttribute("data-level", String(level));
+          await expect(tile.locator(".paver-top")).toHaveAttribute(
+            "href",
+            new RegExp(
+              `chenxi-district${level ? `-${owner}-lv${level}` : ""}-clay`,
+            ),
+          );
+          await expect(tile).toHaveAttribute(
+            "aria-label",
+            level
+              ? `街區・${owner === "mine" ? "我方" : "影"} ${level} 級`
+              : "街區",
+          );
+          await expect(
+            tile.locator('use[href="#clay-body"]').first(),
+          ).toHaveAttribute(
+            "fill",
+            { mine: "#2a4aa8", rival: "#a6283a", none: "#55755b" }[owner],
+          );
+        }
+      }
+      await checkStates();
+      expect(await saved(page)).toMatchObject({
+        cash: readyCity.cash,
+        turn: readyCity.turn,
+        chenxi: { job: readyCity.chenxi.job },
+      });
+      if (direction === "portrait") await menu(page, "看全圖");
+      await capture(page, "01-district-states");
+      await page.setViewportSize(rotated);
+      await expect
+        .poll(() => page.locator(".board-track").getAttribute("viewBox"))
+        .toBe(direction === "portrait" ? "0 0 1280 720" : "0 0 720 1280");
+      await checkStates();
+      await page.reload();
+      await page.getByRole("button", { name: "繼續遊戲" }).click();
+      await page.locator("#use-0").click();
+      await checkStates();
+    });
+
+    test("扣過路費、完成強制收購、放棄與解鎖", async ({ page }) => {
+      await load(page, { ...readyCity, cash: 200000 }, "chenxi");
+      if (direction === "landscape") await menu(page, "看全圖");
+      await menu(page, "跳到對手街區");
+      const tile = districtTile(page, 1);
+      const node = await tile.elementHandle();
+      await expect(tile).toHaveAttribute("data-owner", "rival");
+      await expect(prompt(page)).toContainText("晨光西町一・過路費");
+      await expect(prompt(page)).toContainText(
+        "這塊街區是影的，過路費 NT$16,000",
+      );
+      await expect(page.locator("#roll")).toBeDisabled();
+      await capture(page, "02-rival-toll");
+      await page.keyboard.press("Escape");
+      await expect(prompt(page)).toContainText("晨光西町一・過路費");
+      await confirm(page);
+      await expect.poll(async () => (await saved(page)).cash).toBe(184000);
+      await prompt(page)
+        .getByRole("button", { name: "強制收購 NT$80,000" })
+        .click();
+      await expect(tile.locator(".paver-top")).toHaveAttribute(
+        "href",
+        /mine-lv2/,
+      );
+      expect(await node!.getAttribute("data-owner")).toBe("mine");
+      await expect(page.locator(".board-pawn")).toHaveAttribute(
+        "data-tile",
+        "1",
+      );
+      await expect(page.locator("#roll")).toBeEnabled();
+      expect(await saved(page)).toMatchObject({
+        cash: 104000,
+        turn: 1,
+        chenxi: {
+          districts: { 1: { owner: "player", level: 2, invested: 80000 } },
+        },
+      });
+      await capture(page, "03-buyout");
+      await menu(page, "跳到對手街區");
+      await confirm(page);
+      await prompt(page).getByRole("button", { name: "放棄" }).click();
+      await expect(districtTile(page, 4)).toHaveAttribute(
+        "data-owner",
+        "rival",
+      );
+      await expect(page.locator("#roll")).toBeEnabled();
+      const trigger = page.locator("[aria-controls=hud-menu]:visible").first();
+      await trigger.click();
+      await expect(
+        page.getByRole("button", { name: "跳到對手街區" }),
+      ).toBeVisible();
+
+      if (process.env.CHENXI_TILE_SCREENSHOTS) {
+        await trigger.click();
+        await menu(page, "示範：街區各狀態");
+        await menu(page, "跳到捷運");
+        await prompt(page).getByRole("button", { name: "留在本站" }).click();
+        await expect(page.locator("#roll")).toBeEnabled();
+        await capture(page, "04-metro-and-owned");
+        await menu(page, "跳到自己的街區");
+        await prompt(page).getByRole("button", { name: "放棄" }).click();
+        await expect(page.locator("#roll")).toBeEnabled();
+        await capture(page, "05-pawn-on-district");
+      }
+    });
+
+    test("一般擲骰踩到對手街區，Escape 放棄收購", async ({ page }) => {
+      await load(page, {
+        ...readyCity,
+        boardTile: 2,
+        cash: 100000,
+        chenxi: {
+          ...readyCity.chenxi,
+          districts: { 4: { owner: "其他持有人", level: 2, invested: 40000 } },
+        },
+      });
+      await expect(page.locator("[data-chenxi-debug]")).toHaveCount(0);
+      await page.locator("#roll").click();
+      await expect(prompt(page)).toContainText("這塊街區是其他持有人的");
+      await confirm(page);
+      await expect(prompt(page)).toContainText("強制收購 NT$80,000");
+      await page.keyboard.press("Escape");
+      await expect(page.locator("#roll")).toBeEnabled();
+      expect(await saved(page)).toMatchObject({
+        cash: 84000,
+        turn: 1,
+        chenxi: { districts: { 4: { owner: "其他持有人", level: 2 } } },
+      });
+      await expect(districtTile(page, 4)).toHaveAttribute(
+        "aria-label",
+        "街區・其他持有人 2 級",
+      );
+    });
+
+    test("現金不足時立即移除抵債街區並記入欠款", async ({ page }) => {
+      await load(
+        page,
+        {
+          ...readyCity,
+          cash: 100,
+          chenxi: {
+            ...readyCity.chenxi,
+            debt: 20,
+            districts: {
+              1: { owner: "player", level: 2, invested: 1000 },
+              4: { owner: "player", level: 1, invested: 500 },
+              7: { owner: "shadow", level: 3, invested: 5000 },
+            },
+          },
+        },
+        "chenxi",
+      );
+      await menu(page, "跳到對手街區");
+      await confirm(page);
+      await expect(prompt(page)).toContainText("已賣掉 2 塊街區");
+      await expect(prompt(page)).toContainText("還欠 NT$2,400");
+      for (const id of [1, 4]) {
+        await expect(districtTile(page, id)).toHaveAttribute(
+          "data-owner",
+          "none",
+        );
+        await expect(
+          districtTile(page, id).locator(".paver-top"),
+        ).toHaveAttribute("href", /chenxi-district-clay/);
+      }
+      expect(await saved(page)).toMatchObject({
+        cash: 0,
+        chenxi: { debt: 2420 },
+      });
+      expect(Object.keys((await saved(page)).chenxi.districts)).toEqual(["7"]);
+      await confirm(page);
+      await expect(prompt(page)).toBeHidden();
+      await expect(page.locator("#roll")).toBeEnabled();
+    });
   });
 }

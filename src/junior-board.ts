@@ -180,6 +180,7 @@ function showBoard(
     maps[orientation],
     camera.follow,
   );
+  if (city) view.setDistricts(save.chenxi.districts);
   let facing = 1;
   let landed = save.boardTile;
   let pose: "stand" | "win" = "stand";
@@ -204,6 +205,7 @@ function showBoard(
       maps[orientation],
       camera.follow,
     );
+    if (city) view.setDistricts(save.chenxi.districts);
     if (moving) {
       facing = view.step(moving.from, moving.to, moving.progress);
     } else {
@@ -299,6 +301,7 @@ function showBoard(
     detail = "",
     choices = ["確定"],
     stepGrid = false,
+    cancel?: "block" | "decline",
   ) {
     find("#board-prompt").textContent = title;
     find(".board-detail").textContent = detail;
@@ -311,7 +314,15 @@ function showBoard(
       )
       .join("");
     return new Promise<number>((resolve) => {
-      dialog.onclose = () => resolve(Number(dialog.returnValue));
+      if (cancel)
+        dialog.oncancel = (event) => {
+          event.preventDefault();
+          if (cancel === "decline") dialog.close("-1");
+        };
+      dialog.onclose = () => {
+        dialog.oncancel = null;
+        resolve(Number(dialog.returnValue));
+      };
       openAudioDialog(dialog);
     });
   }
@@ -671,13 +682,17 @@ function showBoard(
   if (board.stage === "chenxi") {
     bindChenxiTurns({
       app,
-      prompt,
+      prompt: (title, detail, choices, cancel) =>
+        prompt(title, detail, choices, false, cancel),
       roll,
       debug: debugChenxi,
       persist,
       getSave: () => save,
       update(updated, refresh = true) {
+        const districtsChanged =
+          save.chenxi.districts !== updated.chenxi.districts;
         save = updated;
+        if (districtsChanged) view.setDistricts(save.chenxi.districts);
         if (refresh) status();
       },
       place: () => placePawn("stand"),
