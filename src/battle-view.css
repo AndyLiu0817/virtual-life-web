@@ -484,6 +484,9 @@
   color: #ff7254;
   white-space: nowrap;
 }
+.battle-recovery {
+  color: #a9ff9d;
+}
 .battle-hit,
 .battle-cue {
   animation: battle-flash 1s ease-out;

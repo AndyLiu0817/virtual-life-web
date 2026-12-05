@@ -1,3 +1,4 @@
+import type { BattleHealth } from "./game/battle";
 import art from "../art/battle-anim/process_info.json";
 
 const urls = import.meta.glob<string>("../art/battle-anim/*.webp", {
@@ -36,20 +37,28 @@ export function actionFrames(name: string) {
     .join("");
 }
 
-type Impact = { text: string; number: string };
-export type Attack = { actor: Actor; hits: Impact[]; reflected?: Impact };
+export type Impact = { text: string; number: string; health?: BattleHealth };
+type Attack = { actor: Actor; hits: Impact[]; reflected?: Impact };
+type Recovery = { text: string; health: BattleHealth };
 
-export function roundAttacks(log: string[], enemy: string, assist?: string) {
-  const attacks: Attack[] = [];
+export function roundAnimation(
+  log: string[],
+  healthAt: (index: number) => BattleHealth | undefined,
+  enemy: string,
+  assist?: string,
+) {
+  const steps: (Attack | Recovery)[] = [];
   let previousLabel = "";
-  for (const text of log) {
+  for (const [index, text] of log.entries()) {
+    const health = healthAt(index);
     const match = /^(.*?) (−\d+)(?:・.*)?$/.exec(text);
-    const last = attacks.at(-1);
+    const previous = steps.at(-1);
+    const last = previous && "actor" in previous ? previous : undefined;
     if (text === "閃避成功") {
-      attacks.push({ actor: "opponent", hits: [] });
+      steps.push({ actor: "opponent", hits: [] });
     } else if (match) {
       const [, label, number] = match;
-      const impact = { text, number };
+      const impact = { text, number, health };
       if (label === "反彈" && last?.actor === "opponent") {
         last.reflected = impact;
       } else {
@@ -67,11 +76,13 @@ export function roundAttacks(log: string[], enemy: string, assist?: string) {
         ) {
           last.hits.push(impact);
         } else {
-          attacks.push({ actor, hits: [impact] });
+          steps.push({ actor, hits: [impact] });
         }
       }
+    } else if (health) {
+      steps.push({ text, health });
     }
     previousLabel = match?.[1] ?? "";
   }
-  return attacks;
+  return steps;
 }

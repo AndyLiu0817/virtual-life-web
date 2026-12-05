@@ -11,10 +11,16 @@ import {
   type BeastId,
   type Element,
 } from "./data/beasts";
-import type { Battle, BattleAction, settleBattle } from "./game/battle";
+import type {
+  Battle,
+  BattleAction,
+  BattleHealth,
+  settleBattle,
+} from "./game/battle";
 import {
   actionFrames,
-  roundAttacks,
+  roundAnimation,
+  type Impact,
   type Actor,
   type Pose,
 } from "./battle-animation";
@@ -184,6 +190,7 @@ export function playBattle(
   let showResult = false;
   let cues: { className: string; text: string }[] = [];
   let animating = false;
+  let displayedHealth: BattleHealth = battle;
   let recentCard: number | undefined;
   // This clock is visual only. Expiring it does not select or play a move.
   let roundStarted = performance.now();
@@ -193,12 +200,12 @@ export function playBattle(
     ).padStart(2, "0");
   const clock = window.setInterval(() => {
     const timer = dialog.querySelector(".battle-timer");
-    if (timer && !battle.outcome) timer.textContent = remaining();
+    if (timer && !animating && !battle.outcome) timer.textContent = remaining();
   }, 250);
   let cueTimer: number | undefined;
 
   return new Promise<void>((resolve) => {
-    function render(focus?: string) {
+    function render(focus?: string, countdown = remaining()) {
       const { enemy, special, outcome, round } = battle;
       const lastPage = Math.max(
         0,
@@ -210,9 +217,9 @@ export function playBattle(
       const specialLabel = `<span>必殺技</span><strong>${special.name}</strong>`;
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
-          <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", battle.enemyHp, enemy.hp)}</div>
-          <span class="battle-timer" aria-label="回合倒數">${remaining()}</span>
-          <div class="battle-side"><h2></h2>${hpBar("主角", battle.hp, battle.hero.hp)}</div>
+          <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", displayedHealth.enemyHp, enemy.hp)}</div>
+          <span class="battle-timer" aria-label="回合倒數">${countdown}</span>
+          <div class="battle-side"><h2></h2>${hpBar("主角", displayedHealth.hp, battle.hero.hp)}</div>
         </header>
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
@@ -286,13 +293,18 @@ export function playBattle(
       )?.focus({ preventScroll: true });
     }
 
-    async function animateRound(focus: string) {
-      const attacks = roundAttacks(
+    async function animateRound(
+      focus: string,
+      start: number,
+      before: BattleHealth,
+    ) {
+      const steps = roundAnimation(
         roundLog,
+        (index) => battle.healthLog.get(start + index),
         battle.enemy.name,
         ally ? `${ally.name}・${ally.skill.name}` : undefined,
       );
-      if (!attacks.length) {
+      if (!steps.length) {
         finishRound(focus);
         return;
       }
@@ -300,7 +312,11 @@ export function playBattle(
       animating = true;
       const resolvedLog = roundLog;
       roundLog = [];
-      render();
+      displayedHealth = before;
+      render(
+        undefined,
+        dialog.querySelector(".battle-timer")?.textContent ?? remaining(),
+      );
       const actors = {
         hero: dialog.querySelector<HTMLElement>(".battle-hero")!,
         opponent: dialog.querySelector<HTMLElement>(".battle-opponent")!,
@@ -311,17 +327,42 @@ export function playBattle(
       const pose = (actor: Actor, frame: Pose) => {
         actors[actor]!.dataset.pose = frame;
       };
-      const impact = (
+      const bars = {
+        hero: dialog.querySelector<HTMLProgressElement>(
+          ".battle-side progress",
+        )!,
+        opponent: dialog.querySelector<HTMLProgressElement>(
+          ".battle-enemy progress",
+        )!,
+      };
+      const updateHealth = (health: BattleHealth) => {
+        displayedHealth = health;
+        for (const [bar, value] of [
+          [bars.hero, health.hp],
+          [bars.opponent, health.enemyHp],
+        ] as const) {
+          bar.value = value;
+          bar.nextElementSibling!.textContent = `${value}／${bar.max}`;
+        }
+      };
+      const showNumber = (
         actor: "hero" | "opponent",
-        hit: { text: string; number: string },
+        hit: Impact,
+        recovery = false,
       ) => {
-        pose(actor, "hit");
         const number = document.createElement("span");
-        number.className = "battle-hit";
+        number.className = recovery
+          ? "battle-hit battle-recovery"
+          : "battle-hit";
         number.textContent = hit.number;
         number.title = hit.text;
         number.setAttribute("aria-label", hit.text);
         actors[actor].querySelector(".battle-hits")!.replaceChildren(number);
+      };
+      const impact = (actor: "hero" | "opponent", hit: Impact) => {
+        pose(actor, "hit");
+        showNumber(actor, hit);
+        if (hit.health) updateHealth(hit.health);
       };
       const reset = () => {
         for (const actor of Object.values(actors)) {
@@ -330,7 +371,22 @@ export function playBattle(
         }
       };
 
-      for (const { actor, hits, reflected } of attacks) {
+      for (const step of steps) {
+        if (!("actor" in step)) {
+          const gained = step.health.hp - displayedHealth.hp;
+          updateHealth(step.health);
+          if (gained > 0) {
+            showNumber(
+              "hero",
+              { text: `${step.text} +${gained}`, number: `+${gained}` },
+              true,
+            );
+            await pause(220);
+            reset();
+          }
+          continue;
+        }
+        const { actor, hits, reflected } = step;
         pose(actor, "charge");
         await pause(290);
         pose(actor, "attack");
@@ -360,6 +416,7 @@ export function playBattle(
     function finishRound(focus?: string, animated = false) {
       window.clearTimeout(cueTimer);
       if (battle.outcome) result = settle();
+      displayedHealth = battle;
       roundStarted = performance.now();
       render(focus);
       if (!cues.length && !result) return;
@@ -430,6 +487,7 @@ export function playBattle(
           ? { kind: "cards", indices: [...selected] }
           : { kind: action === "special" ? "special" : "attack" };
       const start = battle.log.length;
+      const before = { hp: battle.hp, enemyHp: battle.enemyHp };
       if (!battle.play(move)) return;
       roundLog = battle.log.slice(start);
       cues = [];
@@ -449,7 +507,7 @@ export function playBattle(
         });
       selected.clear();
       playEffect("turn");
-      void animateRound(action);
+      void animateRound(action, start, before);
     };
     render("attack");
     openAudioDialog(dialog);

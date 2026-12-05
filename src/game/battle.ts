@@ -26,6 +26,7 @@ export type Enemy = Stats & {
 };
 export type BattleAction =
   { kind: "attack" | "special" } | { kind: "cards"; indices: number[] };
+export type BattleHealth = { hp: number; enemyHp: number };
 export type Outcome = "win" | "loss" | "escape";
 
 const advantage: Record<Element, Element> = {
@@ -142,6 +143,7 @@ export class Battle {
   readonly special;
   readonly hand;
   readonly log: string[] = [];
+  readonly healthLog = new Map<number, BattleHealth>();
   readonly modifiers = new Map<string, Modifier>();
   hp;
   enemyHp;
@@ -187,8 +189,17 @@ export class Battle {
     return this.uses < tuning.specialUses;
   }
 
+  // Store the resolved HP for this log entry. Later effects of the same
+  // action (such as drain) update the same snapshot.
+  private recordHealth(index = this.log.length - 1) {
+    if (!this.automatic && index >= 0)
+      this.healthLog.set(index, { hp: this.hp, enemyHp: this.enemyHp });
+  }
+
   private heal(amount: number) {
+    const before = this.hp;
     this.hp = Math.min(this.hero.hp, this.hp + Math.ceil(amount));
+    if (this.hp !== before) this.recordHealth();
   }
 
   private setModifier(
@@ -255,6 +266,7 @@ export class Battle {
     );
     this.enemyHp -= dealt;
     this.log.push(`${label} −${dealt}${this.effectiveness(relation)}`);
+    this.recordHealth();
     if (hero && this.drainRate) this.heal(dealt * this.drainRate);
     return dealt;
   }
@@ -409,12 +421,14 @@ export class Battle {
     this.hurt = true;
     this.hp -= received;
     this.log.push(`${enemy.name}・${label} −${received}`);
+    const impactIndex = this.log.length - 1;
     if (!this.hp && this.survive) {
       this.hp = 1;
       this.survive = false;
       this.survived = true;
       this.log.push("保命・留下 1 HP");
     }
+    this.recordHealth(impactIndex);
     const reflected = Math.min(
       this.enemyHp,
       Math.round(received * this.sum("reflect")),
@@ -422,6 +436,7 @@ export class Battle {
     if (reflected) {
       this.enemyHp -= reflected;
       this.log.push(`反彈 −${reflected}`);
+      this.recordHealth();
     }
   }
 

@@ -14,3 +14,14 @@
 | 1280×800 | 女 | [girl-charge-landscape-1280x800.jpg](./girl-charge-landscape-1280x800.jpg) | [girl-attack-landscape-1280x800.jpg](./girl-attack-landscape-1280x800.jpg) | [girl-hit-landscape-1280x800.jpg](./girl-hit-landscape-1280x800.jpg) |
 
 重拍畫面可執行 `BATTLE_ANIM_SCREENSHOTS=docs/battle-anim npm run test:browser -- tests/browser/battle-animation.spec.ts`。
+
+## 血條時序
+
+以女主角和爍芯對戰閃稜。蓄力時雙方 HP 為 83／83、120／120。閃稜第一次受擊時扣至 102／120，女主角仍為 83／83。爍芯助攻後閃稜為 86／120，女主角直到閃稜還擊才扣至 78／83。
+
+| 尺寸 | 主角蓄力 | 閃稜受擊 | 主角受擊 |
+| --- | --- | --- | --- |
+| 390×844 | [hp-charge-portrait-390x844.jpg](hp-charge-portrait-390x844.jpg) | [hp-opponent-hit-portrait-390x844.jpg](hp-opponent-hit-portrait-390x844.jpg) | [hp-hero-hit-portrait-390x844.jpg](hp-hero-hit-portrait-390x844.jpg) |
+| 1280×720 | [hp-charge-landscape-1280x720.jpg](hp-charge-landscape-1280x720.jpg) | [hp-opponent-hit-landscape-1280x720.jpg](hp-opponent-hit-landscape-1280x720.jpg) | [hp-hero-hit-landscape-1280x720.jpg](hp-hero-hit-landscape-1280x720.jpg) |
+
+重拍血條時序可執行 `BATTLE_HP_SCREENSHOTS=docs/battle-anim npm run test:browser -- tests/browser/battle-animation.spec.ts`。

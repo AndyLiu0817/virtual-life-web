@@ -11,12 +11,13 @@ async function openBattle(
   page: Page,
   gender: "boy" | "girl",
   fallback: boolean,
+  options: { hp?: number; speed?: number; enemyHp?: number } = {},
 ) {
   await page.goto("/");
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
-  await page.evaluate(
-    async ({ gender, fallback }) => {
+  return page.evaluate(
+    async ({ gender, fallback, options }) => {
       const saves = "/src/game/saves.ts";
       const rules = "/src/game/battle.ts";
       const view = "/src/battle-view.ts";
@@ -31,18 +32,16 @@ async function openBattle(
       });
       save.chenxi.beast = { species: "shuoxin", level: 1, xp: 0 };
       save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
-      const battle = new Battle(
-        save,
-        {
-          name: fallback ? "黑幫手下甲" : "黑幫手下丙",
-          level: 1,
-          hp: 120,
-          attack: 10,
-          defense: 4,
-          speed: 1,
-        },
-        () => 0.5,
-      );
+      save.chenxi.hp = options.hp ?? null;
+      const opponent = {
+        name: fallback ? "黑幫手下甲" : "黑幫手下丙",
+        level: 1,
+        hp: options.enemyHp ?? 120,
+        attack: 10,
+        defense: 4,
+        speed: options.speed ?? 1,
+      };
+      const battle = new Battle(save, opponent, () => 0.5);
       void playBattle(document.body, battle, false, () =>
         settleBattle(battle, () => 0.5),
       );
@@ -52,8 +51,16 @@ async function openBattle(
           (image) => image.decode(),
         ),
       );
+      const reference = new Battle(save, opponent, () => 0.5);
+      reference.play({ kind: "attack" });
+      const afterAttack = [reference.hp, reference.enemyHp] as const;
+      reference.auto();
+      return {
+        afterAttack,
+        afterAuto: [reference.hp, reference.enemyHp] as const,
+      };
     },
-    { gender, fallback },
+    { gender, fallback, options },
   );
 }
 
@@ -114,7 +121,10 @@ async function freezeImpact(page: Page) {
 }
 
 async function capture(page: Page, gender: string, phase: string) {
-  const directory = process.env.BATTLE_ANIM_SCREENSHOTS;
+  const directory =
+    gender === "hp"
+      ? process.env.BATTLE_HP_SCREENSHOTS
+      : process.env.BATTLE_ANIM_SCREENSHOTS;
   if (!directory) return;
   const { width, height } = page.viewportSize()!;
   await page.screenshot({
@@ -123,13 +133,29 @@ async function capture(page: Page, gender: string, phase: string) {
   });
 }
 
+async function expectHealth(page: Page, hp: number, enemyHp: number) {
+  for (const [label, value] of [
+    ["主角", hp],
+    ["對手", enemyHp],
+  ] as const) {
+    const bar = page.getByRole("progressbar", { name: `${label} HP` });
+    await expect(bar).toHaveAttribute("value", String(value));
+    const max = await bar.getAttribute("max");
+    await expect(bar.locator("+ strong")).toHaveText(`${value}／${max}`);
+  }
+}
+
 for (const viewport of viewports) {
   test.describe(`逐格戰鬥 ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
 
     for (const gender of ["boy", "girl"] as const) {
       test(`${gender} 普攻、靈獸助攻、還擊與待機`, async ({ page }) => {
-        await openBattle(page, gender, false);
+        const { afterAttack } = await openBattle(page, gender, false);
+        const captureHp =
+          gender === "girl" &&
+          [390, 1280].includes(viewport.width) &&
+          [844, 720].includes(viewport.height);
         const hero = page.locator(".battle-hero");
         const ally = page.locator(".battle-ally");
         const enemy = page.locator(".battle-opponent");
@@ -142,10 +168,12 @@ for (const viewport of viewports) {
           (button as HTMLButtonElement).click(),
         );
         await expect(attack).toBeDisabled();
+        await expectHealth(page, 83, 120);
         await expect(hero.locator('[data-frame="charge"]')).toBeVisible();
         await expect(enemy.locator(".battle-hit")).toHaveCount(0);
         if (viewport.width < viewport.height) await checkClearance(page);
         await capture(page, gender, "charge");
+        if (captureHp) await capture(page, "hp", "charge");
 
         await page.clock.runFor(290);
         await expect(hero.locator('[data-frame="attack"]')).toBeVisible();
@@ -158,7 +186,9 @@ for (const viewport of viewports) {
         await expect(hero).toHaveCSS("animation-name", "battle-lunge");
         await freezeImpact(page);
         if (viewport.width < viewport.height) await checkClearance(page);
+        await expectHealth(page, 83, 102);
         await capture(page, gender, "attack");
+        if (captureHp) await capture(page, "hp", "opponent-hit");
 
         await page.clock.runFor(360);
         await expect(hero.locator(".battle-hero-stand")).toBeVisible();
@@ -171,17 +201,25 @@ for (const viewport of viewports) {
         );
         if (viewport.width < viewport.height) await checkClearance(page);
 
-        await page.clock.runFor(650);
+        await expectHealth(page, 83, 86);
+        await page.clock.runFor(360);
+        await expect(enemy.locator('[data-frame="charge"]')).toBeVisible();
+        await expectHealth(page, 83, 86);
+        await expect(page.locator(".battle-timer")).toHaveText("36");
+        await page.clock.runFor(290);
         await expect(enemy.locator('[data-frame="attack"]')).toBeVisible();
         await expect(hero.locator('[data-frame="hit"]')).toBeVisible();
         await expect(hero.locator(".battle-hit")).toHaveText(/^−\d+$/);
         await freezeImpact(page);
         if (viewport.width < viewport.height) await checkClearance(page);
+        await expectHealth(page, 78, 86);
         await capture(page, gender, "hit");
+        if (captureHp) await capture(page, "hp", "hero-hit");
         await page.clock.runFor(360);
         await expect(hero.locator(".battle-hero-stand")).toBeVisible();
         await expect(page.locator(".battle-hit")).toHaveCount(0);
         await expect(attack).toBeEnabled();
+        await expectHealth(page, ...afterAttack);
       });
     }
 
@@ -195,7 +233,9 @@ for (const viewport of viewports) {
         .getByRole("button", { name: "普通攻擊", exact: true })
         .evaluate((button) => (button as HTMLButtonElement).click());
       await expect(hero.locator('[data-frame="charge"]')).toBeVisible();
+      await expectHealth(page, 83, 120);
       await page.clock.runFor(290);
+      await expectHealth(page, 83, 102);
       await expect(hero.locator('[data-frame="attack"]')).toBeVisible();
       await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
       await expect(enemy.locator(".battle-hit")).toHaveText(/^−\d+$/);
@@ -252,4 +292,53 @@ test("純增益不出招，閃避保持待機，連擊只蓄力一次", async ({
     "aria-label",
     /^連擊 −/,
   );
+});
+
+test("對手先動，急救包在還擊之後、助攻之前回血", async ({ page }) => {
+  await openBattle(page, "girl", false, { hp: 20, speed: 99 });
+  await page
+    .getByRole("button", { name: /^急救包/ })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  await page
+    .getByRole("button", { name: "出牌", exact: true })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  await expectHealth(page, 20, 120);
+  await page.clock.runFor(290);
+  await expectHealth(page, 15, 120);
+  await page.clock.runFor(360);
+  await expectHealth(page, 57, 120);
+  await expect(page.locator(".battle-recovery")).toHaveText("+42");
+  await page.clock.runFor(220);
+  await expect(
+    page.locator('.battle-ally [data-frame="charge"]'),
+  ).toBeVisible();
+  await expectHealth(page, 57, 120);
+  await page.clock.runFor(290);
+  await expectHealth(page, 57, 104);
+});
+
+test("最後一擊播完才出現勝負；自動結束直接更新 HP", async ({ page }) => {
+  await openBattle(page, "girl", false, { enemyHp: 10 });
+  await page
+    .getByRole("button", { name: "普通攻擊", exact: true })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  await expectHealth(page, 83, 10);
+  await page.clock.runFor(290);
+  await expectHealth(page, 83, 0);
+  await expect(page.locator(".battle-outcome")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "自動結束" })).toBeDisabled();
+  await page.clock.runFor(360);
+  await expect(page.locator(".battle-outcome")).toHaveText("戰鬥勝利");
+
+  const { afterAuto } = await openBattle(page, "girl", false);
+  await page
+    .getByRole("button", { name: "普通攻擊", exact: true })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  await page.clock.runFor(1950);
+  await page
+    .getByRole("button", { name: "自動結束" })
+    .evaluate((button) => (button as HTMLButtonElement).click());
+  await expectHealth(page, ...afterAuto);
+  await expect(page.locator(".battle-outcome")).toHaveText("戰鬥勝利");
+  await expect(page.locator(".battle-actor[data-pose]")).toHaveCount(0);
 });
