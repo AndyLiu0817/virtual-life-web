@@ -1,3 +1,6 @@
+import { shopItems } from "./data/chenxi-economy";
+import { battleItemIds, isBattleItem } from "./game/chenxi-items";
+import { cityChoice } from "./chenxi-tiles/dialog";
 import boy from "./board-art/university/boy-stand.webp";
 import girl from "./board-art/university/girl-stand.webp";
 import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
@@ -164,8 +167,7 @@ export function playBattle(
   automatic: boolean,
   settle: () => Settlement,
 ) {
-  const active = battle.save.chenxi.beast;
-  const ally = active && beastStats(active.species, active.level);
+  const ally = battle.ally;
   const allySprite = ally && beastSprite(ally.name);
   const hunterArsenal: Record<string, string> = {
     黑幫手下甲: "裂稜",
@@ -276,7 +278,11 @@ export function playBattle(
             ${button('<span aria-hidden="true"></span>出牌', "play", !selected.size || locked)}
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
             <button type="button" data-battle-action="special" title="${special.description}" ${!battle.canSpecial || locked ? "disabled" : ""}>${specialLabel}</button>
-            ${button("自動結束", "auto", locked)}
+            ${
+              battle.items
+                ? `<div class="battle-utility">${button("道具", "items", locked)}${button("自動結束", "auto", locked)}</div>`
+                : button("自動結束", "auto", locked)
+            }
           </div>
         </section>`
         }
@@ -448,7 +454,7 @@ export function playBattle(
       finishRound();
     }
 
-    dialog.onclick = (event) => {
+    dialog.onclick = async (event) => {
       const target = (event.target as HTMLElement).closest<HTMLButtonElement>(
         "button",
       );
@@ -484,8 +490,31 @@ export function playBattle(
       }
       if (action === "auto") return auto();
 
-      const move: BattleAction =
-        action === "play"
+      let choice = action;
+      if (action === "items") {
+        const items = battleItemIds.filter((id) => battle.items?.[id]);
+        const selected = await cityChoice(
+          parent,
+          "戰鬥道具",
+          battle.hp >= battle.hero.hp
+            ? "已經是滿血"
+            : items.length
+              ? "使用道具會消耗一次行動。"
+              : "目前沒有回復道具。",
+          [
+            ...items.map((id) => ({
+              label: `${shopItems[id].name} × ${battle.items![id]}`,
+              disabled: !battle.canUseItem(id),
+            })),
+            { label: "返回" },
+          ],
+        );
+        if (!items[selected]) return;
+        choice = items[selected];
+      }
+      const move: BattleAction = isBattleItem(choice)
+        ? { kind: "item", id: choice }
+        : action === "play"
           ? { kind: "cards", indices: [...selected] }
           : { kind: action === "special" ? "special" : "attack" };
       const start = battle.log.length;

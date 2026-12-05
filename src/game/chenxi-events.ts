@@ -1,0 +1,56 @@
+import { chenxiEvent } from "../data/chenxi-economy";
+import { chenxiStories } from "../data/chenxi-events";
+import { jobByName } from "../data/chenxi-jobs";
+import {
+  activeDeity,
+  changeValue,
+  pick,
+  randomInt,
+  randomStat,
+  type ValueChange,
+} from "./deities";
+import { drawEventDeity, goodChance, type EventOutcome } from "./events";
+import type { Save } from "./saves";
+
+export function drawChenxiEvent(
+  initial: Save,
+  random = Math.random,
+): {
+  save: Save;
+  outcome: EventOutcome;
+  jobBonus?: ValueChange;
+} {
+  const save = {
+    ...initial,
+    experience: initial.experience + chenxiEvent.experience,
+  };
+  let result: { save: Save; outcome: EventOutcome };
+  if (random() < chenxiEvent.deityChance) {
+    result = drawEventDeity(save, random);
+  } else {
+    const kind = random() < goodChance(save) ? "good" : "bad";
+    const story = pick(chenxiStories[kind], random);
+    if (kind === "bad" && activeDeity(save)?.id === "guard-lion")
+      return { save, outcome: { kind: "protected", story } };
+
+    const target = story.reward === "cash" ? "cash" : randomStat(random);
+    const [min, max] = chenxiEvent[story.reward][kind];
+    const amount = randomInt(min, max, random) * chenxiEvent.multiplier;
+    const changed = changeValue(
+      save,
+      target,
+      kind === "good" ? amount : -amount,
+    );
+    result = {
+      save: changed.save,
+      outcome: { kind, story, change: changed.change },
+    };
+  }
+  const job = jobByName(save.chenxi.job);
+  const stat =
+    job.skill === "事件四維加成" &&
+    chenxiEvent.jobStat[job.name as keyof typeof chenxiEvent.jobStat];
+  if (!stat) return result;
+  const bonus = changeValue(result.save, stat, chenxiEvent.jobBonus);
+  return { ...result, save: bonus.save, jobBonus: bonus.change };
+}

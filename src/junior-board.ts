@@ -180,7 +180,10 @@ function showBoard(
     maps[orientation],
     camera.follow,
   );
-  if (city) view.setDistricts(save.chenxi.districts);
+  if (city) {
+    view.setDistricts(save.chenxi.districts);
+    view.setBeastLots(save.chenxi.economy.lots);
+  }
   let facing = 1;
   let landed = save.boardTile;
   let pose: "stand" | "win" = "stand";
@@ -205,7 +208,10 @@ function showBoard(
       maps[orientation],
       camera.follow,
     );
-    if (city) view.setDistricts(save.chenxi.districts);
+    if (city) {
+      view.setDistricts(save.chenxi.districts);
+      view.setBeastLots(save.chenxi.economy.lots);
+    }
     if (moving) {
       facing = view.step(moving.from, moving.to, moving.progress);
     } else {
@@ -229,7 +235,7 @@ function showBoard(
   const quizDialog = find<HTMLDialogElement>(".assessment-dialog");
   const navigation = Array.from(
     app.querySelectorAll<HTMLButtonElement>(
-      ".board-controls .actions button, [aria-controls=hud-menu], #battle-hand",
+      ".board-controls .actions button, [aria-controls=hud-menu], #battle-hand, #chenxi-items",
     ),
   );
   syncOverview(true);
@@ -691,7 +697,10 @@ function showBoard(
       update(updated, refresh = true) {
         const districtsChanged =
           save.chenxi.districts !== updated.chenxi.districts;
+        const lotsChanged =
+          save.chenxi.economy.lots !== updated.chenxi.economy.lots;
         save = updated;
+        if (lotsChanged) view.setBeastLots(save.chenxi.economy.lots);
         if (districtsChanged) view.setDistricts(save.chenxi.districts);
         if (refresh) status();
       },

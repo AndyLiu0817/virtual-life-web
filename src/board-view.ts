@@ -1,3 +1,4 @@
+import { beastStats, elementColors, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
 import { districtOwnerName } from "./game/chenxi";
 import type { Save } from "./game/saves";
@@ -340,6 +341,13 @@ export function boardView(
         )
       : [];
 
+  const lotTiles =
+    board.stage === "chenxi"
+      ? Array.from(
+          svg.querySelectorAll<SVGGElement>('.board-tile[data-kind="lot"]'),
+          (tile) => ({ tile, id: Number(tile.dataset.tile) }),
+        )
+      : [];
   return {
     setDistricts(districts: Save["chenxi"]["districts"]) {
       for (const { tile, id, top, side } of districtTiles) {
@@ -364,6 +372,37 @@ export function boardView(
           { none: claySides.district, mine: "#2a4aa8", rival: "#a6283a" }[
             owner
           ],
+        );
+      }
+    },
+    setBeastLots(lots: Save["chenxi"]["economy"]["lots"]) {
+      for (const { tile, id } of lotTiles) {
+        const lot = lots[id];
+        tile.querySelector(".lot-badge")?.remove();
+        if (!lot || !isBeastId(lot.species)) {
+          delete tile.dataset.lotOwner;
+          delete tile.dataset.lotSpecies;
+          delete tile.dataset.lotLevel;
+          tile.setAttribute("aria-label", labels.lot);
+          continue;
+        }
+        const { name, element } = beastStats(lot.species, lot.level);
+        tile.dataset.lotOwner = lot.owner;
+        tile.dataset.lotSpecies = lot.species;
+        tile.dataset.lotLevel = String(lot.level);
+        tile.setAttribute(
+          "aria-label",
+          `${districtOwnerName(lot.owner)}・${name} ${lot.level} 級`,
+        );
+        const { x, y } = centers[id];
+        const radius = Math.min(faceWidth, faceHeight) * 0.3;
+        const border = lot.owner === "player" ? "#2a4aa8" : "#a6283a";
+        tile.insertAdjacentHTML(
+          "beforeend",
+          `<g class="lot-badge" transform="translate(${x} ${y})" aria-hidden="true">
+          <circle r="${radius}" fill="${elementColors[element]}" stroke="${border}" stroke-width="${radius * 0.3}"/>
+          <text text-anchor="middle" dominant-baseline="central" fill="white" stroke="#20262e" stroke-width="${radius * 0.12}" paint-order="stroke" font-weight="800" font-size="${radius * 1.3}">${lot.level}</text>
+        </g>`,
         );
       }
     },

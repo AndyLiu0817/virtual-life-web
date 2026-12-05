@@ -1,5 +1,6 @@
+import { economySchema, economyDefaults } from "./chenxi-economy-schema";
 import { isBeastId } from "../data/beasts";
-import { maxHp } from "../data/battle-tuning";
+import { heroMaxHp } from "./chenxi-gear";
 import { chenxiBoard } from "../data/chenxi-board";
 import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
@@ -193,6 +194,7 @@ const saveFields = z.object({
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),
+      economy: economySchema.default(() => economyDefaults()),
     })
     .prefault({}),
   boardTile: count.default(0),
@@ -222,10 +224,7 @@ const saveSchema = saveWithSnapshots
       ...Object.values(save.stageSnapshots),
     ]) {
       if (snapshot && snapshot.chenxi.hp !== null)
-        snapshot.chenxi.hp = Math.min(
-          snapshot.chenxi.hp,
-          maxHp(snapshot.stats.fitness),
-        );
+        snapshot.chenxi.hp = Math.min(snapshot.chenxi.hp, heroMaxHp(snapshot));
     }
     if (save.stage === "elementary")
       return snapshotStage({

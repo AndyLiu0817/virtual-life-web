@@ -1,3 +1,7 @@
+import { starters } from "./data/beasts";
+import { chenxiLot } from "./data/chenxi-economy";
+import { showItems } from "./chenxi-tiles/items-menu";
+import { withEconomy } from "./game/chenxi-gear";
 import { chooseBeast, playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
@@ -33,7 +37,15 @@ import {
   stationName,
   stubNotice,
 } from "./game/chenxi";
-import { walkingSteps } from "./game/deities";
+import {
+  activeDeity,
+  deities,
+  deityTurnEffect,
+  nextDeity,
+  stepChoices,
+  walkingSteps,
+} from "./game/deities";
+import { changeText } from "./event-view";
 import { STAT_LABELS } from "./game/opening";
 import type { Save } from "./game/saves";
 import "./chenxi-view.css";
@@ -126,6 +138,8 @@ export function bindChenxiTurns(
         .join("")}</div></form>`;
     openAudioDialog(tree);
   };
+  app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
+    void run(() => showItems(app, getSave, commit), false);
 
   async function work() {
     const before = getSave();
@@ -149,7 +163,8 @@ export function bindChenxiTurns(
         [...available.map(({ name }) => name), "返回升遷"],
       );
       if (available[index]) {
-        const changed = changeJob(getSave(), available[index]);
+        const next = changeJob(getSave(), available[index]);
+        const changed = withEconomy(next, next.chenxi.economy);
         commit(changed);
         await prompt(`轉職成功・${title(changed)}`);
         return;
@@ -383,13 +398,20 @@ export function bindChenxiTurns(
   let busy = false;
   async function run(work: () => Promise<void>, endsTurn = true) {
     if (busy || (endsTurn && !canRollChenxi(getSave()))) return;
+    const previousDeity = getSave().deity;
     busy = true;
     controls.lock(true);
     try {
       await work();
       const salary = endsTurn ? spouseSalary(getSave()) : 0;
       if (endsTurn) {
-        update(finishChenxiTurn(getSave()));
+        const save = getSave();
+        const finished = finishChenxiTurn(save);
+        update({
+          ...finished,
+          deity: save.deity === previousDeity ? nextDeity(save) : save.deity,
+          turnaroundTurns: Math.max(0, save.turnaroundTurns - 1),
+        });
         playEffect("turn");
       }
       persist();
@@ -404,12 +426,30 @@ export function bindChenxiTurns(
   }
   roll.onclick = () =>
     void run(async () => {
+      const effect = deityTurnEffect(getSave());
+      const deity = activeDeity(effect.save);
+      if (effect.change && deity) {
+        commit(effect.save);
+        await prompt(deities[deity.id].name, changeText(effect.change));
+      }
       const draw = async () => {
         const values = rollDice(2);
         playEffect("dice_roll");
         await controls.dice(values);
         return values.reduce((sum, n) => sum + n, 0);
       };
+      const stepsByDeity = stepChoices(getSave(), 2);
+      if (stepsByDeity.length) {
+        const choice = await prompt(
+          "步數童・指定步數",
+          "選擇這回合要走幾步。",
+          stepsByDeity.map((value) => `${value} 步`),
+          "block",
+        );
+        await walk(stepsByDeity[choice]);
+        await landing();
+        return;
+      }
       let steps = await draw();
       const save = getSave();
       const turn = save.turn + 1;
@@ -481,6 +521,44 @@ export function bindChenxiTurns(
             commit({ ...save, chenxi: { ...save.chenxi, districts } });
             return;
           }
+          if (kind === "rival-lot") {
+            const economy = save.chenxi.economy;
+            const target =
+              chenxiLot.tiles.find(
+                (id) => economy.lots[id] && economy.lots[id].owner !== "player",
+              ) ?? chenxiLot.tiles.find((id) => !economy.lots[id]);
+            if (target === undefined) {
+              await prompt("對手靈獸格", "目前每塊空地都有你的靈獸。");
+              return;
+            }
+            if (!economy.lots[target]) {
+              const species = starters.find(
+                (id) => id !== save.chenxi.beast?.species,
+              )!;
+              save = withEconomy(save, {
+                ...economy,
+                lots: {
+                  ...economy.lots,
+                  [target]: {
+                    owner: rivalOwner,
+                    species,
+                    level: chenxiLot.debugLevel,
+                    xp: chenxiLot.debugXp,
+                    invested: 0,
+                  },
+                },
+              });
+            }
+            commit({
+              ...save,
+              boardTile: target,
+              previousTile: null,
+              nextTile: null,
+            });
+            controls.place();
+            await landing();
+            return;
+          }
           const own = districtTileIds.find(
             (id) => save.chenxi.districts[id]?.owner === "player",
           );
@@ -528,7 +606,7 @@ export function bindChenxiTurns(
           });
           controls.place();
           await landing();
-        }, !["hand", "districts"].includes(button.dataset.chenxiDebug!));
+        }, !["hand", "districts", "rival-lot"].includes(button.dataset.chenxiDebug!));
     }
 
   if (controls.debug && typeof window !== "undefined")
