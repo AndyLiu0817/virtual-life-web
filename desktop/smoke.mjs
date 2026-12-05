@@ -49,6 +49,12 @@ async function launch() {
   return { page, game: page.frameLocator("iframe") };
 }
 
+async function openAudioSettings(game) {
+  const extras = game.locator("details.title-extras");
+  await extras.locator("summary").click();
+  await extras.getByRole("button", { name: "音訊設定" }).click();
+}
+
 async function close() {
   const session = await browser.newBrowserCDPSession();
   await session.send("Browser.close").catch((error) => {
@@ -89,11 +95,12 @@ try {
   ).toBe(true);
   await page.screenshot({ path: path.join(output, "title.png") });
 
-  const music = page.waitForResponse((response) =>
-    /bgm_title-.*\.mp3/.test(response.url()),
-  );
-  await game.getByRole("button", { name: "音訊設定" }).click();
-  const audio = await music;
+  const [audio] = await Promise.all([
+    page.waitForResponse((response) =>
+      /bgm_title-.*\.mp3/.test(response.url()),
+    ),
+    openAudioSettings(game),
+  ]);
   expect(audio.ok()).toBe(true);
   const frames = await game.locator("body").evaluate(async (_img, url) => {
     const response = await fetch(url);
@@ -110,8 +117,10 @@ try {
   await game.getByRole("button", { name: "確認開局" }).click();
   const opening = game.getByRole("dialog", { name: "失蹤人口" });
   await expect(opening.getByText("主線故事・國中 1／5")).toBeVisible();
+  await opening.getByRole("button", { name: "下一頁", exact: true }).click();
   await opening.getByRole("button", { name: "繼續", exact: true }).click();
   await game.getByRole("button", { name: /研習社/ }).click();
+  await expect(game.getByRole("button", { name: "擲骰" })).toBeEnabled();
   await expect(game.getByRole("heading", { name: "國中棋盤" })).toBeVisible();
   await expect(game.locator(".board-tile")).toHaveCount(42);
   await image.evaluate((img) => img.decode());
@@ -127,7 +136,7 @@ try {
   expect(savedWindow.bounds.width).toBeGreaterThanOrEqual(960);
   expect(savedWindow.bounds.height).toBeGreaterThanOrEqual(600);
   const reopened = await launch();
-  await reopened.game.getByRole("button", { name: "音訊設定" }).click();
+  await openAudioSettings(reopened.game);
   await expect(reopened.game.locator('[name="sfxVolume"]')).toHaveValue("0.4");
   await reopened.game.getByRole("button", { name: "關閉" }).click();
   await reopened.game.getByRole("button", { name: "繼續遊戲" }).click();

@@ -384,6 +384,48 @@ dialog::backdrop {
 }
 
 @media (orientation: portrait) {
+  .title .brand {
+    grid-row: 1;
+  }
+
+  .title-extras {
+    position: static;
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .title-extras summary {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .title-extras-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+    padding: 0.3rem;
+  }
+
+  .title-extras-actions .action {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+  }
+
+  .title-extras-actions:has(#debug-chenxi) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(24rem, calc(100vw - 2rem));
+  }
+
+  .title-extras-actions:has(#debug-chenxi) .action {
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+}
+
+@media (orientation: portrait) {
   .stage[data-board-stage]
     dialog:is(
       .board-dialog,

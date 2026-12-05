@@ -333,3 +333,55 @@ for (const viewport of [
     });
   });
 }
+
+for (const [width, height] of [
+  [390, 844],
+  [360, 780],
+  [1280, 720],
+  [1280, 800],
+]) {
+  test(`「其他」選單避開標題與主要操作（${width}×${height}）`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(start(page)).toBeVisible();
+    await store(page, junior);
+    await page.reload();
+    await expect(resume(page)).toBeVisible();
+    await extras(page).click();
+    const panel = page.locator(".title-extras-actions");
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    const menu = (await panel.boundingBox())!;
+    for (const element of [
+      page.locator(".brand img"),
+      start(page),
+      resume(page),
+    ]) {
+      const box = (await element.boundingBox())!;
+      expect(
+        menu.x + menu.width <= box.x ||
+          box.x + box.width <= menu.x ||
+          menu.y + menu.height <= box.y ||
+          box.y + box.height <= menu.y,
+      ).toBe(true);
+    }
+    for (const option of await panel.getByRole("button").all()) {
+      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await shot(page, "title-extras");
+
+    await button(panel, "音訊設定").click();
+    await expect(dialog(page)).toBeVisible();
+    const summary = (await extras(page).boundingBox())!;
+    await page.mouse.click(
+      summary.x + summary.width / 2,
+      summary.y + summary.height / 2,
+    );
+    await expect(dialog(page)).toBeVisible();
+    await expect(page.locator("details.title-extras")).toHaveJSProperty(
+      "open",
+      true,
+    );
+  });
+}

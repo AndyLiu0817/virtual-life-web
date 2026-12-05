@@ -35,6 +35,12 @@
 | 繼續遊戲存檔格 | [查看](slots-load-portrait-390x844.jpg) | [查看](slots-load-landscape-1280x720.jpg) |
 | 匯入存檔格 | [查看](slots-import-portrait-390x844.jpg) | [查看](slots-import-landscape-1280x720.jpg) |
 
+## 標題「其他」選單補驗
+
+| 直式 390×844 | 直式 360×780 | 橫式 1280×720 | 橫式 1280×800 |
+| --- | --- | --- | --- |
+| [查看](title-extras-portrait-390x844.jpg) | [查看](title-extras-portrait-360x780.jpg) | [查看](title-extras-landscape-1280x720.jpg) | [查看](title-extras-landscape-1280x800.jpg) |
+
 ## 戰鬥畫面
 
 | 遭遇 | 直式 390×844 | 橫式 1280×720 | 直式 360×780 | 橫式 1280×800 |
