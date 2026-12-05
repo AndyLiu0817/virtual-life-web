@@ -171,7 +171,14 @@ for (const viewport of [
 
     for (const gender of ["boy", "girl"] as const) {
       test(`晨曦市開場 ${gender}、選靈獸與轉職樹`, async ({ page }) => {
-        await load(page, { ...city, gender });
+        await load(page, {
+          ...city,
+          gender,
+          chenxi: {
+            ...city.chenxi,
+            story: { ...city.chenxi.story, awakened: true },
+          },
+        });
         await expect(dialog(page)).toContainText(
           "大學的日子告一段落，你提著行李走進晨曦市。",
         );

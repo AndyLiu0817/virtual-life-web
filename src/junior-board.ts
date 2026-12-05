@@ -1,3 +1,4 @@
+import { chenxiMainline } from "./data/chenxi-mainline";
 import { openAudioDialog, playEffect } from "./audio";
 import { openAudioSettings } from "./audio-settings";
 import { collectStory } from "./game/main-story";
@@ -217,6 +218,8 @@ function showBoard(
     } else {
       view.place(landed, pose, facing);
     }
+    if (city && save.chenxi.shadow.active)
+      view.placeRival(save.chenxi.shadow.tile);
     positionRoutes();
     syncOverview(true);
   });
@@ -300,6 +303,25 @@ function showBoard(
     }
     moving = undefined;
     placePawn("stand");
+  }
+
+  async function animateRival(from: number, to: number) {
+    if (!reducedMotion) {
+      await new Promise<void>((resolve) => {
+        const started = performance.now();
+        function frame(now: number) {
+          const progress = Math.min(
+            1,
+            (now - started) / chenxiMainline.shadow.stepMs,
+          );
+          view.drawRival(from, to, progress);
+          if (progress < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        frame(started);
+      });
+    }
+    view.placeRival(to);
   }
 
   function prompt(
@@ -686,6 +708,7 @@ function showBoard(
   status();
   placePawn("stand");
   if (board.stage === "chenxi") {
+    view.placeRival(save.chenxi.shadow.active ? save.chenxi.shadow.tile : null);
     bindChenxiTurns({
       app,
       prompt: (title, detail, choices, cancel) =>
@@ -706,6 +729,12 @@ function showBoard(
       },
       place: () => placePawn("stand"),
       animateStep,
+      placeRival: (tile) => view.placeRival(tile),
+      animateRival,
+      rivalDice(values) {
+        showDice(values);
+        total.textContent = `影擲出 ${values.reduce((sum, value) => sum + value, 0)} 點`;
+      },
       chooseRoute,
       follow(active) {
         walking = active;

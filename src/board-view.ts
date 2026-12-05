@@ -271,6 +271,43 @@ export function boardView(
     }
   `;
   const pawn = svg.querySelector<SVGGElement>(".board-pawn")!;
+  const rival = document.createElementNS(svg.namespaceURI, "g") as SVGGElement;
+  if (board.stage === "chenxi") {
+    rival.setAttribute("class", "board-rival");
+    rival.setAttribute("role", "img");
+    rival.setAttribute("aria-label", "影");
+    rival.innerHTML = `<image href="${sprite(`${board.pawnFolder}boy-stand`)}" x="${-pawnWidth / 2}" y="${-layout.pawnHeight}" width="${pawnWidth}" height="${layout.pawnHeight}"/>
+      <text y="${-layout.pawnHeight * 0.12}" font-size="${pawnWidth * 0.38}">影</text>`;
+  }
+
+  function rivalPosition(id: number) {
+    const center = centers[id];
+    return pawn.dataset.tile === String(id)
+      ? { x: center.x + pawnWidth * 0.3, y: center.y + faceHeight * 0.3 }
+      : center;
+  }
+
+  function drawRival(from: number, to: number, progress: number) {
+    const start = rivalPosition(from);
+    const end = rivalPosition(to);
+    rival.setAttribute(
+      "transform",
+      `translate(${start.x + (end.x - start.x) * progress} ${start.y + (end.y - start.y) * progress})`,
+    );
+  }
+
+  function placeRival(id: number | null) {
+    if (board.stage !== "chenxi") return;
+    if (id === null) {
+      rival.remove();
+      delete rival.dataset.tile;
+      return;
+    }
+    if (!rival.isConnected) pawn.parentElement!.after(rival);
+    rival.dataset.tile = String(id);
+    drawRival(id, id, 0);
+  }
+
   const sceneryCovers = scenery.map(({ id, y }) => ({
     y,
     cover: svg.querySelector<SVGUseElement>(`[data-pawn-cover="${id}"]`)!,
@@ -320,6 +357,7 @@ export function boardView(
   function place(id: number, pose: "stand" | "win", facing: number) {
     draw(centers[id], pose, facing);
     if (pawn.dataset.tile !== String(id)) pawn.dataset.tile = String(id);
+    if (rival.dataset.tile) placeRival(Number(rival.dataset.tile));
     pawn.setAttribute(
       "aria-label",
       `${pawnLabel}，位於第 ${id + 1} 格${labels[tiles[id].kind]}`,
@@ -407,6 +445,8 @@ export function boardView(
       }
     },
     place,
+    placeRival,
+    drawRival,
     routePlacement(from: number, to: number) {
       const start = centers[from];
       const end = centers[to];

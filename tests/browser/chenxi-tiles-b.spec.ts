@@ -149,7 +149,11 @@ for (const [orientation, viewport] of [
           turn: 14,
           chenxi: {
             ...ready.chenxi,
-            story: { ...ready.chenxi.story, awakened: true },
+            story: {
+              ...ready.chenxi.story,
+              shadowIntroSeen: true,
+              awakened: true,
+            },
           },
           ending: hasKey ? "universityGraduate" : "universityExamFail",
           storyFragments: hasKey ? story.map(({ id }) => id) : [],

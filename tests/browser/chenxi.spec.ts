@@ -703,7 +703,7 @@ for (const [direction, viewport] of [
           stats: { ...city.stats, fitness: 250 },
           chenxi: {
             ...legacy,
-            story: { ...legacy.story, awakened: true },
+            story: { ...legacy.story, shadowIntroSeen: true, awakened: true },
           } as Save["chenxi"],
         },
         "chenxi",
@@ -855,7 +855,15 @@ for (const [direction, viewport] of [
         {
           ...readyCity,
           turn: 16,
-          chenxi: { ...readyCity.chenxi, hand: cardIds.slice(0, 8) },
+          chenxi: {
+            ...readyCity.chenxi,
+            story: {
+              ...readyCity.chenxi.story,
+              shadowIntroSeen: true,
+              awakened: true,
+            },
+            hand: cardIds.slice(0, 8),
+          },
         },
         "chenxi",
       );
@@ -977,7 +985,16 @@ for (const [direction, viewport] of [
             ...readyCity,
             turn: 36,
             stats: { ...city.stats, fitness: 0 },
-            chenxi: { ...readyCity.chenxi, hp: 1, job },
+            chenxi: {
+              ...readyCity.chenxi,
+              story: {
+                ...readyCity.chenxi.story,
+                shadowIntroSeen: true,
+                awakened: true,
+              },
+              hp: 1,
+              job,
+            },
           },
           "chenxi",
         );

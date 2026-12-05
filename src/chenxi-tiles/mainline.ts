@@ -1,4 +1,16 @@
-import { chooseBeast } from "../battle-view";
+import { Battle, settleBattle } from "../game/battle";
+import {
+  canDuelShadow,
+  settleShadowDuel,
+  shadowDialogue,
+  shadowEnemy,
+  shadowTurn,
+  withShadow,
+} from "../game/chenxi-shadow";
+import { shouldInvite } from "../game/chenxi-mainline";
+import { chenxiMoney } from "../data/chenxi-story";
+import "./mainline.css";
+import { chooseBeast, playBattle } from "../battle-view";
 import * as script from "../data/chenxi-mainline-script";
 import { chenxiMainline } from "../data/chenxi-mainline";
 import type { Scene } from "../data/chenxi-story-script";
@@ -10,6 +22,9 @@ type MainlineControls = {
   app: HTMLElement;
   getSave(): Save;
   commit(save: Save): void;
+  placeRival?(tile: number | null): void;
+  animateRival?(from: number, to: number): Promise<void>;
+  rivalDice?(values: number[]): void;
   prompt(
     title: string,
     detail?: string,
@@ -23,6 +38,9 @@ export function bindMainline({
   getSave,
   commit,
   prompt,
+  placeRival,
+  animateRival,
+  rivalDice,
 }: MainlineControls) {
   const play = (scene: Scene) => playScript(app, scene, scriptVars(getSave()));
 
@@ -60,6 +78,7 @@ export function bindMainline({
         },
       },
     });
+    placeRival?.(chenxiMainline.shadow.startTile);
   }
 
   async function intro() {
@@ -92,5 +111,69 @@ export function bindMainline({
     updateStory({ gangChoice });
   }
 
-  return { intro, activateShadow, playAwakening, selectBeast, invite, play };
+  async function shadowDuel(duelTurn = getSave().turn) {
+    if (!canDuelShadow(getSave(), duelTurn)) return;
+    if (shouldInvite(getSave(), 1)) await invite();
+    const dialogue = shadowDialogue(getSave());
+    if (dialogue.waver) commit(withShadow(getSave(), { wavered: true }));
+    await play(dialogue.open);
+    const battle = new Battle(getSave(), shadowEnemy(getSave()));
+    const mode = await prompt(
+      `影 Lv${battle.enemy.level} 擋住去路`,
+      "",
+      ["親自戰鬥", "自動戰鬥"],
+      "block",
+    );
+    let clueScenes: Scene[] = [];
+    await playBattle(app, battle, mode === 1, () => {
+      const result = settleBattle(battle);
+      const duel = settleShadowDuel(
+        result.save,
+        battle.outcome!,
+        result.penalty,
+        duelTurn,
+      );
+      clueScenes = duel.scenes;
+      commit(duel.save);
+      return { ...result, cash: result.cash + duel.cash };
+    });
+    if (battle.outcome === "win") await play(dialogue.win);
+    if (battle.outcome === "loss") await play(dialogue.loss);
+    if (clueScenes.length) {
+      await play(script.duelClue);
+      for (const scene of clueScenes) await play(scene);
+    }
+  }
+
+  async function playShadowTurn(dice?: number[]) {
+    const result = shadowTurn(getSave(), dice);
+    if (!result) return;
+    rivalDice?.(result.dice);
+    for (let i = 1; i < result.path.length; i++)
+      await animateRival?.(result.path[i - 1], result.path[i]);
+    commit(result.save);
+    placeRival?.(result.save.chenxi.shadow.tile);
+    const notice = app.querySelector("#notice");
+    if (notice) notice.textContent = result.notice ?? "影走完了這一回合。";
+    if (result.buyout) {
+      const { name, price } = result.buyout;
+      await prompt(
+        `影強制收購了${name}`,
+        `他付給你 ${chenxiMoney(price)}。`,
+        undefined,
+        "block",
+      );
+    }
+    if (result.duel) await shadowDuel();
+  }
+
+  return {
+    intro,
+    activateShadow,
+    playAwakening,
+    selectBeast,
+    invite,
+    shadowDuel,
+    playShadowTurn,
+  };
 }

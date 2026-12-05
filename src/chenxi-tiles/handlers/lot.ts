@@ -1,3 +1,4 @@
+import { creditRival } from "../../game/chenxi-shadow";
 import { playEffect } from "../../audio";
 import { beastStats, isBeastId } from "../../data/beasts";
 import { chenxiLot } from "../../data/chenxi-economy";
@@ -103,7 +104,12 @@ export default {
     const paid = payLotToll(getSave(), tile);
     if (!paid) return;
     const bought = selected === 1 ? buyOutLot(paid.save, tile) : null;
-    commit(bought?.save ?? paid.save);
+    const settled = creditRival(
+      bought?.save ?? paid.save,
+      paid.owner,
+      paid.price,
+    );
+    commit(bought ? creditRival(settled, bought.owner, bought.price) : settled);
     onRivalPaid(paid.owner, paid.price);
     if (bought) onRivalPaid(bought.owner, bought.price);
     playEffect("loss");

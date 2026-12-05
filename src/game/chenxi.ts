@@ -185,7 +185,7 @@ export function invest(save: Save, tile: number): Save {
 }
 
 // The stock system can raise the corresponding share price by 5% here.
-const onDistrictUpgraded = (save: Save, _tile: number) => save;
+export const onDistrictUpgraded = (save: Save, _tile: number) => save;
 
 export function toll(
   save: Save,

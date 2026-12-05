@@ -1,0 +1,19 @@
+.board-rival {
+  pointer-events: none;
+}
+
+.board-rival image {
+  filter: brightness(0.35) saturate(0);
+}
+
+.board-rival text {
+  fill: white;
+  stroke: #20262e;
+  paint-order: stroke;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+[data-owner="影"] img {
+  filter: saturate(0.35) brightness(0.8) hue-rotate(150deg);
+}
