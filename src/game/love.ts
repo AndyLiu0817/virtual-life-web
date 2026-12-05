@@ -2,13 +2,13 @@ import { currentPartner, partnerIds, partners } from "../data/love-partners";
 import { loveQuestions } from "../data/love-questions";
 import type { Save } from "./saves";
 
+export function isRomanceStage(save: Readonly<Save>) {
+  return save.stage === "university" || save.stage === "chenxi";
+}
+
 export function canDate(save: Readonly<Save>) {
   const partner = currentPartner(save.partner);
-  return (
-    save.stage === "university" &&
-    !!partner &&
-    save.stats.charm >= partner.charm
-  );
+  return isRomanceStage(save) && !!partner && save.stats.charm >= partner.charm;
 }
 
 export function loveChoices(save: Readonly<Save>) {
@@ -26,9 +26,10 @@ export function loveChoices(save: Readonly<Save>) {
 }
 
 export function meetPartner(save: Save, id: string): Save {
+  if (save.spouse) return save;
   const choice = loveChoices(save).find((choice) => choice.id === id);
   if (
-    save.stage !== "university" ||
+    !isRomanceStage(save) ||
     currentPartner(save.partner) ||
     !choice ||
     choice.locked ||
@@ -78,7 +79,7 @@ export function settleDate(save: Save, correct: number, questionIds: string[]) {
 
 export function confess(save: Save) {
   if (
-    save.stage !== "university" ||
+    !isRomanceStage(save) ||
     !currentPartner(save.partner) ||
     save.dating ||
     save.affection !== 60
@@ -92,7 +93,7 @@ export function confess(save: Save) {
 }
 
 export function breakUp(save: Save): Save {
-  if (save.stage !== "university" || !save.partner) return save;
+  if (!isRomanceStage(save) || save.spouse || !save.partner) return save;
   return {
     ...save,
     partner: null,

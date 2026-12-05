@@ -8,12 +8,36 @@ import {
   confess,
   drawDate,
   loveChoices,
+  isRomanceStage,
   meetPartner,
   settleDate,
 } from "./game/love";
 import type { Save } from "./game/saves";
 import { loveCutout, portraitUrl, type Expression } from "./love-art";
 import "./love-view.css";
+import { chenxiLove, chenxiStory } from "./data/chenxi-story";
+import {
+  familyBranches,
+  familyIntro,
+  wedding,
+} from "./data/chenxi-story-script";
+import {
+  canPropose,
+  chooseFamily,
+  drawFamilySupport,
+  marry,
+  settleFamilyEvent,
+  shouldAskFamily,
+} from "./game/chenxi-love";
+import { fillScript, scriptVars } from "./game/chenxi-story";
+import { playScript } from "./chenxi-tiles/script-player";
+import type { ChenxiTileContext } from "./chenxi-tiles/registry";
+
+const weddingArt = import.meta.glob<string>("../art/cg_wedding_*_final.jpg", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
 
 const locations = ["cafe", "riverside", "festival", "library"];
 function button(label: string, value = "continue") {
@@ -32,10 +56,14 @@ type Screen = {
 export async function playLoveTile(
   dialog: HTMLDialogElement,
   initial: Save,
+  city?: Pick<ChenxiTileContext, "app" | "commit" | "prompt" | "money">,
+  random = Math.random,
 ): Promise<Save> {
-  if (initial.stage !== "university") return initial;
+  if (!isRomanceStage(initial)) return initial;
+  const inCity = initial.stage === "chenxi";
+  const tileLabel = inCity ? "晨曦市・約會格" : "大學・愛情格";
   const scene = locations[initial.completedDates % locations.length];
-  const partner = currentPartner(initial.partner);
+  const partner = currentPartner(initial.spouse ?? initial.partner);
 
   function screen({ title, label, text, result, art, actions }: Screen) {
     dialog.innerHTML = `<div class="love-card ${art ? "love-scene" : ""}">
@@ -63,16 +91,56 @@ export async function playLoveTile(
     });
   }
 
-  function dateArt(expression: Expression) {
-    return `${sceneArt(scene)}<img class="love-expression" src="${portraitUrl(partner!.id, expression)}" alt="">`;
+  function dateArt(expression: Expression, location = scene) {
+    return `${sceneArt(location)}<img class="love-expression" src="${portraitUrl(partner!.id, expression)}" alt="">`;
   }
 
   dialog.oncancel = (event) => event.preventDefault();
   try {
+    if (inCity && city && partner) {
+      const vars = scriptVars(initial);
+      if (shouldAskFamily(initial)) {
+        await playScript(city.app, { ...familyIntro, scene }, vars);
+        const answer = await city.prompt(
+          "要告訴戀人父親的事嗎？",
+          "",
+          [fillScript("告訴 {戀人}", vars), "先不說"],
+          "block",
+        );
+        const choice = answer === 0 ? "told" : "silent";
+        await playScript(city.app, { ...familyBranches[choice], scene }, vars);
+        initial = chooseFamily(initial, choice);
+        city.commit(initial);
+      }
+      if (initial.spouse) {
+        const support = drawFamilySupport(initial, random);
+        const location = chenxiStory.scenes.family;
+        if (support)
+          await playScript(
+            city.app,
+            { id: "family-support", scene: location, lines: [support] },
+            vars,
+          );
+        const outcome = settleFamilyEvent(initial, random);
+        city.commit(outcome.save);
+        await screen({
+          title: outcome.event.title,
+          label: "家庭事件",
+          text: fillScript(outcome.event.text, vars),
+          result:
+            outcome.change.target === "cash"
+              ? `現金 ＋${city.money(outcome.change.amount)}`
+              : `魅力 ＋${outcome.change.amount}`,
+          art: dateArt("happy", location),
+          actions: button("確定"),
+        });
+        return outcome.save;
+      }
+    }
     if (!partner) {
       const choice = await screen({
         title: "想認識誰？",
-        label: "大學・愛情格",
+        label: tileLabel,
         text: `魅力 ${initial.stats.charm} ・ 現金 ${initial.cash.toLocaleString("zh-TW")} 元`,
         actions: `<div class="love-candidates">${loveChoices(initial)
           .map(
@@ -111,10 +179,39 @@ export async function playLoveTile(
       art: dateArt("neutral"),
       actions:
         button("約會", "date") +
+        (city && canPropose(initial)
+          ? `<button type="button" value="propose" ${initial.cash < chenxiLove.weddingFee ? "disabled" : ""}>求婚 ${city.money(chenxiLove.weddingFee)}${initial.cash < chenxiLove.weddingFee ? " ・ 現金不足" : ""}</button>`
+          : "") +
         button("分手", "breakup") +
         button("先不要", "skip"),
     });
     if (choice === "skip") return initial;
+    if (choice === "propose" && city) {
+      const confirm = await screen({
+        title: `要向${partner.name}求婚嗎？`,
+        label: "求婚",
+        text: `婚禮費用 ${city.money(chenxiLove.weddingFee)}`,
+        art: dateArt("shy"),
+        actions: button("取消", "skip") + button("確認求婚", "propose"),
+      });
+      if (confirm !== "propose") return initial;
+      const married = marry(initial);
+      if (married === initial) return initial;
+      dialog.close();
+      await playScript(city.app, wedding, {
+        ...scriptVars(initial),
+        background: weddingArt[`../art/cg_wedding_${partner.id}_final.jpg`],
+      });
+      city.commit(married);
+      await screen({
+        title: "結婚結算",
+        label: partner.name,
+        result: `配偶薪水每回合 ＋${city.money(partner.salary)} ・ 經過起點四維各 ＋${chenxiLove.spouseStat} ・ 約會格改成家庭事件`,
+        art: dateArt("happy"),
+        actions: button("確定"),
+      });
+      return married;
+    }
     if (choice === "breakup") {
       const confirm = await screen({
         title: `要和${partner.name}分手嗎？`,
@@ -143,18 +240,18 @@ export async function playLoveTile(
 
       await screen({
         title: `和${partner.name}約會`,
-        label: "校園約會",
+        label: inCity ? "都會約會" : "校園約會",
         text: partner.lines.date,
         art: dateArt("neutral"),
         actions: button("開始聊天"),
       });
 
-      const questions = drawDate(initial);
+      const questions = drawDate(initial, random);
       let correct = 0;
       for (const [index, question] of questions.entries()) {
         const order = [0, 1, 2];
         for (let last = order.length - 1; last > 0; last--) {
-          const other = Math.floor(Math.random() * (last + 1));
+          const other = Math.floor(random() * (last + 1));
           [order[last], order[other]] = [order[other], order[last]];
         }
         const answer = await screen({

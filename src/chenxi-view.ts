@@ -37,6 +37,9 @@ import { walkingSteps } from "./game/deities";
 import { STAT_LABELS } from "./game/opening";
 import type { Save } from "./game/saves";
 import "./chenxi-view.css";
+import { chenxiTileHandlers } from "./chenxi-tiles/registry";
+import { spouseSalary } from "./game/chenxi-love";
+import { chenxiMoney } from "./data/chenxi-story";
 
 interface CityControls {
   app: HTMLElement;
@@ -253,6 +256,8 @@ export function bindChenxiTurns(
         persist(false);
       await controls.animateStep(save.boardTile, move.save.boardTile);
       if (move.reward) await prompt(`領取股利 ${money(move.reward)}`);
+      if (move.spouseBonus)
+        await prompt(`經過起點・配偶給予四維各 ＋${move.spouseBonus}`);
     }
     controls.follow(false);
   }
@@ -313,6 +318,20 @@ export function bindChenxiTurns(
       await walk(steps);
       await landing();
     }
+    const handler = chenxiTileHandlers.get(kind);
+    if (handler) {
+      await handler.play({
+        app,
+        tile,
+        getSave,
+        update,
+        commit,
+        prompt,
+        lock: controls.lock,
+        money,
+      });
+      return;
+    }
     const stub = stubNotice(tile);
     if (stub) await prompt(stub);
   }
@@ -368,11 +387,13 @@ export function bindChenxiTurns(
     controls.lock(true);
     try {
       await work();
+      const salary = endsTurn ? spouseSalary(getSave()) : 0;
       if (endsTurn) {
         update(finishChenxiTurn(getSave()));
         playEffect("turn");
       }
       persist();
+      if (salary) await prompt(`配偶薪水 ＋${chenxiMoney(salary)}`);
       if (endsTurn) await checkProgress();
     } finally {
       busy = false;
@@ -510,6 +531,20 @@ export function bindChenxiTurns(
         }, !["hand", "districts"].includes(button.dataset.chenxiDebug!));
     }
 
+  if (controls.debug && typeof window !== "undefined")
+    (
+      window as unknown as { __chenxiJump?: (tile: number) => Promise<void> }
+    ).__chenxiJump = (tile) =>
+      run(async () => {
+        update({
+          ...getSave(),
+          boardTile: tile,
+          previousTile: null,
+          nextTile: null,
+        });
+        controls.place();
+        await landing();
+      }, false);
   if (!getSave().chenxi.introSeen || !getSave().chenxi.beast) {
     void run(async () => {
       if (!getSave().chenxi.introSeen) {
