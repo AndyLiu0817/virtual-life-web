@@ -146,7 +146,15 @@ for (const [orientation, viewport] of [
       test(`線索① ${hasKey ? "有鑰匙" : "沒有鑰匙"}`, async ({ page }) => {
         await load(page, {
           ...ready,
-          turn: chenxiStory.awakenTurn,
+          turn: 14,
+          chenxi: {
+            ...ready.chenxi,
+            story: {
+              ...ready.chenxi.story,
+              shadowIntroSeen: true,
+              awakened: true,
+            },
+          },
           ending: hasKey ? "universityGraduate" : "universityExamFail",
           storyFragments: hasKey ? story.map(({ id }) => id) : [],
         });
