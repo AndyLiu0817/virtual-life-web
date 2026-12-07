@@ -2,17 +2,35 @@ import { chenxiMainline } from "./chenxi-mainline";
 import { lines, type Scene } from "./chenxi-story-script";
 
 type Background = keyof typeof chenxiMainline.scenes;
-const scene = (id: string, background: Background, text: string): Scene => ({
+const scene = (
+  id: string,
+  background: Background,
+  text: string,
+  expressions?: Scene["expressions"],
+): Scene => ({
   id,
   scene: chenxiMainline.scenes[background],
   lines: lines(text),
+  ...(expressions && { expressions }),
 });
 const duel = (id: string, text: string) => scene(id, "duel", text);
-const rotation = (id: string, text: string) =>
+const rotation = (
+  id: string,
+  text: string,
+  expressions?: Scene["expressions"],
+) =>
   text
     .trim()
     .split("\n")
-    .map((line) => duel(id, line));
+    .map((line, index) => {
+      const expression = expressions?.[index];
+      return scene(
+        id,
+        "duel",
+        line,
+        expression ? { 0: expression } : undefined,
+      );
+    });
 
 export const shadowIntro = scene(
   "shadow-intro",
@@ -25,6 +43,7 @@ export const shadowIntro = scene(
 主角：……什麼意思？
 旁白：街上人來人往。沒有人再多看你一眼。
 `,
+  { 2: "mock" },
 );
 
 export const awakenMarket = scene(
@@ -83,6 +102,7 @@ export const awakenBeast = scene(
 影：（很遠，像自言自語）……終於醒了。
 旁白：你再看時，屋簷上已經沒有人。
 `,
+  { 18: "calm" },
 );
 
 export const awakenBookstore = scene(
@@ -219,6 +239,7 @@ export const duelOpen = rotation(
 影：你的靈獸倒是跟著你。人呢，跟得上嗎。
 影：打吧。講太多，不像我們。
 `,
+  { 0: "awake2" },
 );
 export const duelLoss = rotation(
   "duel-loss",

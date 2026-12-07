@@ -212,6 +212,7 @@ function showBoard(
     if (city) {
       view.setDistricts(save.chenxi.districts);
       view.setBeastLots(save.chenxi.economy.lots);
+      view.setRivalAwake(save.chenxi.story.awakened);
     }
     if (moving) {
       facing = view.step(moving.from, moving.to, moving.progress);
@@ -320,6 +321,8 @@ function showBoard(
         }
         frame(started);
       });
+    } else {
+      view.drawRival(from, to, 1);
     }
     view.placeRival(to);
   }
@@ -708,6 +711,7 @@ function showBoard(
   status();
   placePawn("stand");
   if (board.stage === "chenxi") {
+    view.setRivalAwake(save.chenxi.story.awakened);
     view.placeRival(save.chenxi.shadow.active ? save.chenxi.shadow.tile : null);
     bindChenxiTurns({
       app,
@@ -723,6 +727,7 @@ function showBoard(
         const lotsChanged =
           save.chenxi.economy.lots !== updated.chenxi.economy.lots;
         save = updated;
+        view.setRivalAwake(save.chenxi.story.awakened);
         if (lotsChanged) view.setBeastLots(save.chenxi.economy.lots);
         if (districtsChanged) view.setDistricts(save.chenxi.districts);
         if (refresh) status();

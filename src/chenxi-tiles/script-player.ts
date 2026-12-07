@@ -1,6 +1,7 @@
 import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
+import { shadowExpression, shadowPortrait } from "./shadow-art";
 import "./script-player.css";
 
 export { fillScript } from "../game/chenxi-story";
@@ -39,16 +40,48 @@ export async function playScript(
   const next = dialog.querySelector<HTMLButtonElement>(".chenxi-script-next")!;
   const speaker = dialog.querySelector<HTMLElement>(".chenxi-script-speaker")!;
   const copy = dialog.querySelector<HTMLElement>(".chenxi-script-text")!;
+  let portrait: HTMLImageElement | undefined;
+
+  function showPortrait(url: string | undefined, shadow: boolean) {
+    if (!url) {
+      if (shadow) {
+        portrait?.remove();
+        portrait = undefined;
+      } else if (portrait) {
+        delete portrait.dataset.visible;
+      }
+      return;
+    }
+    if (!portrait) {
+      portrait = document.createElement("img");
+      portrait.className = "chenxi-script-portrait";
+      portrait.alt = "";
+      portrait.setAttribute("aria-hidden", "true");
+      portrait.onerror = () => {
+        portrait?.remove();
+        portrait = undefined;
+      };
+      art.after(portrait);
+    }
+    if (portrait.getAttribute("src") !== url) portrait.src = url;
+    portrait.dataset.visible = "true";
+  }
   app.append(dialog);
   try {
     await new Promise<void>((resolve) => {
       let index = 0;
       function showLine() {
-        const { who, text } = lines[index];
+        const { who, text, shadow, expression } = lines[index];
         speaker.hidden = !who || who === "旁白";
         speaker.textContent = speaker.hidden ? "" : who;
         copy.textContent = text;
         next.dataset.letter = String(who === "信");
+        showPortrait(
+          shadow
+            ? shadowPortrait(shadowExpression(vars.awakened, expression))
+            : undefined,
+          !!shadow,
+        );
       }
       function advance() {
         index += 1;

@@ -18,6 +18,7 @@ export type ScriptVars = {
   beast?: string;
   branches?: readonly Branch[];
   background?: string;
+  awakened?: boolean;
 };
 
 export function fillScript(text: string, vars: ScriptVars) {
@@ -36,6 +37,7 @@ export function scriptVars(save: Save): ScriptVars {
   const { beast } = save.chenxi;
   return {
     name: save.name,
+    awakened: save.chenxi.story.awakened,
     beast: beast
       ? beasts[beast.species].names[beastRank(beast.level)]
       : undefined,
@@ -50,18 +52,22 @@ export function scriptVars(save: Save): ScriptVars {
 }
 
 export function expandScript(scene: Scene, vars: ScriptVars) {
-  return scene.lines
-    .flatMap((entry) =>
+  return scene.lines.flatMap((entry, index) => {
+    const active =
       "branch" in entry
         ? vars.branches?.includes(entry.branch)
           ? entry.lines
           : []
-        : [entry],
-    )
-    .map(({ who, text }) => ({
+        : [entry];
+    return active.map(({ who, text }) => ({
       who: fillScript(who === "主角" ? "{主角}" : who, vars),
       text: fillScript(text, vars),
+      ...(who === "影" && {
+        shadow: true,
+        expression: scene.expressions?.[index],
+      }),
     }));
+  });
 }
 
 export function nextClue(save: Save) {

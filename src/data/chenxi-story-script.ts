@@ -1,4 +1,5 @@
 import { chenxiStory } from "./chenxi-story";
+import type { ShadowExpression } from "../chenxi-tiles/shadow-art";
 
 export type Branch =
   "hasKey" | "noKey" | "has18th" | "no18th" | "male" | "female";
@@ -8,6 +9,7 @@ export type Scene = {
   scene: string;
   mood?: "dream";
   lines: (Line | { branch: Branch; lines: Line[] })[];
+  expressions?: Record<number, ShadowExpression>;
 };
 
 export function lines(text: string): Line[] {

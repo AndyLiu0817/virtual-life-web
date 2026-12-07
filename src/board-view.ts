@@ -10,7 +10,7 @@ import type { BoardPresentation } from "./data/school-board";
 import { chenxiTileLabels, tileLabels, type TileKind } from "./data/junior";
 
 const sprites = import.meta.glob<string>(
-  "./board-art/{*-clay,chenxi/*-clay,boy-{stand,win},girl-{stand,win},walk-junior/*,high/*,high/walk/*,university/*,university/walk/*}.webp",
+  "./board-art/{*-clay,chenxi/*-clay,chenxi/shadow/*,chenxi/shadow/walk/*,boy-{stand,win},girl-{stand,win},walk-junior/*,high/*,high/walk/*,university/*,university/walk/*}.webp",
   {
     eager: true,
     query: "?url",
@@ -22,7 +22,42 @@ const sprite = (name: string) => sprites[`./board-art/${name}.webp`];
 const walkFrames = 8;
 const walkSets = ["front", "back"] as const;
 type WalkSet = (typeof walkSets)[number];
-type Pose = "stand" | "win" | `${WalkSet}-${number}`;
+type StillPose = "stand" | "win";
+type Pose = StillPose | `${WalkSet}-${number}`;
+type Point = { x: number; y: number };
+type PawnUrls = Record<StillPose, string | undefined> & {
+  walk: Record<WalkSet, (string | undefined)[]>;
+};
+
+function pawnUrls(still: string, walk: string): PawnUrls {
+  return {
+    stand: sprite(`${still}-stand`),
+    win: sprite(`${still}-win`),
+    walk: {
+      front: Array.from({ length: walkFrames }, (_, i) =>
+        sprite(`${walk}-front-${i + 1}`),
+      ),
+      back: Array.from({ length: walkFrames }, (_, i) =>
+        sprite(`${walk}-back-${i + 1}`),
+      ),
+    },
+  };
+}
+
+function pawnStep(start: Point, end: Point, progress: number) {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const set: WalkSet = dy > 0 ? "front" : "back";
+  const mirrored = set === "front" ? dx < 0 : dx > 0;
+  const frame = Math.min(walkFrames, Math.floor(progress * walkFrames) + 1);
+  return {
+    point: { x: start.x + dx * progress, y: start.y + dy * progress },
+    pose: `${set}-${frame}` as const,
+    walkFacing: mirrored ? -1 : 1,
+    // The idle and victory art faces left in its source image.
+    facing: dx < 0 ? 1 : -1,
+  };
+}
 const claySides = {
   start: "#af8727",
   event: "#3293a1",
@@ -147,6 +182,86 @@ export function boardView(
     });
   }
   svg.setAttribute("viewBox", `0 0 ${layout.width} ${layout.height}`);
+  const city = board.stage === "chenxi";
+  const playerUrls = pawnUrls(
+    `${board.pawnFolder}${gender}`,
+    `${board.walkFolder}${gender}`,
+  );
+  const shadowUrls = city
+    ? pawnUrls("chenxi/shadow/shadow", "chenxi/shadow/walk/shadow")
+    : undefined;
+
+  function pawnMasks(id: string) {
+    return `
+      <mask id="${id}-visible" maskUnits="userSpaceOnUse" x="0" y="0" width="${layout.width}" height="${layout.height}">
+        <rect width="${layout.width}" height="${layout.height}" fill="white"/>
+        ${scenery
+          .map(
+            ({ id: sceneryId }) =>
+              `<use data-pawn-cover="${sceneryId}" href="#scenery-outline-${sceneryId}" fill="black" visibility="hidden"/>`,
+          )
+          .join("")}
+      </mask>
+      <clipPath id="${id}-occlusion" clipPathUnits="userSpaceOnUse">
+        ${scenery
+          .map(
+            ({ id: sceneryId }) =>
+              `<use data-mask-depth="${sceneryId}" href="#scenery-outline-${sceneryId}" visibility="hidden"/>`,
+          )
+          .join("")}
+      </clipPath>
+    `;
+  }
+
+  function pawnMarkup(id: "pawn" | "rival", urls: PawnUrls) {
+    function image(
+      pose: Pose,
+      url: string | undefined,
+      width: number,
+      height: number,
+      y: number,
+    ) {
+      return `<image id="${id}-pose-${pose}" data-pose="${pose}" ${url ? `href="${url}"` : ""} x="${-width / 2}" y="${y}" width="${width}" height="${height}" visibility="hidden"/>`;
+    }
+    return `
+      <g data-pawn-layer="${id}">
+        <g mask="url(#${id}-visible)">
+          <g class="board-${id}" role="img"${id === "rival" ? ' aria-label="影"' : ""}>
+            <ellipse class="pawn-shadow" rx="${pawnWidth * 0.37}" ry="${pawnWidth * 0.12}" opacity=".65"/>
+            ${(["stand", "win"] as const)
+              .map((pose) => {
+                const junior = board.stage === "junior";
+                const height =
+                  junior && pose === "win" && gender === "boy"
+                    ? (layout.pawnHeight * 167) / 197
+                    : layout.pawnHeight;
+                const sole =
+                  gender === "girl" ? 188 : pose === "win" ? 167 : 192;
+                const y = junior ? -(layout.pawnHeight * sole) / 197 : -height;
+                return image(pose, urls[pose], pawnWidth, height, y);
+              })
+              .join("")}
+            ${walkSets
+              .flatMap((set) =>
+                urls.walk[set].map((url, index) =>
+                  image(
+                    `${set}-${index + 1}`,
+                    url,
+                    walkWidth,
+                    walkHeight,
+                    -walkHeight,
+                  ),
+                ),
+              )
+              .join("")}
+          </g>
+        </g>
+        <g clip-path="url(#${id}-occlusion)" aria-hidden="true">
+          <use class="pawn-silhouette" filter="url(#pawn-silhouette-ink)"/>
+        </g>
+      </g>`;
+  }
+
   svg.innerHTML = `
     <defs>
       <mask id="story-postcard-mask" maskUnits="userSpaceOnUse" x="23" y="29" width="226" height="204">
@@ -187,23 +302,8 @@ export function boardView(
         <feFlood flood-color="#d3f4fa" flood-opacity=".46" result="ink"/>
         <feComposite in="ink" in2="soft-alpha" operator="in"/>
       </filter>
-      <mask id="pawn-visible" maskUnits="userSpaceOnUse" x="0" y="0" width="${layout.width}" height="${layout.height}">
-        <rect width="${layout.width}" height="${layout.height}" fill="white"/>
-        ${scenery
-          .map(
-            ({ id }) =>
-              `<use data-pawn-cover="${id}" href="#scenery-outline-${id}" fill="black" visibility="hidden"/>`,
-          )
-          .join("")}
-      </mask>
-      <clipPath id="pawn-occlusion" clipPathUnits="userSpaceOnUse">
-        ${scenery
-          .map(
-            ({ id }) =>
-              `<use data-mask-depth="${id}" href="#scenery-outline-${id}" visibility="hidden"/>`,
-          )
-          .join("")}
-      </clipPath>
+      ${pawnMasks("pawn")}
+      ${city ? pawnMasks("rival") : ""}
     </defs>
     <g class="board-depth">
     ${layers
@@ -211,35 +311,8 @@ export function boardView(
       .map(({ markup }) => markup)
       .join("")}
     </g>
-    <g mask="url(#pawn-visible)">
-    <g class="board-pawn" role="img">
-      <ellipse class="pawn-shadow" rx="${pawnWidth * 0.37}" ry="${pawnWidth * 0.12}" opacity=".65"/>
-      ${(["stand", "win"] as const)
-        .map((pose) => {
-          const height =
-            board.stage === "junior" && pose === "win" && gender === "boy"
-              ? (layout.pawnHeight * 167) / 197
-              : layout.pawnHeight;
-          const sole = gender === "girl" ? 188 : pose === "win" ? 167 : 192;
-          const y =
-            board.stage === "junior"
-              ? -(layout.pawnHeight * sole) / 197
-              : -height;
-          return `<image id="pawn-pose-${pose}" data-pose="${pose}" href="${sprite(`${board.pawnFolder}${gender}-${pose}`)}" x="${-pawnWidth / 2}" y="${y}" width="${pawnWidth}" height="${height}" visibility="hidden"/>`;
-        })
-        .join("")}
-      ${walkSets
-        .flatMap((set) =>
-          Array.from({ length: walkFrames }, (_, index) => {
-            const pose = `${set}-${index + 1}`;
-            return `<image id="pawn-pose-${pose}" data-pose="${pose}" href="${sprite(`${board.walkFolder}${gender}-${pose}`)}" x="${-walkWidth / 2}" y="${-walkHeight}" width="${walkWidth}" height="${walkHeight}" visibility="hidden"/>`;
-          }),
-        )
-        .join("")}
-    </g></g>
-    <g clip-path="url(#pawn-occlusion)" aria-hidden="true">
-      <use class="pawn-silhouette" filter="url(#pawn-silhouette-ink)"/>
-    </g>
+    ${pawnMarkup("pawn", playerUrls)}
+    ${city ? pawnMarkup("rival", shadowUrls!) : ""}
     ${
       debug
         ? `<g class="path-debug" aria-hidden="true">
@@ -270,15 +343,73 @@ export function boardView(
         : ""
     }
   `;
-  const pawn = svg.querySelector<SVGGElement>(".board-pawn")!;
-  const rival = document.createElementNS(svg.namespaceURI, "g") as SVGGElement;
-  if (board.stage === "chenxi") {
-    rival.setAttribute("class", "board-rival");
-    rival.setAttribute("role", "img");
-    rival.setAttribute("aria-label", "影");
-    rival.innerHTML = `<image href="${sprite(`${board.pawnFolder}boy-stand`)}" x="${-pawnWidth / 2}" y="${-layout.pawnHeight}" width="${pawnWidth}" height="${layout.pawnHeight}"/>
-      <text y="${-layout.pawnHeight * 0.12}" font-size="${pawnWidth * 0.38}">影</text>`;
+  function bindPawn(id: "pawn" | "rival") {
+    const layer = svg.querySelector<SVGGElement>(`[data-pawn-layer="${id}"]`)!;
+    const group = layer.querySelector<SVGGElement>(`.board-${id}`)!;
+    const shadow = group.querySelector("ellipse")!;
+    const silhouette = layer.querySelector<SVGUseElement>(".pawn-silhouette")!;
+    const sceneryCovers = scenery.map(({ id: sceneryId, y }) => ({
+      y,
+      cover: svg.querySelector<SVGUseElement>(
+        `#${id}-visible [data-pawn-cover="${sceneryId}"]`,
+      )!,
+      silhouetteClip: svg.querySelector<SVGUseElement>(
+        `#${id}-occlusion [data-mask-depth="${sceneryId}"]`,
+      )!,
+    }));
+    const poses = new Map(
+      [...group.querySelectorAll("image")].map((image) => [
+        image.dataset.pose,
+        image,
+      ]),
+    );
+    let previousY: number | undefined;
+    let visible: SVGImageElement | undefined;
+
+    function draw({ x, y }: Point, pose: Pose, facing: number) {
+      const requested = poses.get(pose);
+      const idle = poses.get("stand");
+      const image = requested?.hasAttribute("href")
+        ? requested
+        : idle?.hasAttribute("href")
+          ? idle
+          : undefined;
+      if (visible !== image) {
+        visible?.setAttribute("visibility", "hidden");
+        image?.setAttribute("visibility", "visible");
+        visible = image;
+        if (image) silhouette.setAttribute("href", `#${image.id}`);
+        else silhouette.removeAttribute("href");
+      }
+      const transform = `translate(${x} ${y})`;
+      group.setAttribute("transform", transform);
+      // Only scenery in front can mask the pawn.
+      for (const { y: depth, cover, silhouetteClip } of sceneryCovers) {
+        const inFront = depth > y + 0.5;
+        if (previousY !== undefined && inFront === depth > previousY + 0.5)
+          continue;
+        const visibility = inFront ? "visible" : "hidden";
+        cover.setAttribute("visibility", visibility);
+        silhouetteClip.setAttribute("visibility", visibility);
+      }
+      previousY = y;
+      silhouette.setAttribute("transform", transform);
+      const flip = `scale(${facing} 1)`;
+      if (image && image.getAttribute("transform") !== flip)
+        image.setAttribute("transform", flip);
+      shadow.setAttribute("visibility", image ? "visible" : "hidden");
+    }
+
+    return { layer, group, poses, draw };
   }
+
+  const player = bindPawn("pawn");
+  const rival = city ? bindPawn("rival") : undefined;
+  rival?.layer.remove();
+  let rivalFacing = 1;
+  let rivalMotion: { from: number; to: number; progress: number } | undefined;
+  let rivalPose: StillPose = "stand";
+  const pawn = player.group;
 
   function rivalPosition(id: number) {
     const center = centers[id];
@@ -288,76 +419,64 @@ export function boardView(
   }
 
   function drawRival(from: number, to: number, progress: number) {
-    const start = rivalPosition(from);
-    const end = rivalPosition(to);
-    rival.setAttribute(
-      "transform",
-      `translate(${start.x + (end.x - start.x) * progress} ${start.y + (end.y - start.y) * progress})`,
+    if (!rival) return;
+    const step = pawnStep(rivalPosition(from), rivalPosition(to), progress);
+    if (from !== to) rivalFacing = step.facing;
+    const walking = progress > 0 && progress < 1;
+    rivalMotion = walking ? { from, to, progress } : undefined;
+    rival.draw(
+      step.point,
+      walking ? step.pose : rivalPose,
+      walking ? step.walkFacing : rivalFacing,
     );
   }
 
-  function placeRival(id: number | null) {
-    if (board.stage !== "chenxi") return;
+  function placeRival(id: number | null, pose: StillPose = "stand") {
+    if (!rival) return;
+    rivalMotion = undefined;
+    rivalPose = pose;
     if (id === null) {
-      rival.remove();
-      delete rival.dataset.tile;
+      rival.layer.remove();
+      delete rival.group.dataset.tile;
       return;
     }
-    if (!rival.isConnected) pawn.parentElement!.after(rival);
-    rival.dataset.tile = String(id);
-    drawRival(id, id, 0);
+    if (!rival.layer.parentNode) player.layer.after(rival.layer);
+    rival.group.dataset.tile = String(id);
+    rival.draw(rivalPosition(id), pose, rivalFacing);
   }
 
-  const sceneryCovers = scenery.map(({ id, y }) => ({
-    y,
-    cover: svg.querySelector<SVGUseElement>(`[data-pawn-cover="${id}"]`)!,
-    silhouetteClip: svg.querySelector<SVGUseElement>(
-      `[data-mask-depth="${id}"]`,
-    )!,
-  }));
-  const silhouette = svg.querySelector<SVGUseElement>(".pawn-silhouette")!;
-  let previousY: number | undefined;
-  const poses = Object.fromEntries(
-    [...pawn.querySelectorAll("image")].map((image) => [
-      image.dataset.pose,
-      image,
-    ]),
-  );
-  let visible: SVGImageElement | undefined;
-  function draw(
-    { x, y }: { x: number; y: number },
-    pose: Pose,
-    facing: number,
-  ) {
-    const image = poses[pose];
-    if (visible !== image) {
-      visible?.setAttribute("visibility", "hidden");
-      image.setAttribute("visibility", "visible");
-      visible = image;
-      silhouette.setAttribute("href", `#${image.id}`);
+  function setRivalAwake(awake: boolean) {
+    if (!rival || !shadowUrls || rival.group.dataset.awake === String(awake))
+      return;
+    rival.group.dataset.awake = String(awake);
+    rival.group.setAttribute("aria-label", awake ? "影（覺醒）" : "影");
+    for (const pose of ["stand", "win"] as const) {
+      const image = rival.poses.get(pose)!;
+      const awakenedUrl = awake
+        ? sprite(`chenxi/shadow/shadow-awake-${pose}`)
+        : undefined;
+      const url = awakenedUrl ?? shadowUrls[pose];
+      if (url) image.setAttribute("href", url);
+      else image.removeAttribute("href");
     }
-    pawn.setAttribute("transform", `translate(${x} ${y})`);
-    // The pawn paints over the board. Only scenery in front can mask it.
-    for (const { y: depth, cover, silhouetteClip } of sceneryCovers) {
-      const inFront = depth > y + 0.5;
-      if (previousY !== undefined && inFront === depth > previousY + 0.5)
-        continue;
-      const visibility = inFront ? "visible" : "hidden";
-      cover.setAttribute("visibility", visibility);
-      silhouetteClip.setAttribute("visibility", visibility);
-    }
-    previousY = y;
-    silhouette.setAttribute("transform", `translate(${x} ${y})`);
-    follow({ x: x / layout.width, y: y / layout.height });
-    const flip = `scale(${facing} 1)`;
-    if (image.getAttribute("transform") !== flip)
-      image.setAttribute("transform", flip);
+    if (rivalMotion)
+      drawRival(rivalMotion.from, rivalMotion.to, rivalMotion.progress);
+    else if (rival.group.dataset.tile !== undefined)
+      placeRival(Number(rival.group.dataset.tile), rivalPose);
   }
 
-  function place(id: number, pose: "stand" | "win", facing: number) {
+  function draw(point: Point, pose: Pose, facing: number) {
+    player.draw(point, pose, facing);
+    follow({ x: point.x / layout.width, y: point.y / layout.height });
+  }
+
+  function place(id: number, pose: StillPose, facing: number) {
     draw(centers[id], pose, facing);
     if (pawn.dataset.tile !== String(id)) pawn.dataset.tile = String(id);
-    if (rival.dataset.tile) placeRival(Number(rival.dataset.tile));
+    if (rivalMotion)
+      drawRival(rivalMotion.from, rivalMotion.to, rivalMotion.progress);
+    else if (rival?.group.dataset.tile !== undefined)
+      placeRival(Number(rival.group.dataset.tile), rivalPose);
     pawn.setAttribute(
       "aria-label",
       `${pawnLabel}，位於第 ${id + 1} 格${labels[tiles[id].kind]}`,
@@ -446,6 +565,7 @@ export function boardView(
     },
     place,
     placeRival,
+    setRivalAwake,
     drawRival,
     routePlacement(from: number, to: number) {
       const start = centers[from];
@@ -459,20 +579,9 @@ export function boardView(
       };
     },
     step(from: number, to: number, progress: number) {
-      const start = centers[from];
-      const end = centers[to];
-      const dx = end.x - start.x;
-      const dy = end.y - start.y;
-      const set: WalkSet = dy > 0 ? "front" : "back";
-      const mirrored = set === "front" ? dx < 0 : dx > 0;
-      const frame = Math.min(walkFrames, Math.floor(progress * walkFrames) + 1);
-      draw(
-        { x: start.x + dx * progress, y: start.y + dy * progress },
-        `${set}-${frame}`,
-        mirrored ? -1 : 1,
-      );
-      // The existing idle and victory art faces left in its source image.
-      return dx < 0 ? 1 : -1;
+      const step = pawnStep(centers[from], centers[to], progress);
+      draw(step.point, step.pose, step.walkFacing);
+      return step.facing;
     },
   };
 }
