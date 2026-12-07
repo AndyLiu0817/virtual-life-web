@@ -2,16 +2,9 @@
   pointer-events: none;
 }
 
-.board-rival image {
-  filter: brightness(0.35) saturate(0);
-}
-
-.board-rival text {
-  fill: white;
-  stroke: #20262e;
-  paint-order: stroke;
-  font-weight: 800;
-  text-anchor: middle;
+.board-rival[data-awake="true"]
+  image:is([data-pose^="front-"], [data-pose^="back-"]) {
+  filter: drop-shadow(0 0 3px #c9b8ff);
 }
 
 [data-owner="影"] img {

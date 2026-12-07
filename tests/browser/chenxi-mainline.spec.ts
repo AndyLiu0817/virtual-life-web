@@ -85,6 +85,23 @@ const skip = (page: Page) =>
   script(page).getByRole("button", { name: "跳過" }).click();
 const next = (page: Page) =>
   script(page).locator(".chenxi-script-next").click();
+const portrait = (page: Page) =>
+  script(page).locator(".chenxi-script-portrait");
+async function expectPortrait(page: Page, expression: string) {
+  const img = portrait(page);
+  await expect(img).toHaveAttribute(
+    "src",
+    new RegExp(`shadow-${expression}\\.webp$`),
+  );
+  await expect(img).toBeVisible();
+  await img.evaluate((node: HTMLImageElement) => node.decode());
+  await expect(img).toHaveCSS("pointer-events", "none");
+  await nextButton(page).click({ trial: true });
+  await script(page)
+    .getByRole("button", { name: "跳過" })
+    .click({ trial: true });
+}
+const nextButton = (page: Page) => script(page).locator(".chenxi-script-next");
 async function rollToCard(page: Page) {
   await page.locator("#roll").click();
   await expect(page.getByRole("dialog", { name: "抽到戰鬥卡" })).toBeVisible();
@@ -138,7 +155,14 @@ for (const [orientation, viewport] of [
       await rollToCard(page);
       await showScene(page, "shadow-intro", "你在轉角差點撞上一個人。");
       await capture(page, "01-影初登場");
-      for (let i = 0; i < 6; i++) await next(page);
+      await next(page);
+      await next(page);
+      await expectPortrait(page, "mock");
+      await shadowCapture(page, "07-mock");
+      await next(page);
+      await expect(portrait(page)).toBeHidden();
+      await shadowCapture(page, "09-portrait-hidden");
+      for (let i = 0; i < 3; i++) await next(page);
       await expect(page.locator(".board-rival")).toHaveAttribute(
         "data-tile",
         "2",
@@ -165,7 +189,15 @@ for (const [orientation, viewport] of [
     });
 
     test("第十五回合先選靈獸，再存警察選擇", async ({ page }) => {
-      await load(page, { ...ready, turn: 14, boardTile: 4 });
+      await load(page, {
+        ...ready,
+        turn: 14,
+        boardTile: 4,
+        chenxi: {
+          ...ready.chenxi,
+          shadow: { ...ready.chenxi.shadow, active: true },
+        },
+      });
       await rollToCard(page);
       await showScene(page, "awaken-market");
       await next(page);
@@ -181,6 +213,8 @@ for (const [orientation, viewport] of [
       await expect(script(page)).toContainText("爍芯就這樣出現了。");
       for (let i = 0; i < 17; i++) await next(page);
       await expect(script(page)).toContainText("……終於醒了。");
+      await expectPortrait(page, "calm");
+      await shadowCapture(page, "06-calm");
       await capture(page, "07-終於醒了");
       await skip(page);
       await showScene(page, "awaken-bookstore", "一間舊書店，燈只亮了一半。");
@@ -203,6 +237,10 @@ for (const [orientation, viewport] of [
             beast,
           },
         });
+      await expect(page.locator(".board-rival")).toHaveAttribute(
+        "aria-label",
+        "影（覺醒）",
+      );
       await page.reload();
       await openSlot(page);
       await expect(page.locator("#roll")).toBeEnabled();
@@ -320,6 +358,157 @@ for (const [orientation, viewport] of [
       await capture(page, "16-兩顆棋子同格");
       await debugAction(page, "meet");
       await showScene(page, "duel-open");
+      await expectPortrait(page, "awake1");
+    });
+
+    test("第一個覺醒對決開場使用狂傲立繪", async ({ page }) => {
+      await load(page, {
+        ...strong,
+        chenxi: {
+          ...strong.chenxi,
+          shadow: { ...strong.chenxi.shadow, active: true, duels: 1, line: 0 },
+        },
+      });
+      await debugAction(page, "meet");
+      await showScene(page, "duel-open", "同一格了。別走神。");
+      await expectPortrait(page, "awake2");
+      await shadowCapture(page, "08-awake2");
+      await skip(page);
+    });
+
+    async function shadowCapture(page: Page, name: string) {
+      const directory = process.env.SHADOW_ART_SCREENSHOTS;
+      if (directory)
+        await page.screenshot({
+          path: `${directory}/${orientation}-${name}.png`,
+        });
+    }
+
+    test("棋子共用尺寸，兩個方向逐格走路並切換覺醒圖", async ({ page }) => {
+      await load(page, {
+        ...ready,
+        chenxi: {
+          ...ready.chenxi,
+          shadow: { ...ready.chenxi.shadow, active: true, tile: 0 },
+        },
+      });
+      const rival = page.locator(".board-rival");
+      const current = rival.locator('image[visibility="visible"]');
+      const player = page.locator('.board-pawn image[visibility="visible"]');
+      await expect(current).toHaveAttribute("href", /shadow-stand\.webp$/);
+      for (const attribute of ["width", "height"])
+        expect(await current.getAttribute(attribute)).toBe(
+          await player.getAttribute(attribute),
+        );
+      await expect(rival).toHaveAttribute("data-tile", "0");
+      await expect(rival).toHaveAttribute("aria-label", "影");
+      expect(await rival.getAttribute("transform")).not.toBe(
+        await page.locator(".board-pawn").getAttribute("transform"),
+      );
+      await shadowCapture(page, "01-same-tile");
+
+      // Render fixed animation times with the real board view for reproducible screenshots.
+      const pawns = await page.evaluateHandle(async (orientation) => {
+        const viewPath = "/src/board-view.ts";
+        const layoutPath = "/src/data/chenxi-board.ts";
+        const trackPath = "/src/board-track.ts";
+        const { boardView }: typeof import("../../src/board-view") =
+          await import(viewPath);
+        const { chenxiBoard }: typeof import("../../src/data/chenxi-board") =
+          await import(layoutPath);
+        const { measureTrack }: typeof import("../../src/board-track") =
+          await import(trackPath);
+        const svg = document.querySelector<SVGSVGElement>(".board-track")!;
+        const layout = chenxiBoard.layouts[orientation];
+        const { centers } = measureTrack(layout);
+        const view = boardView(
+          svg,
+          layout,
+          orientation,
+          chenxiBoard,
+          "girl",
+          false,
+          chenxiBoard.maps[orientation],
+          () => {},
+        );
+        view.place(0, "stand", 1);
+        view.setRivalAwake(false);
+        view.placeRival(0);
+        const down = centers[1].y > centers[0].y ? [0, 1] : [1, 0];
+        return { view, down };
+      }, orientation);
+
+      const walk = (front: boolean) =>
+        pawns.evaluate(({ view, down }, front) => {
+          const [from, to] = front ? down : [...down].reverse();
+          view.drawRival(from, to, 0.5);
+        }, front);
+      const frames = await rival
+        .locator('image[data-pose*="-"]')
+        .evaluateAll((images) =>
+          images.map((image) => image.getAttribute("href")),
+        );
+      expect(frames).toHaveLength(16);
+      for (const direction of ["front", "back"])
+        for (let frame = 1; frame <= 8; frame++)
+          expect(
+            frames.some((url) =>
+              url?.endsWith(`shadow-${direction}-${frame}.webp`),
+            ),
+          ).toBe(true);
+      await walk(true);
+      await expect(current).toHaveAttribute("data-pose", "front-5");
+      const frontUrl = await current.getAttribute("href");
+      await expect(current).toHaveCSS("filter", "none");
+      await shadowCapture(page, "02-walk-front");
+      await walk(false);
+      await expect(current).toHaveAttribute("data-pose", "back-5");
+      await shadowCapture(page, "03-walk-back");
+      await pawns.evaluate(({ view }) => view.placeRival(0, "win"));
+      await expect(current).toHaveAttribute("href", /shadow-win\.webp$/);
+      await pawns.evaluate(({ view }) => view.setRivalAwake(true));
+      await expect(current).toHaveAttribute("href", /shadow-awake-win\.webp$/);
+      await pawns.evaluate(({ view }) => view.placeRival(0));
+      await expect(current).toHaveAttribute(
+        "href",
+        /shadow-awake-stand\.webp$/,
+      );
+      await expect(current).toHaveCSS("filter", "none");
+      await shadowCapture(page, "04-awakened-stand");
+      await walk(true);
+      await expect(current).toHaveAttribute("href", frontUrl!);
+      await expect(current).toHaveCSS(
+        "filter",
+        "drop-shadow(rgb(201, 184, 255) 0px 0px 3px)",
+      );
+      await shadowCapture(page, "05-awakened-walk");
+      await current.evaluate((image) => image.removeAttribute("href"));
+      await walk(true);
+      await expect(current).toHaveAttribute(
+        "href",
+        /shadow-awake-stand\.webp$/,
+      );
+      await pawns.evaluate(({ view }) => view.placeRival(null));
+      await expect(rival).toHaveCount(0);
+      await pawns.dispose();
+    });
+
+    test("立繪載入失敗時仍能讀台詞與繼續對話", async ({ page }) => {
+      await page.route("**/shadow-mock.webp", (route) =>
+        route.fulfill({ status: 404 }),
+      );
+      await load(page, ready);
+      await debugAction(page, "intro");
+      await showScene(page, "shadow-intro");
+      await next(page);
+      await next(page);
+      await expect(script(page)).toContainText("……還沒醒啊。");
+      await expect(script(page).locator(".chenxi-script-speaker")).toHaveText(
+        "影",
+      );
+      await expect(portrait(page)).toHaveCount(0);
+      await next(page);
+      await expect(script(page)).toContainText("人已經走遠了。");
     });
 
     test("動搖的開場及第三勝台詞", async ({ page }) => {

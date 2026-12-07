@@ -68,6 +68,35 @@
   font: inherit;
 }
 
+.chenxi-script-portrait {
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  right: max(4%, calc((100% - 960px) / 2));
+  height: min(78%, 780px);
+  width: auto;
+  max-width: 60%;
+  object-fit: contain;
+  object-position: right bottom;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms,
+    visibility 120ms;
+}
+
+.chenxi-script-portrait[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chenxi-script-portrait {
+    transition: none;
+  }
+}
+
 .chenxi-script-next {
   position: absolute;
   inset: auto max(1rem, calc((100% - 960px) / 2))

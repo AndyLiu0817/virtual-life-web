@@ -61,6 +61,7 @@ it("resolves all nineteen Chenxi textures and preserves the school names", () =>
     expect(tileArtName("chenxi", kind)).toBe(`chenxi/chenxi-${kind}-clay`);
   expect(names.map((name) => `${name}.webp`).sort()).toEqual(
     readdirSync(new URL("chenxi/", art))
+      .filter((name) => name.endsWith("-clay.webp"))
       .map((name) => `chenxi/${name}`)
       .sort(),
   );
