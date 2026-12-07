@@ -1044,7 +1044,9 @@ for (const [direction, viewport, rotated] of [
       page.on("request", (request) => {
         if (
           request.resourceType() === "image" &&
-          request.url().includes("/chenxi/")
+          /\/board-art\/chenxi\/[^/]+-clay\.webp$/.test(
+            new URL(request.url()).pathname,
+          )
         )
           textures.add(request.url());
       });
