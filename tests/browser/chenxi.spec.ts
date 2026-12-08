@@ -424,6 +424,9 @@ test("落榜讀檔保留高中學歷、同格重載並標記職業鎖定", async
     boardTile: 37,
   });
   await confirm(page);
+  await expect
+    .poll(async () => (await saved(page)).chenxi.introSeen)
+    .toBe(true);
   await expect(page.getByRole("dialog", { name: "選擇你的靈獸" })).toHaveCount(
     0,
   );
@@ -431,7 +434,20 @@ test("落榜讀檔保留高中學歷、同格重載並標記職業鎖定", async
   await page.getByRole("button", { name: "繼續遊戲" }).click();
   await page.locator("#use-0").click();
   await expect(page.getByRole("heading", { name: "晨曦市棋盤" })).toBeVisible();
-  expect(await saved(page)).toMatchObject({ education: "high", boardTile: 37 });
+  await expect(
+    page.getByRole("dialog", {
+      name: "大學的日子告一段落，你提著行李走進晨曦市。",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  expect(await saved(page)).toMatchObject({
+    education: "high",
+    boardTile: 37,
+    chenxi: { introSeen: true },
+  });
+  await expect(
+    page.locator("[aria-controls=hud-menu]:visible").first(),
+  ).toBeEnabled();
   await menu(page, "轉職樹");
   await expect(
     page.getByText("聯考未錄取，此為知識型職業", { exact: true }),
