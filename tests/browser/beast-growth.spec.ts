@@ -69,6 +69,35 @@ async function menu(page: Page, label: string) {
     await page.locator("[aria-controls=hud-menu]:visible").first().click();
   await entry.click();
 }
+async function openBeastCardFixture(page: Page, save: Save) {
+  await page.evaluate(async (fixture) => {
+    const modulePath = "/src/chenxi-tiles/beast-menu.ts";
+    const { showBeastMenu } = await import(modulePath);
+    void showBeastMenu(document.querySelector("#app"), fixture);
+  }, save);
+}
+
+async function openEvolutionFixture(page: Page, save: Save) {
+  const growthModule = "/src/game/beast-growth.ts";
+  const viewModule = "/src/beast-evolution.ts";
+  await page.evaluate(
+    async ({ fixture, growthModule, viewModule }) => {
+      const [{ levelUpBeast }, { showBeastGrowth }] = await Promise.all([
+        import(growthModule),
+        import(viewModule),
+      ]);
+      const growth = levelUpBeast(fixture.chenxi.beast, 1);
+      void showBeastGrowth(
+        document.querySelector("#app"),
+        fixture,
+        growth,
+        "debug",
+      );
+    },
+    { fixture: save, growthModule, viewModule },
+  );
+}
+
 async function freeze(page: Page) {
   const time = Date.UTC(2030, 0, 1);
   await page.clock.install({ time: time - 1000 });
@@ -418,6 +447,10 @@ for (const viewport of [
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
       const status = dialog(page, "靈獸");
+      await menu(page, "靈獸");
+      await expect(status).toContainText("Lv9");
+      await expect(status).toContainText("經驗 13／180");
+      await button(status, "關閉").click();
       const rows = [
         {
           level: 1,
@@ -462,13 +495,7 @@ for (const viewport of [
             beastEquipped: { shuoxin: "claw-1" },
           },
         };
-        await page.evaluate(
-          ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
-          { key: slot, value: next },
-        );
-        await page.reload();
-        await resume(page);
-        await menu(page, "靈獸");
+        await openBeastCardFixture(page, next);
         await expect(status).toContainText(`第 ${row.stage} 段・${row.name}`);
         await expect(status).toContainText(`Lv${row.level}`);
         await expect(status).toContainText(row.xp);
@@ -485,13 +512,7 @@ for (const viewport of [
         await page.keyboard.press("Escape");
         await expect(status).toHaveCount(0);
       }
-      await page.evaluate(
-        ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
-        { key: slot, value: withBeast(null) },
-      );
-      await page.reload();
-      await resume(page);
-      await menu(page, "靈獸");
+      await openBeastCardFixture(page, withBeast(null));
       await expect(status).toContainText("還沒有靈獸");
     });
 
@@ -504,13 +525,7 @@ for (const viewport of [
         ["shanleng", "thunder", "雷環"],
         ["zhiyuan", "earth", "壘晶"],
       ] as const) {
-        await page.evaluate(
-          ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
-          { key: slot, value: withBeast(beast(9, 0, species)) },
-        );
-        await page.reload();
-        await resume(page);
-        await menu(page, "主力靈獸 ＋1 級");
+        await openEvolutionFixture(page, withBeast(beast(9, 0, species)));
         const evo = evolution(page);
         await expect(evo).toHaveAttribute("data-variant", variant);
         await expect(evo.locator(".evo-ring")).toHaveAttribute(
