@@ -1,3 +1,4 @@
+import { showBeastGrowth } from "./beast-evolution";
 import { shopItems } from "./data/chenxi-economy";
 import { battleItemIds, isBattleItem } from "./game/chenxi-items";
 import { cityChoice } from "./chenxi-tiles/dialog";
@@ -439,6 +440,11 @@ export function playBattle(
             if (!dialog.querySelector(".battle-outcome")) render();
             cueTimer = window.setTimeout(() => {
               showResult = true;
+              if (
+                result?.beastLevelUp &&
+                !result.beastLevelUp.evolutions.length
+              )
+                playEffect("beast_levelup");
               render("confirm");
             }, 220);
           } else {
@@ -467,6 +473,13 @@ export function playBattle(
         window.clearInterval(clock);
         dialog.close();
         dialog.remove();
+        if (result?.beastLevelUp)
+          await showBeastGrowth(
+            parent,
+            result.save,
+            result.beastLevelUp,
+            "battle",
+          );
         resolve();
         return;
       }

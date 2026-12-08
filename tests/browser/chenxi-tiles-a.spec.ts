@@ -271,6 +271,9 @@ for (const [orientation, viewport] of [
         "data-lot-level",
         String(chenxiLot.debugLevel + chenxiLot.investLevels),
       );
+      const upgraded = dialog(page, "靈獸升級");
+      await expect(upgraded).toContainText("投資成功");
+      await upgraded.getByRole("button", { name: "確定" }).click();
       await jump(page, plot);
       await own.getByRole("button", { name: "收回" }).click();
       await expect(marker).not.toHaveAttribute("data-lot-owner");

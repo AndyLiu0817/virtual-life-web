@@ -1,3 +1,4 @@
+import { levelUpBeast } from "./beast-growth";
 import { beasts, isBeastId, starters } from "../data/beasts";
 import { chenxiLot } from "../data/chenxi-economy";
 import { payToll } from "./chenxi";
@@ -57,6 +58,10 @@ export function placeBeast(save: Save, tile: number, index: number): Save {
 }
 
 export function investInLot(save: Save, tile: number): Save {
+  return investInLotWithGrowth(save, tile)?.save ?? save;
+}
+
+export function investInLotWithGrowth(save: Save, tile: number) {
   const economy = cityEconomy(save);
   const lot = economy?.lots[tile];
   if (
@@ -65,19 +70,22 @@ export function investInLot(save: Save, tile: number): Save {
     lot.level >= chenxiLot.levelCap ||
     save.cash < chenxiLot.investCost
   )
-    return save;
+    return null;
+  const beastLevelUp = levelUpBeast(lot, chenxiLot.investLevels);
   const updated = {
-    ...lot,
-    level: Math.min(chenxiLot.levelCap, lot.level + chenxiLot.investLevels),
+    ...beastLevelUp.beast,
     invested: lot.invested + chenxiLot.investCost,
   };
-  return withEconomy(
-    { ...save, cash: save.cash - chenxiLot.investCost },
-    {
-      ...economy,
-      lots: { ...economy.lots, [tile]: updated },
-    },
-  );
+  return {
+    beastLevelUp,
+    save: withEconomy(
+      { ...save, cash: save.cash - chenxiLot.investCost },
+      {
+        ...economy,
+        lots: { ...economy.lots, [tile]: updated },
+      },
+    ),
+  };
 }
 
 export function recallBeast(save: Save, tile: number): Save {

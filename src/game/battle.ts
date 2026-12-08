@@ -23,7 +23,8 @@ import { jobByName } from "../data/chenxi-jobs";
 import type { EffectKind } from "../data/specials";
 import type { Save } from "./saves";
 
-export type ActiveBeast = NonNullable<Save["chenxi"]["beast"]>;
+import { applyBeastXp } from "./beast-growth";
+export { gainBeastXp, type ActiveBeast } from "./beast-growth";
 type Stats = { hp: number; attack: number; defense: number; speed: number };
 type Modifier = { kind: EffectKind; amount: number; through: number };
 export type Enemy = Stats & {
@@ -548,16 +549,6 @@ export class Battle {
   }
 }
 
-export function gainBeastXp(beast: ActiveBeast, amount: number): ActiveBeast {
-  let { level, xp } = beast;
-  xp += amount;
-  while (level < tuning.maxBeastLevel && xp >= tuning.xpPerLevel * level) {
-    xp -= tuning.xpPerLevel * level;
-    level++;
-  }
-  return { ...beast, level, xp: level === tuning.maxBeastLevel ? 0 : xp };
-}
-
 export function settleBattle(battle: Battle, random = Math.random) {
   const { save, enemy, outcome, automatic } = battle;
   if (!outcome) throw new Error("戰鬥尚未結束");
@@ -571,6 +562,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     chenxi.economy = { ...chenxi.economy, items: { ...battle.items } };
   let cash = 0;
   let xp = 0;
+  let beastLevelUp: ReturnType<typeof applyBeastXp> | null = null;
   let drop: CardId | undefined;
   let penalty = 0;
   const bonus =
@@ -590,7 +582,11 @@ export function settleBattle(battle: Battle, random = Math.random) {
         rate *
         (chenxi.job === "攝影師" ? tuning.photoXp : 1),
     );
-    if (chenxi.beast) chenxi.beast = gainBeastXp(chenxi.beast, xp);
+    if (chenxi.beast) {
+      const growth = applyBeastXp(chenxi.beast, xp);
+      chenxi.beast = growth.beast;
+      if (growth.toLevel > growth.fromLevel) beastLevelUp = growth;
+    }
     chenxi.battles.wins++;
     if (thug) {
       chenxi.battles.thugWins++;
@@ -619,9 +615,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     drop,
     penalty,
     bonus,
-    upgraded:
-      chenxi.beast && chenxi.beast.level !== save.chenxi.beast?.level
-        ? chenxi.beast
-        : null,
+    upgraded: beastLevelUp?.beast ?? null,
+    beastLevelUp,
   };
 }
