@@ -23,6 +23,16 @@
 | 戰鬥結算・靈獸升級 | [390×844](battle-settlement-390x844.jpg) | [1280×720](battle-settlement-1280x720.jpg) |
 | 經過起點・一般升級 | [390×844](pass-start-390x844.jpg) | [1280×720](pass-start-1280x720.jpg) |
 
+## PR #43 追加驗收截圖
+
+| 畫面 | 手機直式 | 電腦橫式 |
+| --- | --- | --- |
+| 靈獸頁・第一段 | [390×844](review-card-first-390x844.jpg) | [1280×720](review-card-first-1280x720.jpg) |
+| 靈獸頁・第二段 | [390×844](review-card-second-390x844.jpg) | [1280×720](review-card-second-1280x720.jpg) |
+| 靈獸頁・第三段 | [390×844](review-card-third-390x844.jpg) | [1280×720](review-card-third-1280x720.jpg) |
+| 進化結果 | [390×844](review-evolution-result-390x844.jpg) | [1280×720](review-evolution-result-1280x720.jpg) |
+| 經過起點・升級閃光 | [390×844](review-pass-start-390x844.jpg) | [1280×720](review-pass-start-1280x720.jpg) |
+
 ## 固定種子試算
 
 使用晨曦市棋盤、兩顆骰子、現行敵人等級和戰鬥結算。每組模擬 5,000 局，亂數種子為 `20261208`。第 15 回合結束時取得 Lv1 爍芯，岔路等機率選擇，踩戰鬥格一律以親自戰鬥獲勝結算。模型省略職業加成、捷運、神祇與影的對決。

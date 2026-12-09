@@ -160,14 +160,16 @@ async function showEvolution(
       ${topFx}
     </div>
     <p class="evo-charge">${from} 的身體發出光芒……</p>
-    <div class="evo-announcement"><h2>${to}</h2><p>${from} 進化成 ${to}！</p></div>
-    <section class="evo-result" aria-label="進化結果" hidden>
-      <dl>${resultRows}<div class="evo-skill"><dt>${after.skill.name}・屬性技威力</dt><dd class="evo-gain">${after.skill.powers[rank - 1].toFixed(1)}× → ${after.skill.powers[rank].toFixed(1)}×</dd></div></dl>
-    </section>
-    <footer class="evo-controls">
-      <button type="button" data-evo-skip autofocus>略過</button>
-      <button type="button" data-evo-confirm hidden>確定</button>
-    </footer>`;
+    <div class="evo-summary">
+      <div class="evo-announcement"><h2>${to}</h2><p>${from} 進化成 ${to}！</p></div>
+      <section class="evo-result" aria-label="進化結果" hidden>
+        <dl>${resultRows}<div class="evo-skill"><dt>${after.skill.name}・屬性技威力</dt><dd class="evo-gain">${after.skill.powers[rank - 1].toFixed(1)}× → ${after.skill.powers[rank].toFixed(1)}×</dd></div></dl>
+      </section>
+      <footer class="evo-controls">
+        <button type="button" data-evo-skip autofocus>略過</button>
+        <button type="button" data-evo-confirm hidden>確定</button>
+      </footer>
+    </div>`;
   const oldForm = dialog.querySelector<HTMLElement>(".evo-old")!;
   const newForm = dialog.querySelector<HTMLElement>(".evo-new")!;
   const charge = dialog.querySelector<HTMLElement>(".evo-charge")!;
@@ -232,13 +234,15 @@ async function showEvolution(
   }
 
   skip.onclick = finish;
-  confirm.onclick = () => {
+  function close() {
     cancelAnimationFrame(frame);
     dialog.close();
-  };
+  }
+  confirm.onclick = close;
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
-    finish();
+    if (confirm.hidden) finish();
+    else close();
   });
   dialog.addEventListener("keydown", (event) => {
     if (event.repeat && (event.key === "Enter" || event.key === " "))
@@ -295,9 +299,9 @@ export async function showBeastGrowth(
       : source === "start"
         ? "經過起點"
         : "靈獸升級";
-  dialog.innerHTML = `<div class="beast-levelup-copy"><h2>${heading}</h2>
-    <p>${name} 升到 Lv${toLevel}</p><form method="dialog"><button autofocus>確定</button></form></div>
-    <div class="beast-levelup-sparkle" aria-hidden="true"></div>`;
+  dialog.innerHTML = `<div class="beast-levelup-sparkle" aria-hidden="true"></div>
+    <div class="beast-levelup-copy"><h2>${heading}</h2><p>${name} 升到 Lv${toLevel}</p></div>
+    <form method="dialog"><button autofocus>確定</button></form>`;
   const sparkle = dialog.querySelector<HTMLElement>(".beast-levelup-sparkle")!;
   open();
   playEffect("beast_levelup");

@@ -1,3 +1,5 @@
+import { beastSkillEffects } from "../src/data/beast-skill-effects";
+import reviewedSkillEffects from "./fixtures/beast-skill-effects.json";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
@@ -204,4 +206,8 @@ test("核准素材的 45 個 MD5 相符，所有 PNG 均為 RGBA", () => {
       expect(data[25], file).toBe(6);
     }
   }
+});
+
+test("十隻靈獸的兩階屬性技說明符合定稿原文", () => {
+  expect(beastSkillEffects).toStrictEqual(reviewedSkillEffects);
 });

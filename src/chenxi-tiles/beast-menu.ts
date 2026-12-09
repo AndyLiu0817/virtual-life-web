@@ -4,6 +4,7 @@ import {
   beastStatKeys,
   beastStatLabels,
 } from "../data/beast-growth";
+import { beastSkillEffects } from "../data/beast-skill-effects";
 import { battleTuning } from "../data/battle-tuning";
 import { beastRank, elementColors } from "../data/beasts";
 import { beastXpRequired, type ActiveBeast } from "../game/beast-growth";
@@ -20,6 +21,12 @@ function beastCard(save: Save, { species, level, xp }: ActiveBeast) {
   const required = beastXpRequired(level);
   const nextEvolution = beastGrowth.evolveLevels[rank];
   const gear = beastGearByKey(save.chenxi.economy.gear.beastEquipped[species]);
+  const effects = beastSkillEffects[species]
+    .map((effect, index) => {
+      const stage = beastGrowth.evolveLevels[index];
+      return `<li class="beast-card-effect"${rank <= index ? " data-locked" : ""}>Lv${stage} 進化後：${effect}（魔王戰才會生效）</li>`;
+    })
+    .join("");
   return `<article class="beast-card" style="--element:${elementColors[stats.element]}">
     <div class="beast-card-portrait"><div ${spriteSizing(sprite)}>${spriteMarkup(sprite, "ally")}</div></div>
     <div class="beast-card-header">
@@ -52,7 +59,7 @@ function beastCard(save: Save, { species, level, xp }: ActiveBeast) {
               powers[rank + 1] === undefined
                 ? ""
                 : `（下一段 ${powers[rank + 1].toFixed(1)}×）`
-            }</span></li>`,
+            }</span>${index === 1 ? `<ul class="beast-card-effects">${effects}</ul>` : ""}</li>`,
         )
         .join("")}</ul>
     </section>

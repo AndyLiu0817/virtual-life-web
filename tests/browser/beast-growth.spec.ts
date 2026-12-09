@@ -1,3 +1,4 @@
+import reviewedSkillEffects from "../fixtures/beast-skill-effects.json" with { type: "json" };
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { beastStats, type BeastId } from "../../src/data/beasts";
 import { chenxiLot } from "../../src/data/chenxi-economy";
@@ -77,16 +78,16 @@ async function openBeastCardFixture(page: Page, save: Save) {
   }, save);
 }
 
-async function openEvolutionFixture(page: Page, save: Save) {
+async function openEvolutionFixture(page: Page, save: Save, levels = 1) {
   const growthModule = "/src/game/beast-growth.ts";
   const viewModule = "/src/beast-evolution.ts";
   await page.evaluate(
-    async ({ fixture, growthModule, viewModule }) => {
+    async ({ fixture, growthModule, viewModule, levels }) => {
       const [{ levelUpBeast }, { showBeastGrowth }] = await Promise.all([
         import(growthModule),
         import(viewModule),
       ]);
-      const growth = levelUpBeast(fixture.chenxi.beast, 1);
+      const growth = levelUpBeast(fixture.chenxi.beast, levels);
       void showBeastGrowth(
         document.querySelector("#app"),
         fixture,
@@ -94,7 +95,7 @@ async function openEvolutionFixture(page: Page, save: Save) {
         "debug",
       );
     },
-    { fixture: save, growthModule, viewModule },
+    { fixture: save, growthModule, viewModule, levels },
   );
 }
 
@@ -222,6 +223,97 @@ async function forms(
   await capture(page, `${prefix}-290-result`);
   await page.clock.runFor(170);
   await buttonBounds(page, button(evo, "確定"));
+}
+
+async function checkResultLayout(page: Page, portrait: boolean) {
+  const evo = evolution(page);
+  const result = evo.getByRole("region", { name: "進化結果" });
+  const confirm = button(evo, "確定");
+  await buttonBounds(page, confirm);
+  await expect
+    .poll(() =>
+      result.evaluate((panel) => {
+        const grid = panel.querySelector("dl")!;
+        const style = getComputedStyle(grid);
+        const stats = Array.from(
+          grid.querySelectorAll(":scope > div:not(.evo-skill)"),
+        );
+        const minFont = (selector: string) =>
+          Math.min(
+            ...stats.map((item) =>
+              parseFloat(
+                getComputedStyle(item.querySelector(selector)!).fontSize,
+              ),
+            ),
+          );
+        const panelBounds = panel.getBoundingClientRect();
+        const summary = panel.parentElement!;
+        const title = summary
+          .querySelector(".evo-announcement")!
+          .getBoundingClientRect();
+        const button = summary
+          .querySelector("[data-evo-confirm]")!
+          .getBoundingClientRect();
+        return {
+          columns: style.gridTemplateColumns.split(" ").length,
+          gap: Math.min(parseFloat(style.rowGap), parseFloat(style.columnGap)),
+          statSize: minFont("dd"),
+          labelSize: minFont("dt"),
+          fits:
+            panel.scrollWidth <= panel.clientWidth &&
+            stats.every((item) => {
+              const value = item.querySelector("dd")!;
+              return value.scrollWidth <= value.clientWidth;
+            }),
+          separated:
+            title.bottom < panelBounds.top && panelBounds.bottom < button.top,
+        };
+      }),
+    )
+    .toMatchObject({
+      columns: portrait ? 2 : 4,
+      gap: 12,
+      statSize: 20,
+      labelSize: 16,
+      fits: true,
+      separated: true,
+    });
+  for (const item of await result.locator(".evo-skill > *").all())
+    await expect(item).toHaveCSS("font-size", "17.6px");
+}
+
+async function checkLevelUpLayout(page: Page, size: number) {
+  const level = dialog(page, "靈獸升級");
+  const sparkle = level.locator(".beast-levelup-sparkle");
+  const confirm = button(level, "確定");
+  await expect(sparkle).toHaveCSS("width", `${size}px`);
+  await expect(sparkle).toHaveCSS("height", `${size}px`);
+  await expect(sparkle).toHaveCSS("background-size", "300% 200%");
+  await expect(level).toBeInViewport({ ratio: 1 });
+  await buttonBounds(page, confirm);
+  await expect
+    .poll(() =>
+      level.evaluate((modal) => {
+        const frame = modal.getBoundingClientRect();
+        const art = modal
+          .querySelector(".beast-levelup-sparkle")!
+          .getBoundingClientRect();
+        const copy = modal
+          .querySelector(".beast-levelup-copy")!
+          .getBoundingClientRect();
+        const button = modal.querySelector("button")!.getBoundingClientRect();
+        const center = (rect: DOMRect) => rect.x + rect.width / 2;
+        return (
+          [art, copy, button].every(
+            (item) => Math.abs(center(item) - center(frame)) < 1,
+          ) &&
+          art.bottom < copy.top &&
+          copy.bottom < button.top
+        );
+      }),
+    )
+    .toBe(true);
+  return sparkle;
 }
 
 for (const viewport of [
@@ -542,6 +634,214 @@ for (const viewport of [
         await capture(page, `${variant}-result`);
         await button(evo, "確定").click();
       }
+    });
+
+    test("追加驗收：追加效果逐字顯示、依階段解除灰字", async ({ page }) => {
+      await seed(page, withBeast(beast(5)));
+      const status = dialog(page, "靈獸");
+      const stages = [
+        [5, 2, "first"],
+        [12, 1, "second"],
+        [25, 0, "third"],
+      ] as const;
+      for (const [level, locked, stage] of stages) {
+        for (const species of ["shuoxin", "shanleng", "zhiyuan"] as const) {
+          if (level === 5 && species === "shuoxin") await menu(page, "靈獸");
+          else
+            await openBeastCardFixture(
+              page,
+              withBeast(beast(level, 0, species)),
+            );
+          const moves = status.locator(".beast-card-moves > ul > li");
+          await expect(moves.first().locator(".beast-card-effect")).toHaveCount(
+            0,
+          );
+          const effects = moves.nth(1).locator(".beast-card-effects > li");
+          await expect(effects).toHaveText(
+            reviewedSkillEffects[species].map(
+              (line, index) =>
+                `Lv${index === 0 ? 10 : 20} 進化後：${line}（魔王戰才會生效）`,
+            ),
+          );
+          await expect(
+            status.locator(".beast-card-effect[data-locked]"),
+          ).toHaveCount(locked);
+          for (const [index, effect] of (await effects.all()).entries()) {
+            const isLocked = index >= 2 - locked;
+            if (isLocked)
+              await expect(effect).toHaveAttribute("data-locked", "");
+            else await expect(effect).not.toHaveAttribute("data-locked");
+            await expect(effect).toHaveCSS(
+              "color",
+              isLocked ? "rgb(94, 101, 96)" : "rgb(38, 75, 59)",
+            );
+            const textSize = await effect.evaluate((node) =>
+              parseFloat(getComputedStyle(node).fontSize),
+            );
+            expect(textSize).toBeGreaterThanOrEqual(13.6);
+            await effect.scrollIntoViewIfNeeded();
+            await expect(effect).toBeInViewport({ ratio: 1 });
+            await expect
+              .poll(() =>
+                effect.evaluate((item) => {
+                  const card = item.closest(".beast-card")!;
+                  const region = item.closest(".beast-page-content")!;
+                  const bounds = item.getBoundingClientRect();
+                  const cardBounds = card.getBoundingClientRect();
+                  const target = document.elementFromPoint(
+                    bounds.x + bounds.width / 2,
+                    bounds.y + bounds.height / 2,
+                  );
+                  return (
+                    !!target &&
+                    item.contains(target) &&
+                    bounds.left >= cardBounds.left &&
+                    bounds.right <= cardBounds.right &&
+                    bounds.bottom <= cardBounds.bottom &&
+                    region.scrollWidth <= region.clientWidth &&
+                    document.documentElement.scrollWidth <= window.innerWidth
+                  );
+                }),
+              )
+              .toBe(true);
+          }
+          await buttonBounds(page, button(status, "關閉"));
+          if (species === "shuoxin")
+            await capture(page, `review-card-${stage}`);
+          await button(status, "關閉").click();
+          await expect(status).toHaveCount(0);
+        }
+      }
+      if (viewport.width === 1280) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await openBeastCardFixture(page, withBeast(beast(25, 0, "zhiyuan")));
+        await expect(
+          status.locator(".beast-card-effect").last(),
+        ).toBeInViewport({ ratio: 1 });
+        await buttonBounds(page, button(status, "關閉"));
+      }
+    });
+
+    test("追加驗收：Esc 先略過、再關閉，進化數字與按鈕不重疊", async ({
+      page,
+    }) => {
+      await seed(page, withBeast(beast(9)), "no-preference");
+      await freeze(page);
+      await menu(page, "主力靈獸 ＋1 級");
+      const evo = evolution(page);
+      await expect(evo).toHaveAttribute("data-phase", "charging");
+      await expect(roll(page)).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(evo).toHaveAttribute("data-phase", "result");
+      await checkResultLayout(page, viewport.width === 390);
+      await capture(page, "review-evolution-result");
+      if (viewport.width === 1280) {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await checkResultLayout(page, false);
+      }
+      await page.keyboard.press("Escape");
+      await expect(evo).toHaveCount(0);
+      await expect(roll(page)).toBeEnabled();
+
+      await openEvolutionFixture(page, withBeast(beast(9)), 11);
+      await expect(evo.locator(".evo-new")).toHaveAttribute(
+        "data-sprite",
+        "炎弧",
+      );
+      await page.clock.runFor(2880);
+      await expect(button(evo, "確定")).toBeVisible();
+      await expect(evo).toHaveAttribute("data-phase", "evolved");
+      await page.keyboard.press("Escape");
+      await expect(evo).toHaveCount(0);
+      await expect
+        .poll(async () => {
+          await page.clock.runFor(100);
+          return evo.locator('.evo-new[data-sprite="赫輪"]').count();
+        })
+        .toBe(1);
+      await page.keyboard.press("Escape");
+      await expect(evo).toHaveAttribute("data-phase", "result");
+      await page.keyboard.press("Escape");
+      await expect(evo).toHaveCount(0);
+    });
+
+    test("追加驗收：起點與投資的閃光放大置中，減少動態時保留提示", async ({
+      page,
+    }) => {
+      const [tile] = chenxiLot.tiles;
+      const start = withBeast(beast(8, 13));
+      await seed(page, {
+        ...start,
+        boardTile: 47,
+        previousTile: 46,
+        chenxi: {
+          ...start.chenxi,
+          economy: {
+            ...start.chenxi.economy,
+            lots: {
+              [tile]: {
+                ...beast(7, 18, "mingzhu"),
+                owner: "player",
+                invested: 0,
+              },
+            },
+          },
+        },
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await roll(page).click();
+      const level = dialog(page, "靈獸升級");
+      const size = viewport.width === 390 ? 160 : 180;
+      await expect(level).toContainText("爍芯 升到 Lv9");
+      const sparkle = await checkLevelUpLayout(page, size);
+      await expect(sparkle).toHaveCSS(
+        "background-image",
+        /levelup_sparkle_sheet_fire/,
+      );
+      if (process.env.BEAST_GROWTH_SCREENSHOTS)
+        await sparkle.evaluate((el) => {
+          const [animation] = el.getAnimations();
+          animation.pause();
+          animation.currentTime = 175;
+        });
+      await expect
+        .poll(async () => (await saved(page)).chenxi.beast)
+        .toEqual(beast(9, 13));
+      await capture(page, "review-pass-start");
+      await button(level, "確定").click();
+      await button(page.locator(".board-dialog[open]"), "放棄").click();
+      await expect(roll(page)).toBeEnabled();
+
+      async function invest() {
+        await page.evaluate((tile) => {
+          const debug = window as unknown as {
+            __chenxiJump: (id: number) => Promise<void>;
+          };
+          void debug.__chenxiJump(tile);
+        }, tile);
+        await dialog(page, "你的靈獸格")
+          .getByRole("button", { name: /^投資/ })
+          .click();
+      }
+      await invest();
+      await expect(level).toContainText("溟珠 升到 Lv8");
+      await checkLevelUpLayout(page, size);
+      await expect(sparkle).toHaveCSS(
+        "background-image",
+        /levelup_sparkle_sheet_water/,
+      );
+      await expect
+        .poll(async () => (await saved(page)).chenxi.economy.lots[tile])
+        .toMatchObject({ level: 8, xp: 18 });
+      await button(level, "確定").click();
+      await expect(roll(page)).toBeEnabled();
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await invest();
+      await expect(level).toContainText("溟珠 升到 Lv9");
+      await expect(sparkle).toBeHidden();
+      await expect(sparkle).toHaveCSS("background-image", "none");
+      await buttonBounds(page, button(level, "確定"));
     });
   });
 }
