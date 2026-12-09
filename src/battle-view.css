@@ -410,14 +410,16 @@
   pointer-events: none;
 }
 /* Use one scale for all poses. Leave room for recoil above the foot point. */
+.battle-opponent {
+  --enemy-frame-room: calc(
+    var(--enemy-y) - (100cqh - 100dvh) / 2 - var(--hud-top) -
+      var(--hud-name-row) - var(--hud-hp-row) - var(--hud-row-gap) - 4px
+  );
+}
 .battle-opponent .battle-frame {
-  --frame-scale: min(
-    100%,
-    (
-        var(--enemy-y) - (100cqh - 100dvh) / 2 - var(--hud-top) -
-          var(--hud-name-row) - var(--hud-hp-row) - var(--hud-row-gap) - 4px
-      ) *
-      var(--frame-headroom-ratio)
+  --frame-scale: var(
+    --portrait-frame-scale,
+    min(100%, var(--enemy-frame-room) * var(--frame-headroom-ratio))
   );
 }
 .battle-hero .battle-frame {
@@ -887,11 +889,37 @@
     --advance-y: 3px;
   }
   .battle-opponent[data-sprite] {
+    --sprite-display-height: calc(
+      var(--beast-base-height) * var(--sprite-scale)
+    );
+    --stand-half-width: calc(
+      var(--sprite-display-height) * var(--sprite-aspect) / 2
+    );
+    left: max(var(--enemy-x), calc(50% - 50vw + 5px + var(--stand-half-width)));
+  }
+  .battle-opponent[data-sprite][data-frames-ready] {
+    --opponent-hud-limit: calc(
+      var(--enemy-frame-room) * var(--frame-headroom-ratio)
+    );
+    --portrait-frame-scale: min(
+      var(--sprite-display-height),
+      var(--opponent-hud-limit, var(--sprite-display-height))
+    );
+    --frame-inset-ratio: var(--frame-left-ratio);
+  }
+  .battle-opponent[data-sprite][data-frames-ready]:has(.battle-sprite-flipped) {
+    --frame-inset-ratio: var(--frame-right-ratio);
+  }
+  /* Keep idle placement and leave room for the recoil peak in every action pose. */
+  .battle-opponent[data-sprite][data-frames-ready][data-pose] {
     left: max(
       var(--enemy-x),
       calc(
-        50% - 50vw + 5px + var(--beast-base-height) * var(--sprite-scale) *
-          var(--sprite-aspect) / 2
+        50% - 50vw + 5px + var(--advance-x) * 0.65 +
+          max(
+            var(--stand-half-width),
+            var(--portrait-frame-scale) * var(--frame-inset-ratio)
+          )
       )
     );
   }

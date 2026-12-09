@@ -2,6 +2,7 @@ import { showBeastMenu } from "./chenxi-tiles/beast-menu";
 import { showBeastGrowth } from "./beast-evolution";
 import { levelUpBeast, type BeastLevelUp } from "./game/beast-growth";
 import { creditRival, shadowJob, withShadow } from "./game/chenxi-shadow";
+import type { StillPose } from "./board-view";
 import { bindMainline } from "./chenxi-tiles/mainline";
 import { chenxiMainline } from "./data/chenxi-mainline";
 import {
@@ -79,7 +80,7 @@ interface CityControls {
   getSave(): Save;
   update(save: Save, refresh?: boolean): void;
   place(): void;
-  placeRival?(tile: number | null): void;
+  placeRival?(tile: number | null, pose?: StillPose): void;
   animateRival?(from: number, to: number): Promise<void>;
   rivalDice?(values: number[]): void;
   animateStep(from: number, to: number): Promise<void>;
@@ -483,6 +484,8 @@ export function bindChenxiTurns(
   // Landing and Shadow’s response share the turn number persisted at the end.
   roll.onclick = () =>
     void run(async () => {
+      const { shadow } = getSave().chenxi;
+      if (shadow.active) controls.placeRival?.(shadow.tile);
       const effect = deityTurnEffect(getSave());
       const deity = activeDeity(effect.save);
       if (effect.change && deity) {

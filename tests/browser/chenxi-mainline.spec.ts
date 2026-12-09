@@ -650,3 +650,122 @@ for (const [orientation, viewport] of [
     });
   });
 }
+
+const rivalImage = (page: Page) =>
+  page.locator('.board-rival image[visibility="visible"]');
+
+async function expectRivalPose(
+  page: Page,
+  pose: "stand" | "win",
+  awake: boolean,
+) {
+  await expect(rivalImage(page)).toHaveAttribute("data-pose", pose);
+  await expect(rivalImage(page)).toHaveAttribute(
+    "href",
+    new RegExp(`shadow-${awake ? "awake-" : ""}${pose}\\.webp$`),
+  );
+}
+
+const portraitViewport = { width: 390, height: 844 };
+const landscapeViewport = { width: 1440, height: 900 };
+for (const viewport of [portraitViewport, landscapeViewport]) {
+  test.describe(`影的勝利姿勢 ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    async function capturePose(page: Page, event: string) {
+      const directory = process.env.POSE_FIX_SCREENSHOTS;
+      if (directory)
+        await page.screenshot({
+          path: `${directory}/shadow-${event}-${viewport.width}x${viewport.height}.jpg`,
+          quality: 90,
+        });
+    }
+
+    test("對決落敗後覺醒勝利姿勢保留至擲骰", async ({ page }) => {
+      await load(page, { ...ready, chenxi: { ...ready.chenxi, hp: 0 } });
+      await debugAction(page, "meet");
+      await showScene(page, "duel-reveal");
+      await skip(page);
+      await choice(page, "自動戰鬥").click();
+      await finishBattle(page, "戰鬥落敗");
+      await showScene(page, "duel-loss");
+      await expectRivalPose(page, "stand", true);
+      await skip(page);
+      await expect(script(page)).toHaveCount(0);
+      await expectRivalPose(page, "win", true);
+      await expect
+        .poll(async () => {
+          const save = await saved(page);
+          return {
+            version: save.version,
+            losses: save.chenxi.shadow.losses,
+            hasPose: /"[^"]*pose"\s*:/i.test(JSON.stringify(save)),
+          };
+        })
+        .toEqual({ version: 1, losses: 1, hasPose: false });
+      await capturePose(page, "duel-loss");
+
+      const previousRival = await page.locator(".board-rival").elementHandle();
+      await page.setViewportSize(
+        viewport === portraitViewport ? landscapeViewport : portraitViewport,
+      );
+      await expect
+        .poll(() => previousRival.evaluate((node) => node.isConnected))
+        .toBe(false);
+      await expectRivalPose(page, "win", true);
+
+      const reopened = await page.context().newPage();
+      await reopened.goto("/?debug=chenxi");
+      await openSlot(reopened);
+      await expectRivalPose(reopened, "stand", true);
+      await reopened.close();
+
+      await page.locator("#roll").click();
+      await expectRivalPose(page, "stand", true);
+    });
+
+    test("強制收購確認後勝利，下一次移動後站立", async ({ page }) => {
+      await load(page, {
+        ...ready,
+        chenxi: {
+          ...ready.chenxi,
+          districts: { 4: { owner: "player", level: 1, invested: 20000 } },
+          shadow: {
+            ...ready.chenxi.shadow,
+            active: true,
+            tile: 2,
+            cash: 100000,
+          },
+        },
+      });
+      await debugAction(page, "shadowTurn", [1, 1]);
+      await expect(dialog(page)).toContainText("影強制收購了晨光西町二");
+      await expectRivalPose(page, "stand", false);
+      await confirm(page);
+      await expect(dialog(page)).toHaveCount(0);
+      await expectRivalPose(page, "win", false);
+      await capturePose(page, "buyout");
+
+      await debugAction(page, "shadowTurn", [1, 1], true);
+      await expectRivalPose(page, "stand", false);
+      await expect
+        .poll(async () => (await saved(page)).chenxi.shadow.tile)
+        .not.toBe(4);
+    });
+
+    test("玩家對決獲勝後維持站立", async ({ page }) => {
+      await load(page, strong);
+      await debugAction(page, "meet");
+      await showScene(page, "duel-reveal");
+      await skip(page);
+      await choice(page, "自動戰鬥").click();
+      await finishBattle(page, "戰鬥勝利");
+      for (const scene of ["duel-win", "duel-clue", "clue1", "visit"]) {
+        await showScene(page, scene);
+        await skip(page);
+      }
+      await expect(page.locator("#roll")).toBeEnabled();
+      await expectRivalPose(page, "stand", true);
+    });
+  });
+}
