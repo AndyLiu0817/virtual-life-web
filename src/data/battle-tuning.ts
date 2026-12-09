@@ -17,8 +17,6 @@ export const battleTuning = {
   disadvantage: 0.7,
   variance: 0.1,
   defenseDivisor: 2,
-  specialCost: 0.2,
-  specialUses: 1,
   chainPower: 1.5,
   maxWeaken: 0.5,
   maxBreak: 0.6,

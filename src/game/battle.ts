@@ -6,12 +6,7 @@ import {
   heroMaxHp,
 } from "./chenxi-gear";
 import { isBattleItem, type BattleItem } from "./chenxi-items";
-import {
-  battleCards,
-  drawBattleCard,
-  isCardId,
-  type CardId,
-} from "../data/battle-cards";
+import { battleCards, drawBattleCard, type CardId } from "../data/battle-cards";
 import { battleTuning as tuning } from "../data/battle-tuning";
 import {
   beastRank,
@@ -23,6 +18,7 @@ import { jobByName } from "../data/chenxi-jobs";
 import type { EffectKind } from "../data/specials";
 import type { Save } from "./saves";
 
+import { dealHand, evaluateSelection, type HandCard } from "./battle-hand";
 import { applyBeastXp } from "./beast-growth";
 export { gainBeastXp, type ActiveBeast } from "./beast-growth";
 type Stats = { hp: number; attack: number; defense: number; speed: number };
@@ -34,7 +30,7 @@ export type Enemy = Stats & {
   element?: Element;
 };
 export type BattleAction =
-  | { kind: "attack" | "special" }
+  | { kind: "attack" }
   | { kind: "cards"; indices: number[] }
   | { kind: "item"; id: BattleItem };
 export type BattleHealth = { hp: number; enemyHp: number };
@@ -151,13 +147,22 @@ export function encounter(save: Save, random = Math.random): Enemy {
   return { ...beastStats(species, level), species, level };
 }
 
-const damagingCards = new Set<CardId>(["combo", "resonance", "charge"]);
+const damagingCards = new Set<CardId>(["combo", "resonance"]);
+const persistentCards = new Set<CardId>([
+  "power",
+  "berserk",
+  "drain",
+  "initiative",
+  "scan",
+  "wall",
+]);
 
 export class Battle {
   readonly enemy: Enemy;
   readonly hero;
   readonly special;
-  readonly hand;
+  readonly collection: string[];
+  private roundHand?: HandCard[];
   readonly items;
   readonly ally;
   readonly log: string[] = [];
@@ -171,7 +176,7 @@ export class Battle {
   chain?: Element;
   chained = false;
   hurt = false;
-  uses = 0;
+  private readonly appliedCards = new Map<CardId, number>();
   private attackFactor = 1;
   private defenseFactor = 1;
   private drainRate = 0;
@@ -193,7 +198,7 @@ export class Battle {
     this.special = jobByName(save.chenxi.job).specials[
       save.chenxi.jobLevel - 1
     ];
-    this.hand = [...save.chenxi.hand];
+    this.collection = [...save.chenxi.hand];
     const economy = cityEconomy(save);
     this.items = economy && { ...economy.items };
     const beast = save.chenxi.beast;
@@ -218,8 +223,14 @@ export class Battle {
     );
   }
 
-  get canSpecial() {
-    return this.uses < tuning.specialUses;
+  get hand(): readonly HandCard[] {
+    return (this.roundHand ??= dealHand(this.collection, this.random));
+  }
+
+  private spendCards(cards: readonly HandCard[]) {
+    for (const { id, borrowed } of cards) {
+      if (!borrowed) this.collection.splice(this.collection.indexOf(id), 1);
+    }
   }
 
   // Store the resolved HP for this log entry. Later effects of the same
@@ -321,7 +332,7 @@ export class Battle {
     );
   }
 
-  private useSpecial(charged: boolean) {
+  private useSpecial() {
     const before = this.hp / this.hero.hp;
     const {
       name,
@@ -332,14 +343,6 @@ export class Battle {
       fixedCritical,
       effects,
     } = this.special;
-    if (!charged) {
-      this.uses++;
-      this.hp = Math.max(
-        1,
-        this.hp - Math.ceil(this.hero.hp * tuning.specialCost),
-      );
-      this.hurt = true;
-    }
     const strength = lowHpPower && before < 0.5 ? lowHpPower : power;
     this.log.push(`${name}・${description}`);
     let dealt = 0;
@@ -365,6 +368,15 @@ export class Battle {
   }
 
   private useCard(id: CardId) {
+    if (persistentCards.has(id)) {
+      const lastPlayed = this.appliedCards.get(id);
+      if (
+        lastPlayed === this.round ||
+        (lastPlayed !== undefined && id !== "scan")
+      )
+        return;
+      this.appliedCards.set(id, this.round);
+    }
     this.log.push(battleCards[id].name);
     switch (id) {
       case "power":
@@ -401,9 +413,6 @@ export class Battle {
         break;
       case "seal":
         this.seal = true;
-        break;
-      case "charge":
-        this.useSpecial(true);
         break;
       case "scan":
         this.setModifier(id, "break", 0.5, 3);
@@ -474,51 +483,49 @@ export class Battle {
   }
 
   play(action: BattleAction) {
-    if (this.outcome || (action.kind === "special" && !this.canSpecial))
+    if (this.outcome || !["attack", "cards", "item"].includes(action.kind))
       return false;
     if (action.kind === "item" && !this.canUseItem(action.id)) return false;
-    const indices = action.kind === "cards" ? action.indices : [];
-    const cards = indices.map((index) => this.hand[index]).filter(isCardId);
-    if (
-      action.kind === "cards" &&
-      (!cards.length ||
-        cards.length > 2 ||
-        cards.length !== indices.length ||
-        new Set(indices).size !== indices.length ||
-        cards.includes("swap") ||
-        (cards.includes("escape") && cards.length > 1))
-    )
-      return false;
+    const selection =
+      action.kind === "cards"
+        ? evaluateSelection(this.hand, action.indices)
+        : undefined;
+    if (selection && !("cards" in selection)) return false;
+    const cards = selection?.cards ?? [];
+    const ids = cards.map(({ id }) => id);
+    const special = selection?.kind === "special";
     this.chain = undefined;
     this.round++;
-    if (cards.includes("escape")) {
-      this.hand.splice(indices[0], 1);
+    if (ids.includes("escape")) {
+      this.spendCards(cards);
       this.outcome = "escape";
       return true;
     }
     const prioritySpecial =
-      (action.kind === "special" || cards.includes("charge")) &&
-      this.special.effects.some(({ kind }) => kind === "priority");
+      special && this.special.effects.some(({ kind }) => kind === "priority");
     const enemySpeed = this.enemy.speed * (1 - Math.min(1, this.sum("slow")));
     const first =
       action.kind === "item" ||
       this.priority ||
-      cards.includes("initiative") ||
+      (!special && ids.includes("initiative")) ||
       prioritySpecial ||
       this.sum("priority") > 0 ||
       this.hero.speed >= enemySpeed;
     if (!first) this.opponent();
     if (this.hp && this.enemyHp) {
-      if (action.kind === "cards") {
-        [...indices]
-          .sort((a, b) => b - a)
-          .forEach((index) => this.hand.splice(index, 1));
-        for (const id of cards.filter((id) => !damagingCards.has(id)))
+      if (selection) {
+        this.spendCards(cards);
+        const effects = ids.filter(
+          (id) =>
+            id !== "charge" && (!special || battleCards[id].element === "雷"),
+        );
+        for (const id of effects.filter((id) => !damagingCards.has(id)))
           this.useCard(id);
-        for (const id of cards.filter((id) => damagingCards.has(id)))
+        for (const id of effects.filter((id) => damagingCards.has(id)))
           this.useCard(id);
-        const element = battleCards[cards[0]].element;
-        if (cards.length === 2 && element === battleCards[cards[1]].element) {
+        if (special) this.useSpecial();
+        const { element } = selection;
+        if (selection.kind === "chain" && element) {
           this.chain = element;
           this.chained = true;
           this.log.push(`靈能連鎖・${element}`);
@@ -533,13 +540,13 @@ export class Battle {
         this.items![action.id]--;
         this.log.push(`使用${shopItems[action.id].name}`);
         this.heal(this.hero.hp * shopItems[action.id].heal);
-      } else if (action.kind === "special") this.useSpecial(false);
-      else this.strike("普通攻擊", this.hero.attack, 1);
+      } else this.strike("普通攻擊", this.hero.attack, 1);
       if (this.round === 1 && action.kind !== "item") this.assist();
     }
     if (first && this.hp && this.enemyHp) this.opponent();
     if (!this.hp) this.outcome = "loss";
     else if (!this.enemyHp) this.outcome = "win";
+    else this.roundHand = undefined;
     return true;
   }
 
@@ -555,7 +562,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   const chenxi = {
     ...save.chenxi,
     hp: battle.hp,
-    hand: [...battle.hand],
+    hand: [...battle.collection],
     battles: { ...save.chenxi.battles },
   };
   if (battle.items)

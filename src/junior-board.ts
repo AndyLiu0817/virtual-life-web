@@ -1,6 +1,5 @@
 import { chenxiMainline } from "./data/chenxi-mainline";
 import { openAudioDialog, playEffect } from "./audio";
-import { openAudioSettings } from "./audio-settings";
 import { collectStory } from "./game/main-story";
 import { rememberStory, showStoryFragment } from "./story-view";
 import { activityPrompt, promptForClub, promptForShop } from "./activity-view";
@@ -251,7 +250,6 @@ function showBoard(
   };
 
   notice.textContent = message;
-  find<HTMLButtonElement>("#board-audio").onclick = openAudioSettings;
   find("#board-gallery").dataset.audioAction = "";
   find<HTMLButtonElement>("#save").onclick = () => {
     hud.closeMenu(false);

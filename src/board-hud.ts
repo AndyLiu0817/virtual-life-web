@@ -1,3 +1,4 @@
+import { openAudioSettings } from "./audio-settings";
 import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
@@ -200,6 +201,8 @@ export function boardHud(root: HTMLElement, turns: number) {
     ?.querySelector(".board-map")
     ?.addEventListener("click", () => closeMenu());
   close.onclick = () => closeMenu();
+  menu.querySelector<HTMLButtonElement>("#board-audio")!.onclick =
+    openAudioSettings;
   root.onkeydown = (event) => {
     if (event.key === "Escape" && !menu.hidden) {
       event.preventDefault();

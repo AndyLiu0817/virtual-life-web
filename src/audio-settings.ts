@@ -3,6 +3,7 @@ import {
   readAudioSettings,
   updateAudioSettings,
 } from "./audio";
+import { battleTimerEnabled, setBattleTimerEnabled } from "./battle-settings";
 import "./audio-settings.css";
 
 export function openAudioSettings() {
@@ -23,6 +24,7 @@ export function openAudioSettings() {
     </fieldset>`,
       )
       .join("")}
+    <label class="audio-mute"><input name="battleTimer" type="checkbox">戰鬥限時</label>
     <button class="action" autofocus>關閉</button>
   </form>`;
   const settings = readAudioSettings();
@@ -50,6 +52,9 @@ export function openAudioSettings() {
       updateAudioSettings(settings);
     };
   }
+  const timer = dialog.querySelector<HTMLInputElement>('[name="battleTimer"]')!;
+  timer.checked = battleTimerEnabled();
+  timer.onchange = () => setBattleTimerEnabled(timer.checked);
   document.body.append(dialog);
   openAudioDialog(dialog);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
