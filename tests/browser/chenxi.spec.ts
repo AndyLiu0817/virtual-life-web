@@ -978,7 +978,13 @@ for (const [direction, viewport] of [
       await expect(
         page.locator('.battle-hit[aria-label^="爍芯・赫閃 −"]'),
       ).toBeInViewport({ ratio: 1 });
-      await expect(page.getByText("爍芯 助攻", { exact: true })).toBeVisible();
+      const skillPlate = page.locator(
+        '.battle-skill-plate[data-side="ally"][data-phase="strike"]',
+      );
+      await expect(skillPlate).toBeVisible();
+      await expect(skillPlate.locator("small")).toHaveText("爍芯 助攻");
+      await expect(skillPlate.locator("strong")).toHaveText("赫閃");
+      await expect(page.locator("[data-assist]")).toHaveText("爍芯 助攻");
       await capture(page, "assist");
       await page.clock.runFor(1010);
       await page.clock.resume();
