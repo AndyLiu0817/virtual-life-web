@@ -286,17 +286,29 @@ export function playBattle(
           : selection.kind === "wild-alone"
             ? selection.reason
             : "組合提示";
+      const specialLabel = `必殺・<wbr><span class="battle-move-name">${special.name}</span>`;
+      const cardReasons = hand.map(({ id }, index) => {
+        const restriction = normalCardRestrictions[id];
+        if (restriction || selected.has(index)) return restriction ?? "";
+        const candidate = evaluateSelection(hand, [...indices, index]);
+        return candidate.kind === "invalid" ? candidate.reason : "";
+      });
+      const blockedReason =
+        indices.length && selection.kind !== "wild-alone"
+          ? cardReasons
+              .find(
+                (reason, index) =>
+                  reason && !normalCardRestrictions[hand[index].id],
+              )
+              ?.replace(/^已選(.)屬性，不能混搭$/, "$1屬性不可混搭")
+          : undefined;
       const comboDetail = specialReady
         ? special.description
-        : indices.length === 3
-          ? "已選滿 3 張"
-          : selection.kind === "chain"
-            ? `再 1 張${element}屬性可發動必殺`
-            : element
-              ? `已選${element}屬性，不能混搭`
-              : indices.length
-                ? ""
-                : "選 1～3 張卡";
+        : selection.kind === "chain" && indices.length < 3
+          ? `再 1 張${element}屬性<wbr>可發動必殺`
+          : indices.length
+            ? ""
+            : "選 1～3 張卡";
       const comboColor = element ? `style="--element:${color(element)}"` : "";
       const countdown = remaining();
       dialog.innerHTML = `<main class="battle-play">
@@ -337,20 +349,21 @@ export function playBattle(
               .map(({ id, borrowed }, index) => {
                 const card = battleCards[id];
                 const pressed = selected.has(index);
-                const candidate = pressed
-                  ? selection
-                  : evaluateSelection(hand, [...indices, index]);
-                const reason =
-                  normalCardRestrictions[id] ??
-                  (candidate.kind === "invalid" ? candidate.reason : "");
+                const reason = cardReasons[index];
                 const hint = reason || card.description;
                 const slot = index % 4;
                 return `<div class="battle-card-slot">
                 ${pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" style="--slot:${slot}">${hint}</span>` : ""}
                 <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" style="--element:${color(card.element)}">
-                  <strong><i>${card.element}</i>${card.name}</strong>
+                  <span class="battle-card-heading">
+                    <i>${card.element}</i>
+                    <span class="battle-card-markers" aria-hidden="true">
+                      ${borrowed ? '<span class="battle-card-loan">借</span>' : ""}
+                      ${pressed ? '<span class="battle-card-check"></span>' : ""}
+                    </span>
+                  </span>
+                  <strong>${card.name}</strong>
                   <span class="battle-card-symbol" data-element="${card.element}" aria-hidden="true"></span>
-                  ${borrowed ? '<span class="battle-card-loan" aria-hidden="true">借</span>' : ""}
                   <b>${shortEffects[id]}</b>
                 </button></div>`;
               })
@@ -358,9 +371,9 @@ export function playBattle(
           </section>
           <div class="battle-actions">
             ${button("普通攻擊", "attack", locked)}
-            <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor}` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? comboTitle : '<span aria-hidden="true"></span>出牌'}</button>
+            <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : '<span class="battle-card-play-icon" aria-hidden="true"></span>出牌'}</button>
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
-            <div class="battle-combo" aria-live="polite" aria-atomic="true" ${comboColor}><strong>${comboTitle}</strong>${comboDetail ? `<span>${comboDetail}</span>` : ""}</div>
+            <div class="battle-combo" aria-live="polite" aria-atomic="true" ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
             ${
               battle.items
                 ? `<div class="battle-utility">${button("道具", "items", locked)}${button("自動結束", "auto", locked)}</div>`
