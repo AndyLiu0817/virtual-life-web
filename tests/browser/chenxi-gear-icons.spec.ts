@@ -118,8 +118,8 @@ for (const [orientation, viewport] of [
 
     test("購買、賣出、背包穿戴與卸下", async ({ page }) => {
       const shop = await openShop(page);
-      await expect(shop.locator(gearIcons)).toHaveCount(0);
-      await expect(shop.locator(".has-icon")).toHaveCount(0);
+      await expectIcons(shop.locator("article"), 3);
+      await expect(shop.locator(".has-icon")).toHaveCount(3);
       await shop.getByRole("button", { name: "卡片" }).click();
       await expect(shop.locator(gearIcons)).toHaveCount(0);
       await expect(shop.locator(".has-icon")).toHaveCount(0);
@@ -147,7 +147,7 @@ for (const [orientation, viewport] of [
       const bag = await openBag(page, shop);
       const gearRows = bag.locator("article").filter({ hasText: /Lv1/ });
       await expectIcons(gearRows, 5);
-      await expect(bag.locator(gearIcons)).toHaveCount(5);
+      await expect(bag.locator(gearIcons)).toHaveCount(8);
       if (orientation === "portrait") {
         await bag
           .getByRole("heading", { name: "主角裝備" })
@@ -175,9 +175,10 @@ for (const [orientation, viewport] of [
       });
 
       const shop = await openShop(page);
+      await expect.poll(() => failedUrls.size).toBe(3);
       await shop.getByRole("button", { name: "裝備" }).click();
       await expect(shop.locator("article")).toHaveCount(gearStock.length);
-      await expect.poll(() => failedUrls.size).toBe(gearStock.length);
+      await expect.poll(() => failedUrls.size).toBe(gearStock.length + 3);
       await expect(shop.locator(gearIcons)).toHaveCount(0);
       await expect(shop.locator(".has-icon")).toHaveCount(0);
       const weapon = row(shop, "武器 Lv1");

@@ -14,7 +14,7 @@ import {
 import { itemRestriction, mapItemIds, useMapItem } from "../game/chenxi-items";
 import type { Save } from "../game/saves";
 import { cityDialog } from "./dialog";
-import { gearIcon, removeFailedGearIcon } from "./gear-icon";
+import { gearIcon, itemIcon, removeFailedGearIcon } from "./gear-icon";
 
 export async function showItems(
   app: HTMLElement,
@@ -45,7 +45,8 @@ export async function showItems(
       <section><h3>回復道具</h3>${mapItemIds
         .map((id) => {
           const reason = itemRestriction(save, id);
-          return `<article><strong>${shopItems[id].name} × ${items[id]}</strong>
+          const icon = itemIcon(id);
+          return `<article${icon ? ' class="has-icon"' : ""}>${icon}<strong>${shopItems[id].name} × ${items[id]}</strong>
           ${action(reason || "使用", (s) => useMapItem(s, id), !!reason)}</article>`;
         })
         .join("")}</section>

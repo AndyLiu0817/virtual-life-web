@@ -1,6 +1,7 @@
 import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
+import { npcPortrait } from "./npc-art";
 import { shadowExpression, shadowPortrait } from "./shadow-art";
 import "./script-player.css";
 
@@ -71,7 +72,7 @@ export async function playScript(
     await new Promise<void>((resolve) => {
       let index = 0;
       function showLine() {
-        const { who, text, shadow, expression } = lines[index];
+        const { who, text, protagonist, shadow, expression } = lines[index];
         speaker.hidden = !who || who === "旁白";
         speaker.textContent = speaker.hidden ? "" : who;
         copy.textContent = text;
@@ -79,7 +80,7 @@ export async function playScript(
         showPortrait(
           shadow
             ? shadowPortrait(shadowExpression(vars.awakened, expression))
-            : undefined,
+            : npcPortrait(protagonist ? undefined : who),
           !!shadow,
         );
       }
