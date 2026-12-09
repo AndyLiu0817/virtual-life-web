@@ -55,13 +55,24 @@
    "role": "晶稜突刺",
    "skill": "稜衝",
    "anchor": [
-    0.82,
+    0.97,
     0.5
    ],
-   "width_in_actor_heights": 1.7,
-   "timing_ms": "290–390：沿 head→hit 飛行 90–100 ms，ease-in；起點取路徑 12%，終點 97%；0.6 倍→1 倍→0.8 倍淡出",
+   "width_in_actor_heights": 1.6,
+   "timing_ms": "190–290 蓄勢：晶稜在稜尖前方現身（沿攻擊線），尖端在稜尖前方 d0=max(晶體長, 0.55×距離)+0.25h 處，由 0.4 倍放大到 1 倍，不移動；290–322 突刺：尖端沿攻擊線飛到 hit（32 ms，ease-in）；322–420 命中後碎掉淡出（0.85 倍）",
    "blend": "normal",
-   "note": "圖朝右（尖端在右、拖尾在左），用 rotate(atan2) 轉向"
+   "note": "圖朝右（尖端在右、短拖尾在左）。定位點＝尖端，所以尖端位置＝head + d×(cos ang, sin ang)。蓄勢時晶體尾端在稜尖附近、尖端朝目標；命中時尖端落在 hit。",
+   "tip": {
+    "x": 0.97,
+    "direction": "right",
+    "note": "尖端在圖的右端（x≈97%）；左端是短拖尾（已縮短，避免誤讀成尖端）"
+   },
+   "base": {
+    "x": 0.5,
+    "note": "晶體尾端（兩側鰭的根部）"
+   },
+   "rotation": "rotate(atan2(hit.y - head.y, hit.x - head.x))，以尖端為旋轉中心；兩個方向都適用：對手（左上）→我方（下方）約 +90°，我方（右下）→對手（左上）約 −125°",
+   "reference_point": "wrapper 的定位點＝尖端"
   },
   {
    "file": "prism_burst_1.webp",
