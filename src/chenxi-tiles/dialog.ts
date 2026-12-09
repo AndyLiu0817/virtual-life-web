@@ -29,6 +29,7 @@ export async function cityChoice(
   detail: string,
   choices: Choice[],
   required = false,
+  signal?: AbortSignal,
 ) {
   const { dialog, closed, open } = cityDialog(app, title, "chenxi-a-choice");
   dialog.innerHTML =
@@ -45,7 +46,11 @@ export async function cityChoice(
   });
   if (required)
     dialog.addEventListener("cancel", (event) => event.preventDefault());
+  const cancel = () => dialog.close();
+  signal?.addEventListener("abort", cancel, { once: true });
   open();
+  if (signal?.aborted) cancel();
   await closed;
+  signal?.removeEventListener("abort", cancel);
   return dialog.returnValue === "" ? -1 : Number(dialog.returnValue);
 }

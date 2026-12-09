@@ -663,6 +663,25 @@ async function checkControls(
       expect(overlaps(box, actions!)).toBe(false);
     if (await control.isEnabled()) await control.click({ trial: true });
   }
+  const regions = await battle
+    .locator(".battle-hand, .battle-actions, .battle-timer, .battle-hp")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON() as Box),
+    );
+  for (const [index, box] of regions.entries()) {
+    for (const other of regions.slice(index + 1))
+      expect(overlaps(box, other)).toBe(false);
+  }
+  const combo = (await battle.locator(".battle-combo").boundingBox())!;
+  for (const control of await battle.locator(".battle-actions button").all())
+    expect(overlaps(combo, (await control.boundingBox())!)).toBe(false);
+  expect(
+    await battle.evaluate(
+      (node) =>
+        node.scrollHeight === node.clientHeight &&
+        node.scrollWidth === node.clientWidth,
+    ),
+  ).toBe(true);
 }
 
 async function checkArenaCue(page: Page, selector: string) {
@@ -719,6 +738,7 @@ for (const [direction, viewport] of [
           stats: { ...city.stats, fitness: 250 },
           chenxi: {
             ...legacy,
+            hand: ["power", "berserk", "power", "berserk", "wall", "dodge"],
             story: { ...legacy.story, shadowIntroSeen: true, awakened: true },
           } as Save["chenxi"],
         },
@@ -744,26 +764,56 @@ for (const [direction, viewport] of [
       ).toContainText("暴擊・火・普通");
       await expect
         .poll(async () => (await saved(page)).chenxi.hand)
-        .toEqual(["critical"]);
-      await expect(page.locator("#battle-hand")).toHaveText("戰鬥卡 1");
+        .toEqual([
+          "power",
+          "berserk",
+          "power",
+          "berserk",
+          "wall",
+          "dodge",
+          "critical",
+        ]);
+      await expect(page.locator("#battle-hand")).toHaveText("戰鬥卡 7");
       await page
         .getByRole("dialog", { name: "抽到戰鬥卡" })
         .getByRole("button", { name: "確定" })
         .click();
-      await page.getByRole("button", { name: "戰鬥卡 1" }).click();
+      await page.getByRole("button", { name: "戰鬥卡 7" }).click();
       const hand = page.getByRole("dialog", { name: "戰鬥卡" });
       await expect(hand).toContainText("暴擊");
       await hand.getByRole("button", { name: "關閉" }).click();
-      await menu(page, "滿手牌");
+      const captureCards = async (scene: string) => {
+        const directory = process.env.CARD_VL2_SCREENSHOTS;
+        if (directory)
+          await page.screenshot({
+            path: `${directory}/${viewport.width}x${viewport.height}/${scene}.jpg`,
+            type: "jpeg",
+            quality: 88,
+          });
+      };
+      await menu(page, "音訊設定");
+      const settings = page.getByRole("dialog", { name: "音訊設定" });
+      await expect(
+        settings.getByRole("checkbox", { name: "戰鬥限時" }),
+      ).toBeChecked();
+      await captureCards("07-settings");
+      await settings.getByRole("button", { name: "關閉" }).click();
+      await page.getByRole("button", { name: "關閉選單" }).click();
+      await page.clock.install();
       await menu(page, "平常戰");
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
       await page.getByRole("button", { name: "親自戰鬥" }).click();
-      const battle = page.locator(".battle-view");
+      const battle = page.locator(".battle-session");
       await expect(page.locator("#roll")).toBeDisabled();
       const cards = battle.locator(".battle-hand button");
       await expect(cards).toHaveCount(8);
+      await expect(battle.locator(".battle-card-loan")).toHaveCount(1);
       await expect(
-        battle.getByRole("button", { name: "下一頁" }),
-      ).toBeEnabled();
+        battle.getByRole("button", { name: /上一頁|下一頁/ }),
+      ).toHaveCount(0);
+      await expect(
+        battle.locator('[data-battle-action="special"]'),
+      ).toHaveCount(0);
       const cardRows = await cards.evaluateAll((nodes) =>
         nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
       );
@@ -777,57 +827,83 @@ for (const [direction, viewport] of [
         battle.locator(".battle-opponent .battle-sprite-crop img"),
       ).toHaveAttribute("alt", "裂稜");
       await capture(page, "hunter-lieleng");
-      await battle.getByRole("button", { name: "下一頁" }).press("Enter");
-      await expect(cards).toHaveCount(8);
-      await battle.getByRole("button", { name: "上一頁" }).press("Enter");
-      await expect(cards).toHaveCount(8);
-      await battle.getByRole("button", { name: "普通攻擊" }).focus();
-      const auto = battle.getByRole("button", { name: "自動結束" });
-      expect((await auto.boundingBox())!.height).toBeLessThan(
-        (await battle
-          .getByRole("button", { name: "出牌", exact: true })
-          .boundingBox())!.height,
-      );
-      await expect(battle.locator(".battle-special")).toHaveCount(0);
-      await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
-      await expect(battle.locator(".battle-combat-stats")).toHaveText(
-        /攻擊力：[\d,.]+防禦力：[\d,.]+/,
-      );
-      const beforeStats = await battle
-        .locator(".battle-combat-stats")
-        .textContent();
-      await expect(
-        battle.getByRole("button", { name: "普通攻擊" }),
-      ).toBeFocused();
+      await captureCards("05-borrowed");
+      const attack = battle.getByRole("button", { name: "普通攻擊" });
+      await expect(attack).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(
-        battle.getByRole("button", { name: /必殺技.*拚命三郎/ }),
+        battle.getByRole("button", { name: "道具", exact: true }),
       ).toBeFocused();
-      const berserk = battle.getByRole("button", { name: /^狂化/ });
+      await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
+      const stats = battle.locator(".battle-combat-stats");
+      await expect(stats).toHaveText(/攻擊力：[\d,.]+防禦力：[\d,.]+/);
+      const beforeStats = await stats.textContent();
+
+      const water = battle.locator('button[data-element="水"]').first();
+      await water.click();
+      await expect(water).toHaveAttribute("aria-pressed", "true");
+      await captureCards("01-selection");
+      await water.click();
+
+      const berserk = battle.getByRole("button", { name: /^狂化/ }).first();
       await berserk.focus();
       await page.keyboard.press("Space");
-      await battle.getByRole("button", { name: /^暴擊/ }).click();
       await expect(berserk).toHaveAttribute("aria-pressed", "true");
-      await capture(page, "playing-cards");
+      await expect(water).toBeDisabled();
+      await expect(water).toHaveAttribute("title", "已選火屬性，不能混搭");
+      const wood = battle.locator('button[data-element="木"]').first();
+      const earth = battle.locator('button[data-element="土"]').first();
+      await expect(wood).toBeDisabled();
+      await expect(earth).toBeDisabled();
+      await captureCards("02-incompatible");
+      await berserk.click();
+      await expect(water).toBeEnabled();
+      await expect(wood).toBeEnabled();
+      await expect(earth).toBeEnabled();
+      await berserk.click();
+
+      const combo = battle.locator(".battle-combo");
+      await battle.getByRole("button", { name: /^暴擊/ }).click();
+      await expect(combo).toContainText("靈能連鎖・火");
+      await expect(combo).toContainText("再 1 張火屬性可發動必殺");
+      await captureCards("03-chain");
+      await page.clock.runFor(31_000);
+      await expect(battle.getByRole("timer")).toHaveText("05");
+      await expect(battle.getByRole("timer")).toHaveAttribute(
+        "data-urgent",
+        "",
+      );
+      await captureCards("06-five-seconds");
       await battle
         .getByRole("button", { name: "出牌", exact: true })
         .press("Enter");
       await expect(battle.locator(".battle-chain")).toHaveText("靈能連鎖・火");
       await checkArenaCue(page, ".battle-chain");
       await capture(page, "chain");
-      expect(
-        await battle.locator(".battle-combat-stats").textContent(),
-      ).not.toBe(beforeStats);
-      await expect(battle.locator(".battle-combat-stats")).toHaveText(
-        /攻擊力：30防禦力：7\.7/,
-      );
+      await page.clock.runFor(3500);
+      expect(await stats.textContent()).not.toBe(beforeStats);
+      await expect(stats).toHaveText(/攻擊力：30防禦力：7\.7/);
       await expect(battle.locator(".battle-chain")).toHaveCount(0);
-      await battle.getByRole("button", { name: /必殺技.*拚命三郎/ }).click();
+      for (const card of await battle
+        .locator('button[data-element="火"]:not(:has(.battle-card-loan))')
+        .all())
+        await card.click();
+      const special = battle.getByRole("button", { name: "必殺・拚命三郎" });
+      await expect(combo).toContainText("必殺・拚命三郎");
+      await expect(battle.locator(".battle-hand button:disabled")).toHaveCount(
+        5,
+      );
+      await expect(special).toBeEnabled();
+      await checkControls(page, viewport);
+      await captureCards("04-special");
+      await special.click();
       await expect(battle.locator(".battle-special-cue")).toHaveText(
         "拚命三郎",
       );
       await checkArenaCue(page, ".battle-special-cue");
       await capture(page, "special");
+      await page.clock.runFor(3500);
+      await page.clock.resume();
       await expect(battle.locator(".battle-outcome")).toHaveText("戰鬥勝利");
       await expect(battleResult(page).locator("dl > div")).toHaveText([
         "回合2",
@@ -847,6 +923,8 @@ for (const [direction, viewport] of [
             beast: { level: 2, xp: 10 },
             battles: { wins: 1, thugWins: 1, styleWins: 1 },
             weaknesses: 1,
+            hand: ["wall", "dodge", "critical"],
+            hp: 69,
           },
         });
       await capture(page, "victory");
@@ -1270,3 +1348,159 @@ for (const [direction, viewport, rotated] of [
     });
   });
 }
+
+for (const [scenario, hand, expectedHand] of [
+  ["未選牌", [], ["critical"]],
+  ["單選萬用卡", ["charge"], ["charge", "critical"]],
+  ["三張同屬性", ["power", "berserk", "charge"], ["critical"]],
+  ["選中借用牌", [], ["critical"]],
+] as const) {
+  test(`戰鬥限時到期依目前選牌行動・${scenario}`, async ({ page }) => {
+    await load(
+      page,
+      {
+        ...readyCity,
+        chenxi: {
+          ...readyCity.chenxi,
+          job: "保全",
+          jobLevel: 3,
+          hand: [...hand],
+        },
+      },
+      "chenxi",
+    );
+    await page.clock.install();
+    await menu(page, "平常戰");
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    await page.getByRole("button", { name: "親自戰鬥" }).click();
+
+    const battle = page.locator(".battle-session");
+    const timer = battle.getByRole("timer");
+    const playerHp = Number(
+      await battle
+        .getByRole("progressbar", { name: "主角 HP" })
+        .getAttribute("max"),
+    );
+    await expect(timer).toHaveText("36");
+    if (scenario === "單選萬用卡" || scenario === "三張同屬性")
+      await battle.getByRole("button", { name: /^萬用卡/ }).click();
+    if (scenario === "單選萬用卡") {
+      await expect(
+        battle.getByRole("button", { name: "出牌", exact: true }),
+      ).toBeDisabled();
+      await expect(battle.locator(".battle-combo")).toHaveText(
+        "需要搭配同屬性卡",
+      );
+    } else if (scenario === "三張同屬性") {
+      await battle.getByRole("button", { name: /^力量加倍/ }).click();
+      await battle.getByRole("button", { name: /^狂化/ }).click();
+      await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
+    } else if (scenario === "選中借用牌") {
+      const borrowedCombo = battle.getByRole("button", { name: /^連擊/ });
+      await expect(borrowedCombo.locator(".battle-card-loan")).toHaveText("借");
+      await borrowedCombo.click();
+    } else {
+      const reportHidden = (hidden: boolean) =>
+        page.evaluate((value) => {
+          Object.defineProperty(document, "hidden", {
+            configurable: true,
+            value,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+        }, hidden);
+      await page.clock.runFor(4000);
+      await expect(timer).toHaveText("32");
+      await reportHidden(true);
+      await page.clock.fastForward(60_000);
+      await expect(timer).toHaveText("32");
+      await expect(battle).toHaveAttribute("data-round", "0");
+      await reportHidden(false);
+      await page.clock.runFor(27_000);
+      await battle.getByRole("button", { name: "道具", exact: true }).click();
+      await expect(
+        page.getByRole("dialog", { name: "戰鬥道具" }),
+      ).toBeVisible();
+    }
+
+    if (scenario !== "未選牌") await page.clock.runFor(31_000);
+    await expect(timer).toHaveText("05");
+    await page.clock.runFor(4999);
+    await expect(battle).toHaveAttribute("data-round", "0");
+    await page.clock.runFor(1);
+    await expect(battle).toHaveAttribute("data-round", "1");
+    await expect(timer).toHaveText("00");
+    await expect(page.getByRole("dialog", { name: "戰鬥道具" })).toHaveCount(0);
+    if (scenario === "三張同屬性")
+      await expect(battle.locator(".battle-special-cue")).toHaveText(
+        "絕對守衛",
+      );
+    else await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
+    await page.clock.runFor(290);
+    const strike =
+      scenario === "三張同屬性"
+        ? "絕對守衛"
+        : scenario === "選中借用牌"
+          ? "連擊"
+          : "普通攻擊";
+    await expect(
+      battle.locator(`.battle-hit[aria-label^="${strike} −"]`),
+    ).toBeVisible();
+    await page.clock.runFor(3000);
+    const result = battleResult(page);
+    await expect(result).toContainText("+500 元");
+    await expect(battle.locator(".battle-log")).toHaveText("");
+    await expect
+      .poll(() => saved(page))
+      .toMatchObject({
+        cash: city.cash + 500,
+        chenxi: {
+          hand: expectedHand,
+          hp: playerHp,
+          battles: { wins: 1, styleWins: 1 },
+        },
+      });
+    await page.clock.fastForward(40_000);
+    await expect(battle).toHaveAttribute("data-round", "1");
+    await expect(result).toBeVisible();
+  });
+}
+
+test("關閉戰鬥限時可跨重新整理，戰鬥不倒數或自動出招", async ({ page }) => {
+  await load(page, readyCity, "chenxi");
+  await page.reload();
+  await page.getByText("其他", { exact: true }).click();
+  await page.locator("#title-audio").click();
+  const settings = page.getByRole("dialog", { name: "音訊設定" });
+  const timerSetting = settings.getByRole("checkbox", { name: "戰鬥限時" });
+  await timerSetting.uncheck();
+  await settings.getByRole("button", { name: "關閉" }).click();
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("virtual-life-web.battle") ?? "{}")
+            .timer,
+      ),
+    )
+    .toBe(false);
+  await page.getByRole("button", { name: "繼續遊戲" }).click();
+  await page.locator("#use-0").click();
+  await menu(page, "音訊設定");
+  await expect(timerSetting).not.toBeChecked();
+  await settings.getByRole("button", { name: "關閉" }).click();
+  await page.getByRole("button", { name: "關閉選單" }).click();
+  await page.clock.install();
+  await menu(page, "平常戰");
+  await page.getByRole("button", { name: "親自戰鬥" }).click();
+  const battle = page.locator(".battle-session");
+  await expect(battle.getByRole("timer")).toHaveCount(0);
+  await page.clock.fastForward(72_000);
+  await expect(battle).toHaveAttribute("data-round", "0");
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({
+      cash: city.cash,
+      chenxi: { hand: [], battles: { wins: 0 } },
+    });
+});

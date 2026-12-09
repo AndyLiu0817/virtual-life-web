@@ -69,8 +69,8 @@ export const battleCards = {
     rarity: "普通",
   },
   charge: {
-    name: "必殺充能",
-    description: "立刻放出必殺技，不扣 HP",
+    name: "萬用卡",
+    description: "算 1 張任何屬性，用來湊同屬性的 2 張連鎖或 3 張必殺",
     element: "雷",
     rarity: "傳說",
   },
