@@ -1,0 +1,476 @@
+{
+  "mohuan": {
+    "note": "影的墨環色版（#07 閃稜／雷環／霆冕）。alpha 與對應原圖逐像素相同；畫布、baseline_y 與對應原圖相同（見 art/battle-anim/process_info.json 的 beast07_*）。霆冕 4 張為 Andy 核可後的提亮版。",
+    "replaces_in_shadow_duel": {
+      "art/beasts/spirit_beast_07_stage1_shanleng_mohuan.png": "art/beasts/spirit_beast_07_stage1_shanleng.png",
+      "art/beasts/spirit_beast_07_stage2_leihuan_mohuan.png": "art/beasts/spirit_beast_07_stage2_leihuan.png",
+      "art/beasts/spirit_beast_07_stage3_tingmian_mohuan.png": "art/beasts/spirit_beast_07_stage3_tingmian.png",
+      "art/battle-anim/beast07_shanleng_mohuan_charge.webp": "art/battle-anim/beast07_shanleng_charge.webp",
+      "art/battle-anim/beast07_shanleng_mohuan_attack.webp": "art/battle-anim/beast07_shanleng_attack.webp",
+      "art/battle-anim/beast07_shanleng_mohuan_hit.webp": "art/battle-anim/beast07_shanleng_hit.webp",
+      "art/battle-anim/beast07_leihuan_mohuan_charge.webp": "art/battle-anim/beast07_leihuan_charge.webp",
+      "art/battle-anim/beast07_leihuan_mohuan_attack.webp": "art/battle-anim/beast07_leihuan_attack.webp",
+      "art/battle-anim/beast07_leihuan_mohuan_hit.webp": "art/battle-anim/beast07_leihuan_hit.webp",
+      "art/battle-anim/beast07_tingmian_mohuan_charge.webp": "art/battle-anim/beast07_tingmian_charge.webp",
+      "art/battle-anim/beast07_tingmian_mohuan_attack.webp": "art/battle-anim/beast07_tingmian_attack.webp",
+      "art/battle-anim/beast07_tingmian_mohuan_hit.webp": "art/battle-anim/beast07_tingmian_hit.webp"
+    }
+  },
+  "commute_sprite_anchors": {
+    "commute_boy": {
+      "canvas": [
+        338,
+        580
+      ],
+      "foot_y": 568
+    },
+    "commute_girl": {
+      "canvas": [
+        348,
+        602
+      ],
+      "foot_y": 590
+    },
+    "commute_ped": {
+      "canvas": [
+        241,
+        640
+      ],
+      "foot_y": 628
+    },
+    "commute_scooter": {
+      "canvas": [
+        296,
+        625
+      ],
+      "foot_y": 613
+    }
+  },
+  "files": [
+    {
+      "file": "art/battle-anim/beast07_leihuan_mohuan_attack.webp",
+      "md5": "c2865adac2bba67b8fb92420d36c9afe",
+      "bytes": 128102,
+      "size": [
+        470,
+        434
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_leihuan_mohuan_charge.webp",
+      "md5": "ff35953c7ea00e5bef9575ec590560c3",
+      "bytes": 117464,
+      "size": [
+        470,
+        434
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_leihuan_mohuan_hit.webp",
+      "md5": "a71b7c9811b97455475a2076d346890d",
+      "bytes": 128272,
+      "size": [
+        470,
+        434
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_shanleng_mohuan_attack.webp",
+      "md5": "d62f1d52cf9fb7700d82fad828edc2c7",
+      "bytes": 126700,
+      "size": [
+        450,
+        479
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_shanleng_mohuan_charge.webp",
+      "md5": "a608cda93c155f7174bf203a23d78f0d",
+      "bytes": 132038,
+      "size": [
+        450,
+        479
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_shanleng_mohuan_hit.webp",
+      "md5": "f4d92bae2cf87f608749f1c3aa14c0cf",
+      "bytes": 131634,
+      "size": [
+        450,
+        479
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_tingmian_mohuan_attack.webp",
+      "md5": "3fa37ff376cba6591823b9abcf1708fa",
+      "bytes": 119266,
+      "size": [
+        504,
+        489
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_tingmian_mohuan_charge.webp",
+      "md5": "6b069e1c3aa63c214281c029b85a5dc8",
+      "bytes": 126530,
+      "size": [
+        504,
+        489
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/battle-anim/beast07_tingmian_mohuan_hit.webp",
+      "md5": "fe075960ba17068452f407f19b237e90",
+      "bytes": 128142,
+      "size": [
+        504,
+        489
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/beasts/spirit_beast_07_stage1_shanleng_mohuan.png",
+      "md5": "e2dfd27382353fcea4e1ecab6f340f48",
+      "bytes": 809065,
+      "size": [
+        865,
+        997
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/beasts/spirit_beast_07_stage2_leihuan_mohuan.png",
+      "md5": "3db56e658eb62262e6288b4b33295710",
+      "bytes": 903982,
+      "size": [
+        972,
+        975
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "art/beasts/spirit_beast_07_stage3_tingmian_mohuan.png",
+      "md5": "93f8bdca1bba2a8c248c51771805520d",
+      "bytes": 916570,
+      "size": [
+        1087,
+        954
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_gate_landscape.jpg",
+      "md5": "dcac1d81ef86cd8037c7782d91be18f3",
+      "bytes": 177274,
+      "size": [
+        1280,
+        720
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_gate_portrait.jpg",
+      "md5": "e806315f171b6bdf371c118c41d7a67a",
+      "bytes": 176876,
+      "size": [
+        720,
+        1280
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_geometry.json",
+      "md5": "b2af58ee1c6ddd895a9beade4418fe90",
+      "bytes": 1697
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_landscape_p0.jpg",
+      "md5": "fb9855f4830a9a3933eb3e450afbd591",
+      "bytes": 197909,
+      "size": [
+        1280,
+        720
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_landscape_p1.jpg",
+      "md5": "ee17012473c457909831043cd4646a6e",
+      "bytes": 197657,
+      "size": [
+        1280,
+        720
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_landscape_p2.jpg",
+      "md5": "31f5b9bd2778655743910723f3f6aea1",
+      "bytes": 197827,
+      "size": [
+        1280,
+        720
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_landscape_p3.jpg",
+      "md5": "db92cd88892032a619594ed18a595d9b",
+      "bytes": 198227,
+      "size": [
+        1280,
+        720
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_portrait_p0.jpg",
+      "md5": "605199b47c99aec64b9aec673f10c2ef",
+      "bytes": 186113,
+      "size": [
+        720,
+        1280
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_portrait_p1.jpg",
+      "md5": "327275813e0d2b53d00199a8b693ce61",
+      "bytes": 186382,
+      "size": [
+        720,
+        1280
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_portrait_p2.jpg",
+      "md5": "7c92f5ea0c33ac8b686e872f093f69bb",
+      "bytes": 186437,
+      "size": [
+        720,
+        1280
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/bg/commute_street_portrait_p3.jpg",
+      "md5": "9de88245a8e2fe68d7d06c6035c19fc5",
+      "bytes": 186243,
+      "size": [
+        720,
+        1280
+      ],
+      "mode": "RGB"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_boy_run_a.webp",
+      "md5": "3869876828d3764d5d5730d8ca0e1ab1",
+      "bytes": 91686,
+      "size": [
+        338,
+        580
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_boy_run_b.webp",
+      "md5": "9224d6a2dcf8903844a7c81321034f95",
+      "bytes": 89666,
+      "size": [
+        338,
+        580
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_boy_stun.webp",
+      "md5": "73bf1e3169e8e2894697550a4b711fc4",
+      "bytes": 87046,
+      "size": [
+        338,
+        580
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_girl_run_a.webp",
+      "md5": "91ee08ca06ced26ed7705c3453d69a65",
+      "bytes": 104200,
+      "size": [
+        348,
+        602
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_girl_run_b.webp",
+      "md5": "f9dcc5c8cca7f3c5050beff2e51c72cc",
+      "bytes": 101946,
+      "size": [
+        348,
+        602
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/characters/commute_girl_stun.webp",
+      "md5": "018f74f6d5a4d15fbd8504b373ff448b",
+      "bytes": 83694,
+      "size": [
+        348,
+        602
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_check_badge.webp",
+      "md5": "77e5e580457a3b3e7979193ad3665d99",
+      "bytes": 54442,
+      "size": [
+        270,
+        272
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_confetti.webp",
+      "md5": "789e0885f3b2c2165c2e73b411078910",
+      "bytes": 75420,
+      "size": [
+        306,
+        281
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_dust_cloud.webp",
+      "md5": "12cc051df7fd1b51c0757b5ef32ccbfc",
+      "bytes": 17918,
+      "size": [
+        272,
+        228
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_impact_flash.webp",
+      "md5": "90cff85b8b165f7dd810555b7b2b06c5",
+      "bytes": 65446,
+      "size": [
+        298,
+        293
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_punch_clock.webp",
+      "md5": "3efaed99f632649fd0c200500bd7613a",
+      "bytes": 41996,
+      "size": [
+        310,
+        275
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_sparkle_plus.webp",
+      "md5": "c8adc60f8ddd21dfc9dee3ae7128a8d5",
+      "bytes": 42338,
+      "size": [
+        263,
+        267
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_stun_stars.webp",
+      "md5": "d02e08fcc7ec9997b8f66245098af32a",
+      "bytes": 77710,
+      "size": [
+        343,
+        261
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/fx/commute_whoosh_ring.webp",
+      "md5": "92634cceefb589a05db0778977de54bb",
+      "bytes": 49936,
+      "size": [
+        315,
+        238
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_ped_boy_backpack.webp",
+      "md5": "0ce929d912ea75b4883b8fa5354139f2",
+      "bytes": 78976,
+      "size": [
+        241,
+        640
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_ped_girl_braids.webp",
+      "md5": "db6884d369c41d2d24468c7cd04340de",
+      "bytes": 89052,
+      "size": [
+        241,
+        640
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_ped_woman_blazer.webp",
+      "md5": "f087b2ce1f96051cc69db6a780a69568",
+      "bytes": 77994,
+      "size": [
+        241,
+        640
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_ped_woman_phone.webp",
+      "md5": "3914e659c7637d140f2adfc1eb8d0748",
+      "bytes": 77544,
+      "size": [
+        241,
+        640
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_scooter_coral.webp",
+      "md5": "6f7a9b2bfbb2814ce6a075feb868bdf2",
+      "bytes": 113044,
+      "size": [
+        296,
+        625
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "file": "src/chenxi-tiles/commute-art/npc/commute_scooter_teal.webp",
+      "md5": "8654a338c359fb79a18d820a5eb6de28",
+      "bytes": 105402,
+      "size": [
+        296,
+        625
+      ],
+      "mode": "RGBA"
+    }
+  ]
+}
