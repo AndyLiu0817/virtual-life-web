@@ -73,6 +73,17 @@
   background: #315848;
   color: white;
 }
+.chenxi-shop-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.chenxi-shop-clerk {
+  height: 104px;
+  width: auto;
+  aspect-ratio: 256 / 492;
+  object-fit: contain;
+}
 .chenxi-a-stock {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -128,6 +139,9 @@
   white-space: pre-line;
 }
 @media (orientation: portrait) {
+  .chenxi-shop-clerk {
+    height: 80px;
+  }
   .chenxi-a-stock {
     grid-template-columns: minmax(0, 1fr);
   }

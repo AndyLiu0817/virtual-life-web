@@ -7,8 +7,19 @@ const icons = import.meta.glob<string>("./gear-icons/*.webp", {
 export const gearIconUrl = (type: string, level: number) =>
   icons[`./gear-icons/${type}-${level}.webp`];
 
+export function itemIconUrl(id: string): string | undefined {
+  return icons[`./gear-icons/${id}.webp`];
+}
+
 export function gearIcon(type: string, level: number) {
-  const url = gearIconUrl(type, level);
+  return iconMarkup(gearIconUrl(type, level));
+}
+
+export function itemIcon(id: string): string {
+  return iconMarkup(itemIconUrl(id));
+}
+
+function iconMarkup(url: string | undefined): string {
   return url
     ? `<img class="chenxi-gear-icon" src="${url}" alt="" width="48" height="48" decoding="async">`
     : "";

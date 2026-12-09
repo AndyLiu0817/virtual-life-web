@@ -62,6 +62,7 @@ export function expandScript(scene: Scene, vars: ScriptVars) {
     return active.map(({ who, text }) => ({
       who: fillScript(who === "主角" ? "{主角}" : who, vars),
       text: fillScript(text, vars),
+      ...(who === "主角" && { protagonist: true }),
       ...(who === "影" && {
         shadow: true,
         expression: scene.expressions?.[index],

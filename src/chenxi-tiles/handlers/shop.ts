@@ -16,7 +16,8 @@ import {
   type Product,
 } from "../../game/chenxi-shop";
 import { cityDialog, money } from "../dialog";
-import { gearIcon, removeFailedGearIcon } from "../gear-icon";
+import { gearIcon, itemIcon, removeFailedGearIcon } from "../gear-icon";
+import { shopClerkPortrait } from "../npc-art";
 import type { ChenxiTileHandler } from "../registry";
 
 function productInfo(product: Product) {
@@ -30,7 +31,8 @@ function productInfo(product: Product) {
           ? "主角回滿 HP"
           : `主角回復 ${Math.round(item.heal * 100)}% 最大 HP`
         : `體能 ＋${item.fitness}，每回合限 ${item.perTurn} 瓶`;
-    return `<div class="chenxi-a-product"><strong>${item.name}</strong><span>${detail}</span></div>`;
+    const icon = itemIcon(product.id);
+    return `<div class="chenxi-a-product${icon ? " has-icon" : ""}">${icon}<strong>${item.name}</strong><span>${detail}</span></div>`;
   }
   const spec =
     product.kind === "heroGear" ? heroGear[product.id] : beastGear[product.id];
@@ -63,10 +65,21 @@ export default {
     let tab = 0;
     let selling = false;
     let products: Product[] = [];
-    dialog.innerHTML = `<header class="chenxi-a-header"><div><h2>晨曦道具店</h2><p class="chenxi-a-cash" aria-live="polite"></p></div>
+    dialog.innerHTML = `<header class="chenxi-a-header"><div class="chenxi-shop-heading"><div><h2>晨曦道具店</h2><p class="chenxi-a-cash" aria-live="polite"></p></div></div>
       <div class="chenxi-a-buttons"><button data-sell>賣出</button><form method="dialog"><button>離開</button></form></div></header>
       <nav aria-label="商品分類">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</nav>
       <div class="chenxi-a-stock" tabindex="0" role="region" aria-label="商品清單"></div>`;
+    const clerkUrl = shopClerkPortrait();
+    if (clerkUrl) {
+      const clerk = document.createElement("img");
+      clerk.className = "chenxi-shop-clerk";
+      clerk.alt = "";
+      clerk.setAttribute("aria-hidden", "true");
+      clerk.decoding = "async";
+      clerk.addEventListener("error", () => clerk.remove(), { once: true });
+      clerk.src = clerkUrl;
+      dialog.querySelector(".chenxi-shop-heading")!.prepend(clerk);
+    }
     const stock = dialog.querySelector<HTMLElement>(".chenxi-a-stock")!;
     stock.addEventListener("error", removeFailedGearIcon, true);
     const sellButton = dialog.querySelector<HTMLButtonElement>("[data-sell]")!;
