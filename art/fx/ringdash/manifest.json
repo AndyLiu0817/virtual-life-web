@@ -1,0 +1,275 @@
+{
+ "name": "ringdash-fx",
+ "note": "原創手繪風靈獸技能特效圖（稜衝、環雷），透明底 RGBA、無損 WebP。*_ink 為影的墨環配色（同形重上色）。未使用《虛擬人生》原作美術。",
+ "units": "width_in_actor_heights＝圖寬 ÷ 施放者 .battle-actor 高度（h）。thunder_bolt 的寬由距離決定。",
+ "phases_ms": {
+  "charge": "0–290",
+  "strike": "290–560",
+  "gap": "560–650"
+ },
+ "anchors": "head＝動作圖矩形水平中心 ± 寬×0.34（朝向對手）、由上 40%；body＝水平中心、由上 58%；hit＝目標動作圖水平中心、由上 55%",
+ "plate": {
+  "light": {
+   "bg": [
+    "#fff1c2",
+    "#f0c552"
+   ],
+   "text": "#4a2d0b",
+   "line": "#372311"
+  },
+  "ink": {
+   "bg": [
+    "#6a8790",
+    "#2f4a4f"
+   ],
+   "text": "#e8f1f5",
+   "line": "#12262b"
+  }
+ },
+ "layers": [
+  {
+   "file": "prism_glint.webp",
+   "ink": "prism_glint_ink.webp",
+   "size": [
+    243,
+    256
+   ],
+   "role": "稜尖星芒（蓄力）",
+   "skill": "稜衝",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 0.52,
+   "timing_ms": "30–360：由 0.2 倍放大到 1 倍並微轉 0.2 rad，後半淡出",
+   "blend": "normal",
+   "note": "放在稜尖錨點 head"
+  },
+  {
+   "file": "prism_lance.webp",
+   "ink": "prism_lance_ink.webp",
+   "size": [
+    512,
+    106
+   ],
+   "role": "晶稜突刺",
+   "skill": "稜衝",
+   "anchor": [
+    0.82,
+    0.5
+   ],
+   "width_in_actor_heights": 1.7,
+   "timing_ms": "290–390：沿 head→hit 飛行 90–100 ms，ease-in；起點取路徑 12%，終點 97%；0.6 倍→1 倍→0.8 倍淡出",
+   "blend": "normal",
+   "note": "圖朝右（尖端在右、拖尾在左），用 rotate(atan2) 轉向"
+  },
+  {
+   "file": "prism_burst_1.webp",
+   "ink": "prism_burst_1_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "碎晶爆裂 第1格（起）",
+   "skill": "稜衝",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.0,
+   "timing_ms": "330–400：0.7→1.0 倍，不透明",
+   "blend": "normal"
+  },
+  {
+   "file": "prism_burst_2.webp",
+   "ink": "prism_burst_2_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "碎晶爆裂 第2格（峰）",
+   "skill": "稜衝",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.0,
+   "timing_ms": "390–500：1.0→1.1 倍",
+   "blend": "normal"
+  },
+  {
+   "file": "prism_burst_3.webp",
+   "ink": "prism_burst_3_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "碎晶爆裂 第3格（散）",
+   "skill": "稜衝",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.0,
+   "timing_ms": "480–720：1.15→1.25 倍並淡出",
+   "blend": "normal",
+   "note": "三格共用同一個畫布與中心，疊同一點即可"
+  },
+  {
+   "file": "thunder_ring.webp",
+   "ink": "thunder_ring_ink.webp",
+   "size": [
+    512,
+    258
+   ],
+   "role": "雷環（可重用 ×1／×2／×3）",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 0.85,
+   "timing_ms": "0–560：0.45→1→1.04 倍淡入，380 後 1.28 倍淡出",
+   "blend": "normal",
+   "note": "第一段 1 環（寬 0.85h×0.9）；第二段 2 環（寬 0.92h，一環水平翻轉、各轉 ±0.22 rad）；第三段 3 環（寬 0.95h，縮放 1.12／0.98（中間水平翻轉）／0.88，一開始同高，約 200 ms 後上下張開 ±0.30h）"
+  },
+  {
+   "file": "node_spark_1.webp",
+   "ink": "node_spark_1_ink.webp",
+   "size": [
+    173,
+    192
+   ],
+   "role": "交點火花 A",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 0.36,
+   "timing_ms": "170–550：0.3→1.15→1 倍，約 290 ms 最亮、全部節點同時",
+   "blend": "normal",
+   "note": "節點 A/B 交替使用"
+  },
+  {
+   "file": "node_spark_2.webp",
+   "ink": "node_spark_2_ink.webp",
+   "size": [
+    162,
+    192
+   ],
+   "role": "交點火花 B",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 0.36,
+   "timing_ms": "同上",
+   "blend": "normal"
+  },
+  {
+   "file": "thunder_bolt_1.webp",
+   "ink": "thunder_bolt_1_ink.webp",
+   "size": [
+    640,
+    79
+   ],
+   "role": "粗閃電 變體1",
+   "skill": "環雷",
+   "anchor": [
+    0.0,
+    0.5
+   ],
+   "width_in_actor_heights": 0.0,
+   "timing_ms": "290 起每 55 ms 輪換一種變體共三次（閃爍），每道晚 15 ms 起",
+   "blend": "normal",
+   "note": "圖朝右、橫向；x 方向拉到「節點→命中點距離×1.04」，高度約 0.30h；以左端中心為原點旋轉對準命中點"
+  },
+  {
+   "file": "thunder_bolt_2.webp",
+   "ink": "thunder_bolt_2_ink.webp",
+   "size": [
+    640,
+    97
+   ],
+   "role": "粗閃電 變體2",
+   "skill": "環雷",
+   "anchor": [
+    0.0,
+    0.5
+   ],
+   "width_in_actor_heights": 0.0,
+   "timing_ms": "同上",
+   "blend": "normal"
+  },
+  {
+   "file": "thunder_bolt_3.webp",
+   "ink": "thunder_bolt_3_ink.webp",
+   "size": [
+    640,
+    93
+   ],
+   "role": "粗閃電 變體3",
+   "skill": "環雷",
+   "anchor": [
+    0.0,
+    0.5
+   ],
+   "width_in_actor_heights": 0.0,
+   "timing_ms": "同上",
+   "blend": "normal"
+  },
+  {
+   "file": "thunder_burst_1.webp",
+   "ink": "thunder_burst_1_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "雷爆 第1格（起）",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.25,
+   "timing_ms": "310–380：0.7→1.0 倍",
+   "blend": "normal"
+  },
+  {
+   "file": "thunder_burst_2.webp",
+   "ink": "thunder_burst_2_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "雷爆 第2格（峰）",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.25,
+   "timing_ms": "370–480：1.0→1.1 倍",
+   "blend": "normal"
+  },
+  {
+   "file": "thunder_burst_3.webp",
+   "ink": "thunder_burst_3_ink.webp",
+   "size": [
+    512,
+    512
+   ],
+   "role": "雷爆 第3格（散）",
+   "skill": "環雷",
+   "anchor": [
+    0.5,
+    0.5
+   ],
+   "width_in_actor_heights": 1.25,
+   "timing_ms": "460–700：1.15→1.25 倍並淡出",
+   "blend": "normal"
+  }
+ ]
+}
