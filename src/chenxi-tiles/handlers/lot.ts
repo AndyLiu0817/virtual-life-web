@@ -1,3 +1,4 @@
+import { showBeastGrowth } from "../../beast-evolution";
 import { creditRival } from "../../game/chenxi-shadow";
 import { playEffect } from "../../audio";
 import { beastStats, isBeastId } from "../../data/beasts";
@@ -6,7 +7,7 @@ import { districtOwnerName, onRivalPaid } from "../../game/chenxi";
 import {
   buyOutLot,
   grantDebugBeasts,
-  investInLot,
+  investInLotWithGrowth,
   lotBuyoutPrice,
   lotToll,
   lotValue,
@@ -81,7 +82,20 @@ export default {
         { label: "收回" },
         { label: "先不要" },
       ]);
-      if (selected === 0) commit(investInLot(getSave(), tile));
+      if (selected === 0) {
+        const investment = investInLotWithGrowth(getSave(), tile);
+        if (investment) {
+          commit(investment.save);
+          if (investment.beastLevelUp.evolutions.length)
+            await prompt("投資成功", `已投資 ${money(chenxiLot.investCost)}。`);
+          await showBeastGrowth(
+            app,
+            investment.save,
+            investment.beastLevelUp,
+            "lot",
+          );
+        }
+      }
       if (selected === 1) commit(recallBeast(getSave(), tile));
       return;
     }

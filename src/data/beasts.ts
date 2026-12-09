@@ -1,3 +1,5 @@
+import { beastGrowth, type BeastStat } from "./beast-growth";
+
 export const elementColors = {
   火: "#e8613a",
   水: "#3a8de8",
@@ -137,17 +139,25 @@ export type BeastId = keyof typeof beasts;
 export const starters = ["shuoxin", "mingzhu", "qinglv"] as const;
 export const isBeastId = (id: string): id is BeastId =>
   Object.hasOwn(beasts, id);
-export const beastRank = (level: number) => Math.min(2, Math.floor(level / 10));
+export const beastRank = (level: number) =>
+  beastGrowth.evolveLevels.filter((threshold) => level >= threshold).length;
 
 export function beastStats(id: BeastId, level: number) {
   const beast = beasts[id];
-  const grow = (value: number) => Math.round(value * (1 + 0.1 * (level - 1)));
+  const rank = beastRank(level);
+  const grow = (stat: BeastStat) => {
+    const value = beast[stat];
+    const base = Math.round(value * (1 + 0.1 * (level - 1)));
+    return beastGrowth.strong[id].includes(stat)
+      ? base + rank * Math.round(value * beastGrowth.evolutionBoost)
+      : base;
+  };
   return {
     ...beast,
-    name: beast.names[beastRank(level)],
-    hp: grow(beast.hp),
-    attack: grow(beast.attack),
-    defense: grow(beast.defense),
-    speed: grow(beast.speed),
+    name: beast.names[rank],
+    hp: grow("hp"),
+    attack: grow("attack"),
+    defense: grow("defense"),
+    speed: grow("speed"),
   };
 }

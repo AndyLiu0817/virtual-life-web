@@ -1,0 +1,175 @@
+{
+  "name": "beast-evolution-fx",
+  "note": "Original procedural art (Python/numpy/Pillow, source in docs/beast-evolution/make_fx.py). No third-party or original-game assets. All PNGs are RGBA with transparent background. `_white` variants are pure white + alpha, meant to be tinted in CSS; the other five are pre-coloured with the element colours of src/data/beasts.ts elementColors.",
+  "variants": {
+    "white": null,
+    "fire": "火",
+    "water": "水",
+    "wood": "木",
+    "thunder": "雷",
+    "earth": "土"
+  },
+  "elementVariant": {
+    "火": "fire",
+    "水": "water",
+    "木": "wood",
+    "雷": "thunder",
+    "土": "earth"
+  },
+  "files": {
+    "ring": {
+      "pattern": "evo_ring_{variant}.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "halo ring, ring radius ≈0.62 of half-size, rotate with CSS; centre = sprite centre"
+    },
+    "rays": {
+      "pattern": "evo_rays_{variant}.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "16 light rays, rotate slowly"
+    },
+    "glow": {
+      "pattern": "evo_glow_{variant}.png",
+      "size": [
+        512,
+        512
+      ],
+      "note": "soft radial glow disc"
+    },
+    "shockwave": {
+      "pattern": "evo_shockwave_{variant}.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "thin ring, scale 0.3→1.7 while fading"
+    },
+    "flash": {
+      "file": "evo_flash_white.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "note": "white starburst for the flash; stretch to cover the screen; only white (full-screen white overlay is plain CSS)"
+    },
+    "particles": {
+      "pattern": "evo_particles_{variant}.png",
+      "size": [
+        512,
+        256
+      ],
+      "cell": 128,
+      "grid": [
+        4,
+        2
+      ],
+      "cells": [
+        "sparkle4-gold",
+        "sparkle4",
+        "sparkle6",
+        "orb",
+        "bead-gold",
+        "diamond",
+        "element-accent(火焰/水滴/葉/雷電/晶石)",
+        "ping-ring"
+      ]
+    },
+    "burstSheet": {
+      "pattern": "evo_burst_sheet_{variant}.png",
+      "size": [
+        2048,
+        1024
+      ],
+      "frame": 512,
+      "grid": [
+        4,
+        2
+      ],
+      "frames": 8,
+      "fps": 16,
+      "loop": false
+    },
+    "levelupSheet": {
+      "pattern": "levelup_sparkle_sheet_{variant}.png",
+      "size": [
+        768,
+        512
+      ],
+      "frame": 256,
+      "grid": [
+        3,
+        2
+      ],
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "note": "small rising sparkles for the plain level-up toast (no evolution)"
+    }
+  },
+  "audio": {
+    "sfx_beast_levelup.mp3": {
+      "duration_s": 1.0,
+      "lufs": -15.0,
+      "source": "ElevenLabs candidate lv_a (Andy 2026-12-08)"
+    },
+    "sfx_beast_evolve.mp3": {
+      "duration_s": 2.6,
+      "burst_peak_s": 1.35,
+      "lufs": -15.0,
+      "source": "ElevenLabs riser rs_b (only) + burst ev_b (Andy 2026-12-08); burst placed at 0.949 s so its loud-point lands at 1.35 s"
+    }
+  },
+  "md5": {
+    "art/fx/evolution/evo_burst_sheet_earth.png": "ce50a1bcc5d80763aa1ceb22f5be575f",
+    "art/fx/evolution/evo_burst_sheet_fire.png": "054664a82d7aaaf41993353fc552e8e2",
+    "art/fx/evolution/evo_burst_sheet_thunder.png": "ad6d7a10a98d271ab5bf9b551cecf787",
+    "art/fx/evolution/evo_burst_sheet_water.png": "1dde6ccf35190e365fd0671915c217a8",
+    "art/fx/evolution/evo_burst_sheet_white.png": "bba99341ecdf3d523b28779b0a09c83b",
+    "art/fx/evolution/evo_burst_sheet_wood.png": "60d3da60ab85616edfcb2ff56be0a70a",
+    "art/fx/evolution/evo_flash_white.png": "22d572177f9467b3aa254299da4cd4e5",
+    "art/fx/evolution/evo_glow_earth.png": "237e2d2558152627fac19c00ab449ac0",
+    "art/fx/evolution/evo_glow_fire.png": "cf47f38a690541f8f3674b79d9fe0cce",
+    "art/fx/evolution/evo_glow_thunder.png": "06d700bea82f2fd9decf35824e0553c7",
+    "art/fx/evolution/evo_glow_water.png": "998b65d6372f6298893214c9fb4fce1f",
+    "art/fx/evolution/evo_glow_white.png": "0c1aa70abd0c22151bc9e43da76b4c4f",
+    "art/fx/evolution/evo_glow_wood.png": "205f011e69d21b0d31f22f6c21c87da5",
+    "art/fx/evolution/evo_particles_earth.png": "abec2d062d5abafbb57c7522eabf2bb3",
+    "art/fx/evolution/evo_particles_fire.png": "ce06b447f933d5835bd172a8998650d2",
+    "art/fx/evolution/evo_particles_thunder.png": "8134332e0aa6338855e609cc1998086f",
+    "art/fx/evolution/evo_particles_water.png": "a25daa702db7c5ec864729c8c6187470",
+    "art/fx/evolution/evo_particles_white.png": "f06f0560bde9ecec7766439c1ea168de",
+    "art/fx/evolution/evo_particles_wood.png": "fc6c6f79bbe85fce023551b4f275bb55",
+    "art/fx/evolution/evo_rays_earth.png": "9f50fad04026972beda638697ade093d",
+    "art/fx/evolution/evo_rays_fire.png": "431ad0a657e53112a3dd196881bc1246",
+    "art/fx/evolution/evo_rays_thunder.png": "04cb84bd3c64a2134bcd24dc659995dc",
+    "art/fx/evolution/evo_rays_water.png": "2065284a5f0f6d39f9a4076f3e2818bf",
+    "art/fx/evolution/evo_rays_white.png": "8d5ed105a70001e89f2340020ac073a5",
+    "art/fx/evolution/evo_rays_wood.png": "5730ca35b79ef303cb2764f8e8f004eb",
+    "art/fx/evolution/evo_ring_earth.png": "095ef746ee43cc9ef453f058632d2aa6",
+    "art/fx/evolution/evo_ring_fire.png": "1f532b231f134473cb7ea897043d8c1d",
+    "art/fx/evolution/evo_ring_thunder.png": "c826350332d2f22bfc87072295ee969f",
+    "art/fx/evolution/evo_ring_water.png": "8b39e7fa243bde24a7b5e181f3cf18d6",
+    "art/fx/evolution/evo_ring_white.png": "fd00a2c98c86f56888eb16733cfcd440",
+    "art/fx/evolution/evo_ring_wood.png": "be859b3275f9b4327205820d04056baa",
+    "art/fx/evolution/evo_shockwave_earth.png": "a6bd04ec313b0d12af6b680dd8688d54",
+    "art/fx/evolution/evo_shockwave_fire.png": "b6acdeda672ca46296a55ae2821b5333",
+    "art/fx/evolution/evo_shockwave_thunder.png": "bb4e100ffa94cec4726276faaf08c5ff",
+    "art/fx/evolution/evo_shockwave_water.png": "7afb8a733bae0a6c2058ee32ea185b22",
+    "art/fx/evolution/evo_shockwave_white.png": "2bc1c5d06d515b43f3b4bc786a99a026",
+    "art/fx/evolution/evo_shockwave_wood.png": "3bc7216476d8ad4474140e2751eb15e9",
+    "art/fx/evolution/levelup_sparkle_sheet_earth.png": "76c88d0bdc97db8463a04ac171ad38e5",
+    "art/fx/evolution/levelup_sparkle_sheet_fire.png": "82a21a3c4d12d5730d4b21fbdb9e5ab5",
+    "art/fx/evolution/levelup_sparkle_sheet_thunder.png": "ccd4e58f2f124e7ecf1f0958f54ca452",
+    "art/fx/evolution/levelup_sparkle_sheet_water.png": "752d60149ae3902a943f481b26193c12",
+    "art/fx/evolution/levelup_sparkle_sheet_white.png": "7ddffea029643708c8ffd4131495ef36",
+    "art/fx/evolution/levelup_sparkle_sheet_wood.png": "af52bc59a335f140226b55cabfea2df3",
+    "audio/sfx/sfx_beast_levelup.mp3": "eec5c07a590b90abe303cd0a605ee77f",
+    "audio/sfx/sfx_beast_evolve.mp3": "c6776b14555ded584cda2f4597d844a6"
+  },
+  "branch": "assets/beast-evolution-fx"
+}

@@ -20,12 +20,26 @@ test("定稿戰鬥素材符合 manifest 的 MD5", () => {
 
 test("遊戲中的進化名與定稿素材對應", () => {
   const names = new Map(manifest.beasts.map((sprite) => [sprite.name, sprite]));
-  for (const beast of Object.values(beasts)) {
+  const files = {
+    shuoxin: ["shuoxin", "yanhu", "helun"],
+    mingzhu: ["mingzhu", "chengmu", "hancheng"],
+    qinglv: ["qinglv", "cuimai", "biluo"],
+    nixin: ["nixin", "hongzhuo", "xiaoni"],
+    boleng: ["boleng", "yinyi", "shuangyi"],
+    dieyin: ["dieyin", "senlun", "xuanzhang"],
+    shanleng: ["shanleng", "leihuan", "tingmian"],
+    qingmang: ["qingmang", "dianluo", "tingluo"],
+    zhiyuan: ["zhiyuan", "leijing", "yanmu"],
+    yuanxin: ["yuanxin", "fangjing", "zhenque"],
+  } satisfies Record<keyof typeof beasts, string[]>;
+  for (const [species, expected] of Object.entries(files)) {
+    const beast = beasts[species as keyof typeof beasts];
     beast.names.forEach((name, rank) => {
       expect(names.get(name), name).toMatchObject({
         element: beast.element,
         stage: rank + 1,
         heightScale: [1, 1.1, 1.25][rank],
+        file: expect.stringMatching(new RegExp(`_${expected[rank]}\\.png$`)),
       });
     });
   }

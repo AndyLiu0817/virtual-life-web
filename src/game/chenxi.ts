@@ -1,3 +1,4 @@
+import { growBeastsAtStart } from "./beast-growth";
 import { economyDefaults } from "./chenxi-economy-schema";
 import {
   chenxiBoard,
@@ -309,10 +310,10 @@ export function chenxiStep(save: Save, steps: number) {
     move.save.boardTile === chenxiBoard.start && save.chenxi.job === "創業家"
       ? salary(save) / 2
       : 0;
-  const chenxi =
-    move.save.boardTile === chenxiBoard.start
-      ? { ...move.save.chenxi, hp: null }
-      : move.save.chenxi;
+  const atStart = move.save.boardTile === chenxiBoard.start;
+  const { chenxi, beastLevelUps } = atStart
+    ? growBeastsAtStart(move.save)
+    : { chenxi: move.save.chenxi, beastLevelUps: [] };
   const spouseBonus =
     move.save.boardTile === chenxiBoard.start && save.spouse
       ? chenxiLove.spouseStat
@@ -322,7 +323,7 @@ export function chenxiStep(save: Save, steps: number) {
     for (const stat of Object.keys(STAT_LABELS) as Stat[])
       updated = changeValue(updated, stat, spouseBonus).save;
   }
-  return { ...move, reward, spouseBonus, save: updated };
+  return { ...move, reward, spouseBonus, beastLevelUps, save: updated };
 }
 
 export function metroDestination(tile: number) {

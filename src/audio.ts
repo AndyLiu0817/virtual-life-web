@@ -32,7 +32,9 @@ type Effect =
   | "dialog_close"
   | "gain"
   | "loss"
-  | "turn";
+  | "turn"
+  | "beast_levelup"
+  | "beast_evolve";
 
 const settingsKey = "virtual-life-web.audio";
 const defaults = {

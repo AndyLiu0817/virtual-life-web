@@ -108,7 +108,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -123,6 +123,9 @@ export const boardHudMarkup = (
                 ["battle", "平常戰"],
                 ["card", "抽卡"],
                 ["hand", "滿手牌"],
+                ["beast-lv9", "主力靈獸 Lv9"],
+                ["beast-lv19", "主力靈獸 Lv19"],
+                ["beast-plus", "主力靈獸 ＋1 級"],
                 ["10", "下一回提醒剩 10 回"],
                 ["5", "下一回提醒剩 5 回"],
                 ["0", "下一回結束第 60 回"],

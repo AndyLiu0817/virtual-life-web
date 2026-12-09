@@ -1,3 +1,6 @@
+import { showBeastMenu } from "./chenxi-tiles/beast-menu";
+import { showBeastGrowth } from "./beast-evolution";
+import { levelUpBeast, type BeastLevelUp } from "./game/beast-growth";
 import { creditRival, shadowJob, withShadow } from "./game/chenxi-shadow";
 import { bindMainline } from "./chenxi-tiles/mainline";
 import { chenxiMainline } from "./data/chenxi-mainline";
@@ -114,6 +117,8 @@ export function bindChenxiTurns(
   const { app, prompt, getSave, update, persist, roll } = controls;
   app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
     showHand(app, getSave().chenxi.hand);
+  app.querySelector<HTMLButtonElement>("#chenxi-beast")!.onclick = () =>
+    showBeastMenu(app, getSave());
   function commit(save: Save) {
     update(save);
     persist(false);
@@ -278,6 +283,7 @@ export function bindChenxiTurns(
   }
 
   async function walk(steps: number) {
+    let growth: BeastLevelUp[] = [];
     controls.follow(true);
     while (steps > 0) {
       await controls.chooseRoute(steps);
@@ -287,12 +293,25 @@ export function bindChenxiTurns(
       update(move.save);
       if (move.reward || move.save.boardTile === chenxiBoard.start)
         persist(false);
+      if (move.beastLevelUps.length)
+        growth = move.beastLevelUps.map((current, index) => {
+          const previous = growth[index];
+          return previous
+            ? {
+                ...current,
+                fromLevel: previous.fromLevel,
+                evolutions: [...previous.evolutions, ...current.evolutions],
+              }
+            : current;
+        });
       await controls.animateStep(save.boardTile, move.save.boardTile);
       if (move.reward) await prompt(`領取股利 ${money(move.reward)}`);
       if (move.spouseBonus)
         await prompt(`經過起點・配偶給予四維各 ＋${move.spouseBonus}`);
     }
     controls.follow(false);
+    for (const upgrade of growth)
+      await showBeastGrowth(app, getSave(), upgrade, "start");
   }
 
   async function normalBattle(save: Save) {
@@ -533,6 +552,32 @@ export function bindChenxiTurns(
     return { owner, level, invested: districtAt(tile)!.price * level };
   }
 
+  const setDebugBeastLevel = (level?: number) =>
+    run(
+      async () => {
+        const save = getSave();
+        const beast = save.chenxi.beast;
+        if (!beast) {
+          await prompt("還沒有靈獸");
+          return;
+        }
+        const growth = level === undefined ? levelUpBeast(beast, 1) : null;
+        const updated =
+          level === undefined ? growth!.beast : { ...beast, level, xp: 0 };
+        const next = {
+          ...save,
+          chenxi: {
+            ...save.chenxi,
+            beast: updated,
+          },
+        };
+        commit(next);
+        if (growth) await showBeastGrowth(app, next, growth, "debug");
+      },
+      false,
+      { showNotice: false },
+    );
+
   if (controls.debug) {
     const debugMainline = {
       intro: () => run(mainline.intro, false, { showNotice: false }),
@@ -591,6 +636,9 @@ export function bindChenxiTurns(
         value: debugMainline,
       });
     const debugActions: Record<string, () => Promise<void>> = {
+      "beast-lv9": () => setDebugBeastLevel(9),
+      "beast-lv19": () => setDebugBeastLevel(19),
+      "beast-plus": () => setDebugBeastLevel(),
       "shadow-intro": debugMainline.intro,
       awaken: debugMainline.awaken,
       "shadow-turn": debugMainline.shadowTurn,

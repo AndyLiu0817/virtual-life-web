@@ -194,7 +194,7 @@ describe("遭遇與掉落", () => {
     expect(beastStats("shuoxin", 10)).toMatchObject({
       name: "炎弧",
       hp: 53,
-      attack: 27,
+      attack: 29,
     });
   });
 
