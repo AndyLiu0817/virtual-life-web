@@ -18,7 +18,10 @@ const characterIds = new Map(
 characterIds.set("boy", "hero_boy");
 characterIds.set("girl", "hero_girl");
 const alphaBounds: Partial<
-  Record<keyof typeof characters, { charge: number; tallest: number }>
+  Record<
+    keyof typeof characters,
+    { charge?: number; tallest?: number; left: number; right: number }
+  >
 > = bounds;
 
 const poses = ["charge", "attack", "hit"] as const;
@@ -39,16 +42,19 @@ export function actionFrames(name: string) {
   } = characters[id];
   // Calibrate once to the charge silhouette. Preserve the pose height differences.
   // Batch 2 bounds measure the alpha rows above the baseline in the approved WebPs.
-  const alpha = bounds[id as keyof typeof bounds] as
-    { charge: number; tallest: number } | undefined;
+  const alpha = alphaBounds[id];
   const reference = alpha?.charge ?? frames.charge.body_h;
-  const headroom = alpha
+  const headroom = alpha?.tallest
     ? `--frame-headroom-ratio:${reference / alpha.tallest};`
+    : "";
+  // Horizontal distances share the charge-height reference used for the canvas.
+  const horizontal = alpha
+    ? `--frame-left-ratio:${alpha.left / reference};--frame-right-ratio:${alpha.right / reference};`
     : "";
   return poses
     .map(
       (pose, index) =>
-        `<img class="battle-frame" data-frame="${pose}" src="${sources[index]}" alt="" style="${headroom}--frame-height:calc(var(--frame-scale, 100%) * ${height / reference});--frame-aspect:${width / height};--frame-bottom:calc(var(--frame-scale, 100%) * ${(baseline - height) / reference})">`,
+        `<img class="battle-frame" data-frame="${pose}" src="${sources[index]}" alt="" style="${headroom}${horizontal}--frame-height:calc(var(--frame-scale, 100%) * ${height / reference});--frame-aspect:${width / height};--frame-bottom:calc(var(--frame-scale, 100%) * ${(baseline - height) / reference})">`,
     )
     .join("");
 }
@@ -61,6 +67,18 @@ export function enableActionFrames(dialog: HTMLElement) {
     if (!frames.length) continue;
     const ready = () => {
       if (frames.every((frame) => frame.complete && frame.naturalWidth > 0)) {
+        if (actor.classList.contains("battle-opponent")) {
+          for (const name of [
+            "--frame-headroom-ratio",
+            "--frame-left-ratio",
+            "--frame-right-ratio",
+          ]) {
+            actor.style.setProperty(
+              name,
+              frames[0].style.getPropertyValue(name),
+            );
+          }
+        }
         actor.dataset.framesReady = "";
       }
     };

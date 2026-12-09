@@ -199,6 +199,7 @@ function showBoard(
     orientation = next;
     viewport.style.setProperty("--scene", `url("${maps[orientation]}")`);
     hud.reorient();
+    const rivalPose = view.rivalPose;
     view = boardView(
       track,
       board.layouts[orientation],
@@ -220,7 +221,7 @@ function showBoard(
       view.place(landed, pose, facing);
     }
     if (city && save.chenxi.shadow.active)
-      view.placeRival(save.chenxi.shadow.tile);
+      view.placeRival(save.chenxi.shadow.tile, rivalPose);
     positionRoutes();
     syncOverview(true);
   });
@@ -307,6 +308,7 @@ function showBoard(
   }
 
   async function animateRival(from: number, to: number) {
+    view.placeRival(from);
     if (!reducedMotion) {
       await new Promise<void>((resolve) => {
         const started = performance.now();
@@ -734,7 +736,7 @@ function showBoard(
       },
       place: () => placePawn("stand"),
       animateStep,
-      placeRival: (tile) => view.placeRival(tile),
+      placeRival: (tile, pose) => view.placeRival(tile, pose),
       animateRival,
       rivalDice(values) {
         showDice(values);

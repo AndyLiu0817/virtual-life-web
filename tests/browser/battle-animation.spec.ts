@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import manifest from "../../docs/battle-art/manifest.json" with { type: "json" };
 
 const viewports = [
   { width: 390, height: 844 },
@@ -415,6 +417,111 @@ for (const viewport of [viewports[0], viewports[2]]) {
         await page.clock.runFor(360);
         await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
         await expectHealth(page, ...afterAttack);
+      });
+    }
+  });
+}
+
+async function leftmostEnemyPixel(image: Locator) {
+  return image.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const { width, height } = canvas;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    const flipped = !!img.closest(".battle-sprite-flipped");
+    const rect = img.getBoundingClientRect();
+    for (let x = 0; x < width; x++) {
+      const column = flipped ? width - x - 1 : x;
+      for (let y = 0; y < height; y++) {
+        if (data[(y * width + column) * 4 + 3] >= 16)
+          return rect.left + (x * rect.width) / width;
+      }
+    }
+    throw new Error("找不到 alpha ≥ 16 的像素");
+  });
+}
+
+for (const viewport of [
+  viewports[0],
+  viewports[1],
+  { width: 1440, height: 900 },
+]) {
+  test.describe(`敵方左側淨空 ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    const portrait = viewport.width < viewport.height;
+    const enemies =
+      viewport.width === 390
+        ? manifest.beasts.map(({ name }) => name)
+        : ["裂稜", "埴圓", "森輪", "疊蔭"];
+    for (const sprite of enemies) {
+      test(sprite, async ({ page }) => {
+        const lieleng = sprite === "裂稜";
+        await openBattle(page, "girl", false, {
+          enemy: lieleng ? "黑幫手下甲" : sprite,
+          evolvedAlly: true,
+          enemyHp: 240,
+        });
+        const enemy = page.locator(`.battle-opponent[data-sprite="${sprite}"]`);
+        const idle = enemy.locator(".battle-sprite-crop img");
+        const directory = process.env.POSE_FIX_SCREENSHOTS;
+        const capturePhase = async (phase: string) => {
+          if (directory && lieleng && viewport.width !== 360)
+            await page.screenshot({
+              path: `${directory}/lieleng-${phase}-${viewport.width}x${viewport.height}.jpg`,
+              quality: 90,
+            });
+        };
+
+        await expect(enemy).toHaveAttribute("data-frames-ready", "");
+        const idleLeft = await leftmostEnemyPixel(idle);
+        if (lieleng && portrait) {
+          expect(idleLeft).toBeGreaterThanOrEqual(4);
+          expect(idleLeft).toBeLessThanOrEqual(6);
+        }
+        await capturePhase("stand");
+
+        await page
+          .getByRole("button", { name: "普通攻擊", exact: true })
+          .evaluate((button: HTMLButtonElement) => button.click());
+        await page.clock.runFor(290);
+        for (const [phase, peak] of [
+          ["hit", 220 * 0.22],
+          ["charge", null],
+          ["attack", 220 * 0.28],
+        ] as const) {
+          const frame = enemy.locator(`[data-frame="${phase}"]`);
+          await expect(frame).toBeVisible();
+          if (peak !== null) {
+            // Inspect both the untransformed position and the furthest keyframe.
+            for (const time of [0, peak]) {
+              await enemy.evaluate((actor, time) => {
+                const motion = actor.getAnimations()[0];
+                motion.pause();
+                motion.currentTime = time;
+              }, time);
+              expect(
+                await leftmostEnemyPixel(frame),
+                `${sprite} ${phase} @ ${time}ms`,
+              ).toBeGreaterThanOrEqual(portrait ? 4 : 0);
+            }
+          } else {
+            expect(
+              await leftmostEnemyPixel(frame),
+              `${sprite} ${phase}`,
+            ).toBeGreaterThanOrEqual(portrait ? 4 : 0);
+          }
+          await capturePhase(phase);
+          if (phase === "hit") await page.clock.runFor(1010);
+          if (phase === "charge") await page.clock.runFor(290);
+        }
+        await page.clock.runFor(360);
+        await expect(idle).toBeVisible();
+        expect(await leftmostEnemyPixel(idle)).toBeCloseTo(idleLeft, 2);
       });
     }
   });

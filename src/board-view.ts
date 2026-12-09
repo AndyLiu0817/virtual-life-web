@@ -22,7 +22,7 @@ const sprite = (name: string) => sprites[`./board-art/${name}.webp`];
 const walkFrames = 8;
 const walkSets = ["front", "back"] as const;
 type WalkSet = (typeof walkSets)[number];
-type StillPose = "stand" | "win";
+export type StillPose = "stand" | "win";
 type Pose = StillPose | `${WalkSet}-${number}`;
 type Point = { x: number; y: number };
 type PawnUrls = Record<StillPose, string | undefined> & {
@@ -565,6 +565,9 @@ export function boardView(
     },
     place,
     placeRival,
+    get rivalPose() {
+      return rivalPose;
+    },
     setRivalAwake,
     drawRival,
     routePlacement(from: number, to: number) {

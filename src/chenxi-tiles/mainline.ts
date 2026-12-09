@@ -1,3 +1,4 @@
+import type { StillPose } from "../board-view";
 import { Battle, settleBattle } from "../game/battle";
 import {
   canDuelShadow,
@@ -22,7 +23,7 @@ type MainlineControls = {
   app: HTMLElement;
   getSave(): Save;
   commit(save: Save): void;
-  placeRival?(tile: number | null): void;
+  placeRival?(tile: number | null, pose?: StillPose): void;
   animateRival?(from: number, to: number): Promise<void>;
   rivalDice?(values: number[]): void;
   prompt(
@@ -113,6 +114,7 @@ export function bindMainline({
 
   async function shadowDuel(duelTurn = getSave().turn) {
     if (!canDuelShadow(getSave(), duelTurn)) return;
+    placeRival?.(getSave().chenxi.shadow.tile);
     if (shouldInvite(getSave(), 1)) await invite();
     const dialogue = shadowDialogue(getSave());
     if (dialogue.waver) commit(withShadow(getSave(), { wavered: true }));
@@ -143,6 +145,8 @@ export function bindMainline({
       await play(script.duelClue);
       for (const scene of clueScenes) await play(scene);
     }
+    if (battle.outcome === "loss")
+      placeRival?.(getSave().chenxi.shadow.tile, "win");
   }
 
   async function playShadowTurn(dice?: number[]) {
@@ -163,6 +167,7 @@ export function bindMainline({
         undefined,
         "block",
       );
+      placeRival?.(result.save.chenxi.shadow.tile, "win");
     }
     if (result.duel) await shadowDuel();
   }
