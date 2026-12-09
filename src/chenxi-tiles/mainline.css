@@ -6,7 +6,3 @@
   image:is([data-pose^="front-"], [data-pose^="back-"]) {
   filter: drop-shadow(0 0 3px #c9b8ff);
 }
-
-[data-owner="影"] img {
-  filter: saturate(0.35) brightness(0.8) hue-rotate(150deg);
-}

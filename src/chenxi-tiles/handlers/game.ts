@@ -21,6 +21,7 @@ export const chenxiMinigames = [
         return rewards.length ? rewards : ["沒有獎勵"];
       },
       random,
+      getSave().gender,
     );
   },
 ];

@@ -6,6 +6,8 @@ import {
   type Move,
   type Tier,
 } from "../game/chenxi-commute";
+import type { Save } from "../game/saves";
+import { commuteFinishMs, createCommuteScene } from "./commute-scene";
 import "./commute-view.css";
 
 type Result = { tier: Tier; score: number | null };
@@ -14,12 +16,14 @@ export async function playCommute(
   app: HTMLElement,
   settle: (result: Result) => string[],
   random = Math.random,
+  gender: Save["gender"] = "boy",
 ) {
   const dialog = document.createElement("dialog");
   dialog.className = "chenxi-commute";
   dialog.setAttribute("aria-labelledby", "commute-title");
   dialog.oncancel = (event) => event.preventDefault();
   app.append(dialog);
+  const scene = createCommuteScene(dialog, gender);
   let frame = 0;
   try {
     dialog.innerHTML = `
@@ -51,6 +55,7 @@ export async function playCommute(
       const [left, right] =
         dialog.querySelectorAll<HTMLButtonElement>("footer button");
       road.style.setProperty("--lane-width", `${100 / rules.lanes}%`);
+      const presentation = scene.attach(road);
       let run = createRun(Math.floor(random() * 2 ** 32));
       function input(direction: Move) {
         run = step(run, 0, direction);
@@ -78,15 +83,7 @@ export async function playCommute(
       };
       function render() {
         meter.textContent = `${Math.ceil((rules.durationMs - run.elapsed) / 1000)} 秒 ・ ${run.score} 分`;
-        const laneX = (lane: number) => ((lane + 0.5) * 100) / rules.lanes;
-        road.innerHTML =
-          run.obstacles
-            .map(
-              ({ lane, position, type }) =>
-                `<span class="commute-token ${type}" style="left:${laneX(lane)}%;top:${position * 100}%">${type === "walker" ? "路人" : "機車"}</span>`,
-            )
-            .join("") +
-          `<span class="commute-token player" data-stunned="${run.elapsed < run.stunUntil}" data-safe="${run.elapsed < run.safeUntil}" style="left:${laneX(run.lane)}%;top:${rules.playerPosition * 100}%">你</span>`;
+        presentation.render(run);
       }
       render();
       left.focus();
@@ -100,6 +97,32 @@ export async function playCommute(
             resolve({ tier: tierOf(run.score), score: run.score });
           else frame = requestAnimationFrame(animate);
         };
+        frame = requestAnimationFrame(animate);
+      });
+      left.onclick = right.onclick = null;
+      await new Promise<void>((resolve) => {
+        const started = performance.now();
+        const finish = () => {
+          cancelAnimationFrame(frame);
+          dialog.onclick = null;
+          document.removeEventListener("keydown", skip, true);
+          resolve();
+        };
+        const skip = (event: KeyboardEvent) => {
+          event.preventDefault();
+          event.stopPropagation();
+          finish();
+        };
+        dialog.onkeydown = null;
+        dialog.onclick = finish;
+        document.addEventListener("keydown", skip, true);
+        const animate = (now: number) => {
+          const elapsed = now - started;
+          presentation.finish(run, elapsed);
+          if (elapsed >= commuteFinishMs) finish();
+          else frame = requestAnimationFrame(animate);
+        };
+        presentation.finish(run, 0);
         frame = requestAnimationFrame(animate);
       });
     }
@@ -121,6 +144,7 @@ export async function playCommute(
     });
   } finally {
     cancelAnimationFrame(frame);
+    scene.dispose();
     dialog.close();
     dialog.remove();
   }

@@ -1,3 +1,4 @@
+import { shadowActionFrames, shadowBeastSprite } from "./shadow-beast-art";
 import { showBeastGrowth } from "./beast-evolution";
 import { shopItems } from "./data/chenxi-economy";
 import { battleItemIds } from "./game/chenxi-items";
@@ -185,9 +186,14 @@ export function playBattle(
   );
   const heroFrames = actionFrames(battle.save.gender);
   const allyFrames = allySprite ? actionFrames(allySprite.name) : "";
-  const enemyFrames = enemySprite ? actionFrames(enemySprite.name) : "";
   const enemyName = enemySprite?.name ?? battle.enemy.name;
   const owner = enemyName === battle.enemy.name ? "" : battle.enemy.name;
+  const shadowArt = owner === "影" ? shadowBeastSprite(enemyName) : undefined;
+  const enemyFrames = shadowArt
+    ? shadowActionFrames(enemyName)
+    : enemySprite
+      ? actionFrames(enemyName)
+      : "";
   const opponentLabel = owner ? `${enemyName}・${owner}` : enemyName;
   const dialog = modal(parent, opponentLabel, true);
   dialog.classList.add("battle-session");
@@ -320,7 +326,7 @@ export function playBattle(
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
             <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
-              ${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames) : icon(enemy.element)}
+              ${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames, shadowArt) : icon(enemy.element)}
               <small>${enemyName}</small><div class="battle-hits"></div>
             </div>
             ${ally ? `<div class="battle-actor battle-ally" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally", allyFrames) : icon(ally.element)}<small>${ally.name}</small><strong data-assist>${ally.name} 助攻</strong></div>` : ""}
