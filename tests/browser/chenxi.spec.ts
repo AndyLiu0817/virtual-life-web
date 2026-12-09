@@ -210,8 +210,10 @@ for (const [direction, viewport] of [
       await expect(prompt(page)).toContainText("剩下 5 回");
       await confirm(page);
       await menu(page, "下一回結束第 60 回");
-      await expect(prompt(page)).toContainText("回合已用盡，失敗結局之後開放");
-      await confirm(page);
+      const failure = page.locator('.chenxi-script[data-scene="boss-failure"]');
+      await expect(failure).toContainText("第 60 個回合就這樣過完了");
+      await failure.getByRole("button", { name: "跳過", exact: true }).click();
+      await expect(prompt(page)).toContainText("接受平凡人生");
       await expect(page.locator("#roll")).toBeDisabled();
       await expect
         .poll(() => saved(page, debugSlot))

@@ -1,0 +1,339 @@
+import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
+import { actionFrames, type Pose } from "./battle-animation";
+import { battleTimerEnabled } from "./battle-settings";
+import { bossArt } from "./boss-art";
+import { battleCards } from "./data/battle-cards";
+import { hunter } from "./data/boss-hunter";
+import {
+  bossCardCopy,
+  bossCardRestrictions,
+  bossTuning,
+} from "./data/boss-tuning";
+import { elementColors } from "./data/beasts";
+import { evaluateSelection } from "./game/battle-hand";
+import type { BeastAction, BossBattle } from "./game/boss-battle";
+import { bossLines } from "./data/boss-script";
+import manifest from "../docs/battle-art/manifest.json";
+import "./boss-battle.css";
+
+const roundLimit = 36_000;
+const mobile = "(orientation: portrait)";
+
+export const bossArenaArt = () =>
+  bossArt(
+    bossTuning.arena[matchMedia(mobile).matches ? "portrait" : "landscape"],
+  );
+
+function image(src: string | undefined, className: string) {
+  return src ? `<img class="${className}" src="${src}" alt="">` : "";
+}
+
+const specialArt = {
+  lieleng: bossTuning.art.lieleng,
+  zhangmu: bossTuning.art.zhangmu,
+  xishu: bossTuning.art.xishu,
+} as const;
+
+const beastArtByName = new Map(
+  manifest.beasts.map(({ name, file }) => [name, bossArt(file)]),
+);
+
+const hunterMotion = (path: string) => (pose: Pose) =>
+  bossArt(`${path}_${pose}.webp`);
+
+export async function playBossBattle(
+  app: HTMLElement,
+  battle: BossBattle,
+  persist: () => void,
+  transform: () => Promise<void>,
+) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "hunter-battle";
+  dialog.setAttribute("aria-label", "追獵者魔王戰");
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+  app.append(dialog);
+  const timerEnabled = battleTimerEnabled();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const orientation = matchMedia(mobile);
+  const selected = new Set<number>();
+  let remaining = roundLimit;
+  let start: number | undefined;
+  let timeout: number | undefined;
+  let suspended = false;
+  let impact: "ally" | "opponent" | "both" | undefined;
+  let shownRound = battle.state.round;
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      function pause() {
+        if (start !== undefined)
+          remaining = Math.max(0, remaining - (performance.now() - start));
+        start = undefined;
+        window.clearTimeout(timeout);
+      }
+
+      function timeLeft() {
+        return Math.max(
+          0,
+          remaining - (start === undefined ? 0 : performance.now() - start),
+        );
+      }
+
+      function updateTimer() {
+        const seconds = Math.ceil(timeLeft() / 1000);
+        const timer = dialog.querySelector(".battle-timer");
+        if (timer) {
+          timer.textContent = String(seconds).padStart(2, "0");
+          timer.toggleAttribute("data-urgent", seconds <= 5);
+        }
+      }
+
+      function syncTimer() {
+        pause();
+        if (
+          !timerEnabled ||
+          reduced.matches ||
+          document.hidden ||
+          suspended ||
+          battle.outcome
+        )
+          return;
+        start = performance.now();
+        const tick = () => {
+          updateTimer();
+          const left = timeLeft();
+          if (!left) {
+            pause();
+            void advance(() => {
+              if (!battle.state.pending) {
+                const choice = evaluateSelection(
+                  battle.hand,
+                  [...selected],
+                  bossCardRestrictions,
+                );
+                battle.submitCards("cards" in choice ? [...selected] : []);
+                selected.clear();
+              }
+              if (battle.state.pending) battle.act("basic");
+            });
+          } else
+            timeout = window.setTimeout(
+              tick,
+              Math.ceil(left - (Math.ceil(left / 1000) - 1) * 1000),
+            );
+        };
+        tick();
+      }
+
+      function render(focus?: string) {
+        const active = battle.active;
+        const body = active === "body";
+        const { cooldown, hp, round, pending } = battle.state;
+        const { ally } = battle;
+        const enemy = hunter[active];
+        const revealed = battle.save.chenxi.weaknesses;
+        const selection = evaluateSelection(
+          battle.hand,
+          [...selected],
+          bossCardRestrictions,
+        );
+        const special = selection.kind === "special";
+        const valid = "cards" in selection;
+        dialog.dataset.hunterPhase = body ? "2" : "1";
+        dialog.dataset.enemy = active;
+        dialog.dataset.round = String(round);
+        if (impact) dialog.dataset.impact = impact;
+        else delete dialog.dataset.impact;
+        const enemyPortrait = body
+          ? '<div class="hunter-body-silhouette" aria-hidden="true"></div>'
+          : image(bossArt(specialArt[active]), "hunter-sprite");
+        const allyPortrait =
+          ally.species === "xishu"
+            ? bossArt(specialArt.xishu)
+            : beastArtByName.get(ally.name);
+        const comments = body ? bossLines.secondLines : bossLines.firstLines;
+        const remark =
+          round % bossTuning.chatterEvery === 0
+            ? comments[(round / bossTuning.chatterEvery - 1) % comments.length]
+            : undefined;
+        const log = remark
+          ? [...battle.log.slice(-3), `${remark.who}：${remark.text}`]
+          : battle.log.slice(-4);
+        dialog.innerHTML = `
+          <header class="hunter-header">
+            <div class="hunter-heading"><h2>追獵者</h2><strong>${body ? "第二階段" : "第一階段"}</strong><span>第 ${round} 回合</span></div>
+            <div class="hunter-meter hunter-enemy-hp"><progress aria-label="追獵者總血量" value="${battle.enemyHp}" max="${battle.enemyMax.body * 2}"></progress><span>${battle.enemyHp}／${battle.enemyMax.body * 2}</span></div>
+            <div class="hunter-weaknesses"><strong>弱點（${revealed}／3）</strong>${bossTuning.weaknesses.map((name, index) => `<span data-revealed="${index < revealed}">${index < revealed ? `<b aria-hidden="true">${bossTuning.weakIcons[index]}</b>${name}` : "？"}</span>`).join("")}</div>
+          </header>
+          <section class="hunter-arena" aria-label="戰鬥擂台">
+            ${image(bossArenaArt(), "hunter-arena-art")}
+            <div class="hunter-combatant hunter-opponent">
+              <strong>${enemy.name}</strong><div class="hunter-pose">${enemyPortrait}${actionFrames(enemy.name, body ? undefined : hunterMotion(bossTuning.art[`${active}Motion`]))}</div>
+            </div>
+            <div class="hunter-combatant hunter-ally">
+              <div class="hunter-pose">${image(allyPortrait, "hunter-sprite")}${actionFrames(ally.name, ally.species === "xishu" ? hunterMotion(bossTuning.art.xishuMotion) : undefined)}</div>
+              <strong>${ally.name} Lv${battle.state.beast.level}</strong>
+              <div class="hunter-meter"><progress aria-label="主力靈獸血量" value="${hp.ours}" max="${ally.hp}"></progress><span>${hp.ours}／${ally.hp}</span></div>
+            </div>
+            <ol class="hunter-log" aria-label="戰鬥記錄" aria-live="polite">${log.map((line) => `<li>${line}</li>`).join("")}</ol>
+          </section>
+          <section class="hunter-controls" aria-label="${pending ? "靈獸行動" : "主角出牌"}">
+            <div class="hunter-controls-heading"><strong>${pending ? "靈獸行動" : "主角出牌"}</strong>
+              ${timerEnabled ? '<span class="battle-timer" role="timer" aria-label="回合倒數"></span>' : ""}
+              <span class="hunter-combination" role="status">${selection.kind === "chain" && !pending ? `靈能連鎖・${selection.element}` : special && !pending ? battle.special.description : selection.kind === "wild-alone" && !pending ? selection.reason : ""}</span>
+            </div>
+            ${
+              pending
+                ? `
+              <div class="hunter-actions">
+                <button type="button" data-hunter-action="basic">普通技・${ally.basic.name}</button>
+                <button type="button" data-hunter-action="skill" ${cooldown ? "disabled" : ""}>屬性技・${ally.skill.name}${cooldown ? "（冷卻中）" : ""}</button>
+              </div>`
+                : `
+              <div class="hunter-hand" aria-label="手牌">${battle.hand
+                .map(({ id, borrowed }, index) => {
+                  const card = battleCards[id];
+                  const pressed = selected.has(index);
+                  const preview = evaluateSelection(
+                    battle.hand,
+                    [...selected, index],
+                    bossCardRestrictions,
+                  );
+                  const blocked = !pressed && preview.kind === "invalid";
+                  const hint = blocked
+                    ? preview.reason
+                    : (bossCardCopy[id] ?? card.description);
+                  return `<button type="button" data-hunter-card="${index}" data-card-id="${id}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-element:${elementColors[card.element]}">
+                  <b>${card.name}</b><small>${card.element}${borrowed ? "・借" : ""}</small>${bossCardRestrictions[id] ? `<small class="hunter-restriction">${bossCardRestrictions[id]}</small>` : ""}
+                </button>`;
+                })
+                .join("")}</div>
+              <div class="hunter-actions">
+                <button type="button" data-hunter-action="play" ${valid ? "" : "disabled"}>${special ? `必殺・${battle.special.name}` : "出牌"}</button>
+                <button type="button" data-hunter-action="pass">不出牌</button>
+              </div>`
+            }
+          </section>`;
+        for (const img of dialog.querySelectorAll("img"))
+          img.onerror = () => img.remove();
+        updateTimer();
+        if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
+      }
+
+      async function advance(change: () => void) {
+        if (suspended) return;
+        pause();
+        suspended = true;
+        try {
+          const enemy = hunter[battle.active].name;
+          const firstLog = battle.log.length;
+          change();
+          const damageLog = battle.log
+            .slice(firstLog)
+            .filter((line) => / −\d+$/.test(line));
+          const incoming = damageLog.some((line) =>
+            line.startsWith(`${enemy}・`),
+          );
+          const outgoing = damageLog.some(
+            (line) => !line.startsWith(`${enemy}・`),
+          );
+          impact =
+            incoming && outgoing
+              ? "both"
+              : incoming
+                ? "opponent"
+                : outgoing
+                  ? "ally"
+                  : undefined;
+          if (shownRound !== battle.state.round) {
+            remaining = roundLimit;
+            shownRound = battle.state.round;
+          }
+          persist();
+          if (battle.outcome) {
+            resolve();
+            return;
+          }
+          if (battle.active === "body" && !battle.state.transformSeen) {
+            render();
+            setDialogMusic(dialog, bossTuning.audio.phase2);
+            playEffect(bossTuning.audio.transform);
+            await transform();
+            impact = undefined;
+            battle.state.transformSeen = true;
+            persist();
+          }
+          render(
+            battle.state.pending
+              ? '[data-hunter-action="basic"]'
+              : "[data-hunter-card]",
+          );
+        } catch (error) {
+          reject(error);
+          return;
+        } finally {
+          suspended = false;
+        }
+        syncTimer();
+      }
+
+      const events = new AbortController();
+      dialog.addEventListener(
+        "close",
+        () => {
+          pause();
+          events.abort();
+        },
+        { once: true },
+      );
+      document.addEventListener("visibilitychange", syncTimer, {
+        signal: events.signal,
+      });
+      reduced.addEventListener("change", syncTimer, { signal: events.signal });
+      orientation.addEventListener("change", () => render(), {
+        signal: events.signal,
+      });
+      dialog.addEventListener("click", (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+          "button",
+        );
+        if (
+          !button ||
+          suspended ||
+          button.getAttribute("aria-disabled") === "true"
+        )
+          return;
+        const { hunterCard, hunterAction } = button.dataset;
+        if (hunterCard !== undefined) {
+          const index = Number(hunterCard);
+          if (selected.has(index)) selected.delete(index);
+          else selected.add(index);
+          impact = undefined;
+          render(`[data-hunter-card="${index}"]`);
+        } else if (hunterAction === "play" || hunterAction === "pass") {
+          void advance(() => {
+            battle.submitCards(hunterAction === "play" ? [...selected] : []);
+            selected.clear();
+          });
+        } else if (hunterAction)
+          void advance(() => {
+            battle.act(hunterAction as BeastAction);
+          });
+      });
+      render();
+      openAudioDialog(
+        dialog,
+        "dialog_open",
+        battle.active === "body"
+          ? bossTuning.audio.phase2
+          : bossTuning.audio.phase1,
+      );
+      if (battle.active === "body" && !battle.state.transformSeen)
+        void advance(() => {});
+      else syncTimer();
+    });
+  } finally {
+    dialog.close();
+    dialog.remove();
+  }
+}

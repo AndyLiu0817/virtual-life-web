@@ -441,3 +441,7 @@ dialog::backdrop {
     overflow-y: auto;
   }
 }
+
+.title-actions #replay-chenxi {
+  margin-inline: max(0px, calc((100% - 186px) / 2));
+}

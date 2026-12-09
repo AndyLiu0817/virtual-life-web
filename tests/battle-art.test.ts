@@ -31,6 +31,9 @@ test("遊戲中的進化名與定稿素材對應", () => {
     qingmang: ["qingmang", "dianluo", "tingluo"],
     zhiyuan: ["zhiyuan", "leijing", "yanmu"],
     yuanxin: ["yuanxin", "fangjing", "zhenque"],
+    xishu: ["xishu"],
+    lieleng: ["lieleng"],
+    zhangmu: ["zhangmu"],
   } satisfies Record<keyof typeof beasts, string[]>;
   for (const [species, expected] of Object.entries(files)) {
     const beast = beasts[species as keyof typeof beasts];
@@ -38,7 +41,13 @@ test("遊戲中的進化名與定稿素材對應", () => {
       expect(names.get(name), name).toMatchObject({
         element: beast.element,
         stage: rank + 1,
-        heightScale: [1, 1.1, 1.25][rank],
+        heightScale:
+          (
+            { xishu: 1.25, lieleng: 1.15, zhangmu: 1.1 } as Record<
+              string,
+              number
+            >
+          )[species] ?? [1, 1.1, 1.25][rank],
         file: expect.stringMatching(new RegExp(`_${expected[rank]}\\.png$`)),
       });
     });

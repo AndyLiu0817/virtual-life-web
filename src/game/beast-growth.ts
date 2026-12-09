@@ -18,7 +18,7 @@ export function levelUpBeast<T extends BeastProgress>(
   const toLevel = Math.min(battleTuning.maxBeastLevel, fromLevel + levels);
   const names = isBeastId(species) ? beasts[species].names : [];
   const evolutions = beastGrowth.evolveLevels.flatMap((level, index) =>
-    fromLevel < level && toLevel >= level && names.length
+    fromLevel < level && toLevel >= level && names[index + 1]
       ? [{ from: names[index], to: names[index + 1], rank: index + 1, level }]
       : [],
   );

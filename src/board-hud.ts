@@ -137,6 +137,16 @@ export const boardHudMarkup = (
                 ["shadow-invite", "影：邀請（場次 8）"],
                 ["shadow-waver", "影：已被打贏 2 次"],
                 ["shadow-rich", "影：現金 ＋100,000"],
+                ["boss-start", "魔王：直接登場"],
+                ["boss-ready", "魔王：條件全達成"],
+                ["boss-retreat", "魔王：設為已撤退（3 回後再來）"],
+                ["boss-turn", "魔王：快轉到第 59 回"],
+                ["boss-weak0", "魔王：弱點設為 0"],
+                ["boss-weak3", "魔王：弱點設為 3"],
+                ["boss-capture", "魔王：收服判定必定成功"],
+                ["boss-miss", "魔王：收服判定必定失敗"],
+                ["boss-level", "魔王：我方等級 +5"],
+                ["boss-cleared", "魔王：設為已過關（標題出現重玩）"],
               ]
                 .map(
                   ([id, label]) =>

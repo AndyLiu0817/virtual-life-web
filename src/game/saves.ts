@@ -1,5 +1,6 @@
+import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
 import { economySchema, economyDefaults } from "./chenxi-economy-schema";
-import { isBeastId } from "../data/beasts";
+import { isPlayerBeast } from "../data/beasts";
 import { heroMaxHp } from "./chenxi-gear";
 import { chenxiBoard } from "../data/chenxi-board";
 import { z } from "zod";
@@ -168,7 +169,7 @@ const saveFields = z.object({
         .nullable()
         .default(null)
         .transform((beast) =>
-          beast && isBeastId(beast.species)
+          beast && isPlayerBeast(beast.species)
             ? { ...beast, species: beast.species }
             : null,
         ),
@@ -196,6 +197,8 @@ const saveFields = z.object({
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),
+      boss: bossSchema.prefault({}),
+      result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),
     })
     .prefault({}),
@@ -204,6 +207,7 @@ const saveFields = z.object({
   nextTile: count.nullable().default(null),
 });
 const saveWithSnapshots = saveFields.extend({
+  campaign: campaignSchema.prefault({}),
   chenxiStart: saveFields
     .extend({ stage: z.literal("chenxi") })
     .nullable()
@@ -240,7 +244,21 @@ const saveSchema = saveWithSnapshots
         previousTile: null,
         nextTile: null,
       });
-    if (save.stage === "chenxi")
+    if (save.stage === "chenxi") {
+      const { boss, beast, conditionsAnnounced } = save.chenxi;
+      if (
+        boss.battle &&
+        (!beast || boss.battle.beast.species !== beast.species)
+      )
+        boss.battle = null;
+      if (
+        !boss.battle &&
+        boss.phase !== "cleared" &&
+        save.turn >= chenxiBoard.turns
+      )
+        boss.phase = "failed";
+      else if (boss.phase === "locked" && conditionsAnnounced)
+        boss.phase = "ready";
       return {
         ...save,
         turn: Math.min(save.turn, chenxiBoard.turns),
@@ -255,6 +273,7 @@ const saveSchema = saveWithSnapshots
         // 晨曦市擲骰後才選路，讀檔時清除尚未走出的選擇。
         nextTile: null,
       };
+    }
     if (!isBoardStage(save.stage)) return save;
     const board = schoolBoards[save.stage];
     const tile = board.tiles[save.boardTile];

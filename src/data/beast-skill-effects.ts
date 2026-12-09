@@ -41,4 +41,7 @@ export const beastSkillEffects = {
     "第二段起，命中後對方速度下降。",
     "第三段再追加：若對方是雷屬性，自己當回合防禦再提高一截。",
   ],
-} satisfies Record<BeastId, readonly [string, string]>;
+} satisfies Record<
+  Exclude<BeastId, "xishu" | "lieleng" | "zhangmu">,
+  readonly [string, string]
+>;

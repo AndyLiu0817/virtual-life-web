@@ -1,3 +1,4 @@
+import { bossDefaults, resultDefaults } from "./boss-schema";
 import { growBeastsAtStart } from "./beast-growth";
 import { economyDefaults } from "./chenxi-economy-schema";
 import {
@@ -48,13 +49,21 @@ export function enterChenxi(save: Save): Save {
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,
+      boss: bossDefaults(),
+      result: resultDefaults(),
       economy: economyDefaults(),
     },
   };
-  const { stageSnapshots, chenxiStart: previousStart, ...snapshot } = start;
+  const {
+    stageSnapshots,
+    campaign,
+    chenxiStart: previousStart,
+    ...snapshot
+  } = start;
   return {
     ...snapshot,
     stageSnapshots,
+    campaign,
     chenxiStart: previousStart ?? snapshot,
   };
 }

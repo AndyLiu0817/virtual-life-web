@@ -49,10 +49,11 @@ export function collectStory(save: Save, stage: BoardStage, tile: number) {
 }
 
 export function snapshotStage(save: Save) {
-  const { stage, stageSnapshots, chenxiStart, ...snapshot } = save;
+  const { stage, stageSnapshots, campaign, chenxiStart, ...snapshot } = save;
   if (!isBoardStage(stage) || save.turn !== 0) return save;
   return {
     ...save,
+    campaign,
     chenxiStart,
     stageSnapshots: { ...stageSnapshots, [stage]: { ...snapshot, stage } },
   };
@@ -74,6 +75,7 @@ export function restartStage(save: Save, stage: BoardStage): Save | undefined {
     ),
     exams: save.exams,
     stageSnapshots: save.stageSnapshots,
+    campaign: save.campaign,
     chenxiStart: null,
   };
 }

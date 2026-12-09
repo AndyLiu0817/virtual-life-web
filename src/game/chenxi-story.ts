@@ -19,6 +19,10 @@ export type ScriptVars = {
   branches?: readonly Branch[];
   background?: string;
   awakened?: boolean;
+  shadowTrueName?: string;
+  subtitle?: string;
+  illustration?: string;
+  hunterSilhouette?: boolean;
 };
 
 export function fillScript(text: string, vars: ScriptVars) {
@@ -28,6 +32,7 @@ export function fillScript(text: string, vars: ScriptVars) {
     主角生日: vars.birthday && `${vars.birthday.month}月${vars.birthday.day}日`,
     戀人: vars.partner,
     靈獸: vars.beast,
+    影真名: vars.shadowTrueName,
   };
   return text.replace(/\{([^{}]+)\}/g, (_, key: string) => values[key] ?? "");
 }
@@ -39,7 +44,7 @@ export function scriptVars(save: Save): ScriptVars {
     name: save.name,
     awakened: save.chenxi.story.awakened,
     beast: beast
-      ? beasts[beast.species].names[beastRank(beast.level)]
+      ? beasts[beast.species].names[beastRank(beast.level, beast.species)]
       : undefined,
     birthday: save.birthday,
     partner: currentPartner(save.spouse ?? save.partner)?.name,

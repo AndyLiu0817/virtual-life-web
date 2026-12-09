@@ -145,6 +145,7 @@ test("自己的靈獸格投資回傳進化，滿級後不扣錢", () => {
 
 test("每段進化只對指定強項加一次 Lv1 數值的 15%", () => {
   for (const species of Object.keys(beasts) as BeastId[]) {
+    if (beasts[species].names.length === 1) continue;
     const base = beasts[species];
     for (const [level, rank] of [
       [1, 0],

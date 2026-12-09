@@ -1,3 +1,5 @@
+import { confirmReplayChenxi } from "./boss-result-view";
+import { canReplayChenxi, restartChenxi } from "./game/boss-flow";
 import { chenxiBoard } from "./data/chenxi-board";
 import { enterChenxi } from "./game/chenxi";
 import { playEffect, setMusic } from "./audio";
@@ -76,7 +78,7 @@ const slots = saveStorage({
   setItem: (key, value) => localStorage.setItem(key, value),
 });
 const gameName = "未來人生・進行曲";
-type SlotMode = "load" | "write" | "import";
+type SlotMode = "load" | "write" | "import" | "replay";
 
 function element<T extends HTMLElement>(selector: string) {
   return app.querySelector<T>(selector)!;
@@ -112,9 +114,20 @@ function notice(error: unknown) {
 function readSlots() {
   return SLOT_NAMES.map((_, slot) => {
     try {
-      return { save: slots.read(slot), unreadable: false };
+      const debug =
+        slot === 0 &&
+        new URLSearchParams(location.search).get("debug") === "chenxi"
+          ? debugSlots.read(slot)
+          : null;
+      const existing = slots.read(slot);
+      const useDebug = !!debug && (!existing || canReplayChenxi(debug));
+      return {
+        save: useDebug ? debug : existing,
+        unreadable: false,
+        storage: useDebug ? debugSlots : slots,
+      };
     } catch {
-      return { save: null, unreadable: true };
+      return { save: null, unreadable: true, storage: slots };
     }
   });
 }
@@ -129,6 +142,7 @@ function title() {
     <nav class="title-actions" aria-label="遊戲選單">
       ${button("start", "開始新人生")}
       ${records.some(({ save }) => save) ? button("continue", "繼續遊戲") : ""}
+      ${records.some(({ save }) => canReplayChenxi(save)) ? button("replay-chenxi", "重玩晨曦市") : ""}
       <p id="notice" role="status"></p>
     </nav>
     <details class="title-extras">
@@ -164,6 +178,8 @@ function title() {
     );
   if (records.some(({ save }) => save))
     action("continue", () => selectSlot("load"));
+  if (records.some(({ save }) => canReplayChenxi(save)))
+    action("replay-chenxi", () => selectSlot("replay"));
   const file = element<HTMLInputElement>("#file");
   element("#gallery").dataset.audioAction = "";
   action("gallery", () =>
@@ -325,11 +341,15 @@ function confirmOpening(profile: Profile) {
   });
 }
 
-function board(save: Save, message = ""): void {
+function board(
+  save: Save,
+  message = "",
+  navigation?: ReturnType<typeof boardNavigation>,
+): void {
   rememberStory(save);
   if (save.stage === "chenxi") {
     setMusic("board_university");
-    void loadChenxi(save, message);
+    void loadChenxi(save, message, navigation);
     return;
   }
   if (save.examResultPending) return schoolResult(save, message);
@@ -711,14 +731,46 @@ function download(save: Save) {
 function selectSlot(mode: SlotMode, pending?: Save) {
   setMusic("title");
   const records = readSlots();
-  const heading = { load: "繼續遊戲", write: "儲存遊戲", import: "匯入存檔" }[
-    mode
-  ];
+  const heading = {
+    load: "繼續遊戲",
+    write: "儲存遊戲",
+    import: "匯入存檔",
+    replay: "重玩晨曦市",
+  }[mode];
   const available = SLOT_NAMES.map((label, index) => ({
     label,
     index,
     ...records[index],
-  })).filter((slot) => mode !== "write" || slot.index !== 0);
+  })).filter(
+    (slot) =>
+      (mode !== "write" || slot.index !== 0) &&
+      (mode !== "replay" || canReplayChenxi(slot.save)),
+  );
+  async function replay({ save, index, storage }: (typeof available)[number]) {
+    if (!save) return;
+    if ((await confirmReplayChenxi(app)) !== 0) {
+      title();
+      return;
+    }
+    try {
+      const next = {
+        ...restartChenxi(save),
+        updatedAt: new Date().toISOString(),
+      };
+      storage.write(index, next);
+      setMusic("board_university");
+      await loadChenxi(next, "", {
+        ...boardNavigation(),
+        autoSave: (updated) => storage.write(index, updated),
+      });
+    } catch {
+      notice(new Error("無法寫入存檔，請確認瀏覽器允許儲存網站資料。"));
+    }
+  }
+  if (mode === "replay" && available.length === 1) {
+    void replay(available[0]);
+    return;
+  }
   panel(
     heading,
     `${mode === "import" ? '<p id="import-name"></p>' : ""}
@@ -726,7 +778,7 @@ function selectSlot(mode: SlotMode, pending?: Save) {
       .map(
         ({ label, index, save }) =>
           `<li><div><strong>${label}</strong><p id="slot-${index}"></p></div><div class="actions">
-        ${mode !== "load" || save ? button("use-" + index, mode === "load" ? "讀取" : mode === "write" ? "儲存" : "匯入") : ""}
+        ${mode !== "load" || save ? button("use-" + index, mode === "load" ? "讀取" : mode === "write" ? "儲存" : mode === "replay" ? "重玩" : "匯入") : ""}
         ${mode === "load" && save ? button("export-" + index, "匯出") : ""}
       </div></li>`,
       )
@@ -739,7 +791,8 @@ function selectSlot(mode: SlotMode, pending?: Save) {
   action("cancel", () =>
     mode === "write" && pending ? board(pending) : title(),
   );
-  for (const { index, label, save, unreadable } of available) {
+  for (const slot of available) {
+    const { index, label, save, unreadable, storage } = slot;
     element("#slot-" + index).textContent = save
       ? `${save.name}${save.stage === "chenxi" ? " · 晨曦市" : ""} · ${new Date(save.updatedAt).toLocaleString("zh-TW")}`
       : unreadable
@@ -747,7 +800,14 @@ function selectSlot(mode: SlotMode, pending?: Save) {
         : "空白";
     if (mode === "load" && !save) continue;
     action("use-" + index, () => {
-      if (mode === "load" && save) board(save);
+      if (mode === "replay") return replay(slot);
+      if (mode === "load" && save) {
+        board(save, "", {
+          ...boardNavigation(),
+          autoSave: (updated) => storage.write(index, updated),
+        });
+        return;
+      }
       if (!pending) return;
       const current = readSlots()[index];
       if (

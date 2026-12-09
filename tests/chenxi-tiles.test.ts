@@ -184,6 +184,7 @@ it.each([0, 1])(
           app,
           prompt,
           debug: true,
+          home() {},
           roll: { focus() {} } as HTMLButtonElement,
           getSave: () => save,
           update: (next) => {

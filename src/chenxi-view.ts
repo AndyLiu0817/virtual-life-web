@@ -1,3 +1,12 @@
+import { bossTuning } from "./data/boss-tuning";
+import { bindBoss } from "./chenxi-tiles/boss";
+import {
+  announceBoss,
+  bossAtTurnStart,
+  withBoss,
+  withOutcome,
+} from "./game/boss-flow";
+import { bossDefaults } from "./game/boss-schema";
 import { showBeastMenu } from "./chenxi-tiles/beast-menu";
 import { showBeastGrowth } from "./beast-evolution";
 import { levelUpBeast, type BeastLevelUp } from "./game/beast-growth";
@@ -76,6 +85,7 @@ interface CityControls {
   ): Promise<number>;
   roll: HTMLButtonElement;
   debug: boolean;
+  home(): void;
   persist(showNotice?: boolean): void;
   getSave(): Save;
   update(save: Save, refresh?: boolean): void;
@@ -93,7 +103,6 @@ interface CityControls {
 const money = (n: number) => `${n.toLocaleString("zh-TW")} 元`;
 const title = (save: Save) =>
   jobByName(save.chenxi.job).titles[save.chenxi.jobLevel - 1];
-const exhausted = "回合已用盡，失敗結局之後開放";
 
 function requirements(job: ChenxiJob) {
   if (job.stats)
@@ -126,6 +135,11 @@ export function bindChenxiTurns(
   }
 
   const mainline = bindMainline({ ...controls, commit });
+  const boss = bindBoss({
+    ...controls,
+    commit,
+    selectBeast: mainline.selectBeast,
+  });
 
   const tree = document.createElement("dialog");
   tree.className = "board-dialog chenxi-tree";
@@ -328,6 +342,8 @@ export function bindChenxiTurns(
     );
     await playBattle(app, battle, mode === 1, () => {
       const result = settleBattle(battle);
+      if (result.save.chenxi.weaknesses > save.chenxi.weaknesses)
+        playEffect(bossTuning.audio.weakness);
       update(result.save, false);
       persist(false);
       return result;
@@ -398,18 +414,15 @@ export function bindChenxiTurns(
     const save = getSave();
     const remaining = chenxiBoard.turns - save.turn;
     const conditions = progress(save);
-    if (
-      !save.chenxi.conditionsAnnounced &&
-      conditions.every(({ value, target }) => value >= target)
-    ) {
-      update({
-        ...save,
-        chenxi: { ...save.chenxi, conditionsAnnounced: true },
-      });
-      persist(false);
-      await prompt("過關條件已達成，魔王戰之後開放");
+    const announced = announceBoss(save);
+    if (announced !== save) {
+      commit(announced);
+      await prompt("過關條件已達成", "今晚，有人要來了。");
     }
-    if (remaining === 10 || remaining === 5)
+    if (
+      (remaining === 10 || remaining === 5) &&
+      save.chenxi.boss.phase !== "cleared"
+    )
       await prompt(
         `剩下 ${remaining} 回`,
         conditions
@@ -419,7 +432,6 @@ export function bindChenxiTurns(
           )
           .join("、"),
       );
-    if (!remaining) await prompt(exhausted);
   }
 
   async function playChenxiOpening() {
@@ -473,11 +485,13 @@ export function bindChenxiTurns(
       if (endsTurn) {
         if (!options.preview) await afterTurn();
         await checkProgress();
+        await boss.atTurnStart();
       }
     } finally {
       busy = false;
       controls.lock(false);
-      roll.disabled = !canRollChenxi(getSave());
+      roll.disabled =
+        !canRollChenxi(getSave()) || getSave().chenxi.boss.phase === "cleared";
       if (!roll.disabled) roll.focus();
     }
   }
@@ -638,7 +652,103 @@ export function bindChenxiTurns(
         configurable: true,
         value: debugMainline,
       });
+    if (typeof window !== "undefined")
+      Object.defineProperty(window, "__chenxiBoss", {
+        configurable: true,
+        value: boss.debug,
+      });
+    const debugBoss = (work: () => void | Promise<void>) =>
+      run(
+        async () => {
+          await work();
+        },
+        false,
+        { showNotice: false },
+      );
     const debugActions: Record<string, () => Promise<void>> = {
+      "boss-start": () =>
+        debugBoss(async () => {
+          const save = getSave();
+          commit(
+            withBoss(
+              {
+                ...save,
+                chenxi: { ...save.chenxi, conditionsAnnounced: true },
+              },
+              { ...bossDefaults(), phase: "ready" },
+            ),
+          );
+          await boss.atTurnStart();
+        }),
+      "boss-ready": () =>
+        debugBoss(async () => {
+          const save = getSave();
+          const districts = { ...save.chenxi.districts };
+          for (const id of districtTileIds.slice(0, 3))
+            districts[id] = debugDistrict(id, 1, "player");
+          commit({
+            ...save,
+            chenxi: {
+              ...save.chenxi,
+              districts,
+              clues: 3,
+              jobLevel: 2,
+              beast: save.chenxi.beast ?? {
+                species: starters[0],
+                level: 8,
+                xp: 0,
+              },
+            },
+          });
+          await checkProgress();
+          await boss.atTurnStart();
+        }),
+      "boss-retreat": () =>
+        debugBoss(() => {
+          const save = getSave();
+          commit(
+            withBoss(save, {
+              ...bossDefaults(),
+              phase: "retreated",
+              nextTurn: save.turn + 3,
+              introSeen: true,
+              attempts: 1,
+            }),
+          );
+        }),
+      "boss-turn": () => debugBoss(() => commit({ ...getSave(), turn: 59 })),
+      "boss-weak0": () =>
+        debugBoss(() => {
+          const save = getSave();
+          commit({ ...save, chenxi: { ...save.chenxi, weaknesses: 0 } });
+        }),
+      "boss-weak3": () =>
+        debugBoss(() => {
+          const save = getSave();
+          commit({ ...save, chenxi: { ...save.chenxi, weaknesses: 3 } });
+        }),
+      "boss-capture": () => debugBoss(() => boss.setCaptureRandom(0)),
+      "boss-miss": () => debugBoss(() => boss.setCaptureRandom(1)),
+      "boss-level": () =>
+        debugBoss(() => {
+          const save = getSave();
+          const beast = save.chenxi.beast ?? {
+            species: starters[0],
+            level: 1,
+            xp: 0,
+          };
+          commit({
+            ...save,
+            chenxi: { ...save.chenxi, beast: levelUpBeast(beast, 5).beast },
+          });
+        }),
+      "boss-cleared": () =>
+        debugBoss(() => {
+          commit(
+            withOutcome(withBoss(getSave(), { phase: "cleared" }), "cleared"),
+          );
+          controls.home();
+        }),
       "beast-lv9": () => setDebugBeastLevel(9),
       "beast-lv19": () => setDebugBeastLevel(19),
       "beast-plus": () => setDebugBeastLevel(),
@@ -821,7 +931,22 @@ export function bindChenxiTurns(
           await landing();
         }, false);
   }
-  if (!getSave().chenxi.introSeen || needsOpeningBeast(getSave())) {
+  const initial = getSave();
+  if (
+    initial.chenxi.boss.phase === "cleared" ||
+    !canRollChenxi(initial) ||
+    bossAtTurnStart(initial)
+  ) {
+    void run(async () => {
+      if (
+        bossAtTurnStart(getSave()) &&
+        !getSave().chenxi.boss.battle &&
+        shouldInvite(getSave())
+      )
+        await mainline.invite();
+      await boss.atTurnStart();
+    }, false);
+  } else if (!initial.chenxi.introSeen || needsOpeningBeast(initial)) {
     void run(async () => {
       if (!getSave().chenxi.introSeen) {
         await playChenxiOpening();
@@ -830,9 +955,5 @@ export function bindChenxiTurns(
       }
       if (needsOpeningBeast(getSave())) await mainline.selectBeast();
     }, false);
-  }
-  if (!canRollChenxi(getSave())) {
-    roll.disabled = true;
-    app.querySelector("#notice")!.textContent = exhausted;
   }
 }

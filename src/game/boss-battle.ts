@@ -1,0 +1,519 @@
+import { battleCards, type CardId } from "../data/battle-cards";
+import { battleTuning } from "../data/battle-tuning";
+import {
+  beastSkillEffectRules,
+  skillEffectApplies,
+} from "../data/beast-skill-effect-rules";
+import { beastRank, isPlayerBeast, type Element } from "../data/beasts";
+import { enemyOrder, hunter } from "../data/boss-hunter";
+import { bossCardRestrictions, bossTuning } from "../data/boss-tuning";
+import { jobByName } from "../data/chenxi-jobs";
+import { damage, matchup } from "./battle";
+import { dealHand, evaluateSelection, type HandCard } from "./battle-hand";
+import type { BossBattleSnapshot } from "./boss-schema";
+import { equippedBeastStats } from "./chenxi-gear";
+import type { Save } from "./saves";
+
+const { cards, skillEffects } = bossTuning;
+export type BeastAction = "basic" | "skill";
+const damagingCards = new Set<CardId>(["combo", "resonance"]);
+
+export function hashBossSeed(text: string) {
+  let seed = 2166136261;
+  for (const character of text)
+    seed = Math.imul(seed ^ character.codePointAt(0)!, 16777619);
+  return seed >>> 0;
+}
+
+function stableSaveKey(save: Save) {
+  return JSON.stringify(
+    save.chenxiStart ?? [save.name, save.birthday, save.gender],
+    (_, value: unknown) => {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const fields = value as Record<string, unknown>;
+        return Object.fromEntries(
+          Object.keys(fields)
+            .sort()
+            .map((key) => [key, fields[key]]),
+        );
+      }
+      return value;
+    },
+  );
+}
+
+export function seededBossRandom(seed: number) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+export function bondBonus(save: Save) {
+  const details = [
+    ...Object.values(save.chenxi.districts),
+    ...Object.values(save.chenxi.economy.lots),
+  ];
+  return Math.min(
+    bossTuning.maxBond,
+    details.filter(({ owner }) => owner === "player").length *
+      bossTuning.bondPerProperty,
+  );
+}
+
+export const bossDamageBonus = (save: Save) =>
+  save.chenxi.job === "鎮罪使" ? bossTuning.jobDamage : 0;
+
+export class BossBattle {
+  readonly state: BossBattleSnapshot;
+  readonly collection: string[];
+  readonly ally;
+  readonly special;
+  readonly enemyMax: BossBattleSnapshot["hp"]["enemy"];
+  readonly log: string[] = [];
+  private dealt?: HandCard[];
+  private readonly seedKey: string;
+
+  constructor(
+    readonly save: Save,
+    private readonly random = Math.random,
+    private readonly dealSeed?: number,
+  ) {
+    const snapshot = save.chenxi.boss.battle;
+    const beast = snapshot?.beast ?? save.chenxi.beast;
+    if (!beast || !isPlayerBeast(beast.species))
+      throw new Error("需要主力靈獸才能挑戰追獵者");
+    const { species, level } = beast;
+    const base = equippedBeastStats(save, species, level);
+    const bond = 1 + bondBonus(save);
+    this.ally = {
+      ...base,
+      species,
+      rank: beastRank(level, species),
+      hp: Math.round(base.hp * bond),
+      attack: base.attack * bond,
+      defense: base.defense * bond,
+      speed: base.speed * bond,
+    };
+    const { job, jobLevel, boss } = save.chenxi;
+    this.special = jobByName(job).specials[jobLevel - 1];
+    this.collection = [...save.chenxi.hand];
+    this.enemyMax = {
+      lieleng: Math.max(1, Math.round(hunter.lieleng.hp * bossTuning.hpScale)),
+      zhangmu: Math.max(1, Math.round(hunter.zhangmu.hp * bossTuning.hpScale)),
+      body: 0,
+    };
+    this.enemyMax.body = this.enemyMax.lieleng + this.enemyMax.zhangmu;
+    this.seedKey = `${hashBossSeed(stableSaveKey(save))}:${boss.attempts}`;
+    this.state = snapshot
+      ? structuredClone(snapshot)
+      : {
+          beast: { species, level },
+          enemyOrder: [...enemyOrder],
+          hp: { ours: this.ally.hp, enemy: { ...this.enemyMax } },
+          cooldown: 0,
+          sealedActions: 0,
+          round: 1,
+          enemyActions: 0,
+          dealSeed: this.seedFor(1),
+          effects: {},
+          pending: null,
+          transformSeen: false,
+        };
+  }
+
+  private seedFor(round: number) {
+    return this.dealSeed === undefined
+      ? hashBossSeed(`${this.seedKey}:${round}`)
+      : (this.dealSeed + round - 1) >>> 0;
+  }
+
+  get active() {
+    return enemyOrder.find((id) => this.state.hp.enemy[id] > 0) ?? "body";
+  }
+
+  get enemyHp() {
+    return Object.values(this.state.hp.enemy).reduce((sum, hp) => sum + hp, 0);
+  }
+
+  get outcome() {
+    if (!this.state.hp.ours) return "loss";
+    if (!this.enemyHp) return "win";
+  }
+
+  get hand() {
+    return (this.dealt ??= dealHand(
+      this.collection,
+      seededBossRandom(this.state.dealSeed),
+      bossCardRestrictions,
+    ));
+  }
+
+  private set(source: string, kind: string, amount: number, turns = 1) {
+    this.state.effects[`${source}:${kind}`] = {
+      amount,
+      through: this.state.round + turns - 1,
+    };
+  }
+
+  private effects(kind: string) {
+    return Object.entries(this.state.effects)
+      .filter(
+        ([key, value]) =>
+          key.endsWith(`:${kind}`) && value.through >= this.state.round,
+      )
+      .map(([, value]) => value.amount);
+  }
+
+  private sum(kind: string) {
+    return this.effects(kind).reduce((sum, amount) => sum + amount, 0);
+  }
+
+  private factor(kind: string) {
+    return this.effects(kind).reduce(
+      (value, amount) => value * (1 + amount),
+      1,
+    );
+  }
+
+  private heal(fraction: number) {
+    if (this.state.hp.ours > 0)
+      this.state.hp.ours = Math.min(
+        this.ally.hp,
+        this.state.hp.ours + Math.ceil(this.ally.hp * fraction),
+      );
+  }
+
+  private strike(
+    target: typeof this.active,
+    label: string,
+    power: number,
+    element?: Element,
+    factor = 1,
+  ) {
+    const hp = this.state.hp.enemy[target];
+    if (!hp) return 0;
+    const breakFactor = 1 - Math.min(battleTuning.maxBreak, this.sum("break"));
+    const defense =
+      hunter[target].defense *
+      breakFactor *
+      (target === "body" && this.save.chenxi.weaknesses >= 3
+        ? bossTuning.bodyDefense
+        : 1);
+    const modifier =
+      factor * this.factor("boost") * (1 + bossDamageBonus(this.save));
+    const raw = damage(
+      this.ally.attack,
+      power,
+      defense,
+      this.random,
+      matchup(element, hunter[target].element),
+      modifier,
+    );
+    const dealt = Math.min(
+      hp,
+      Math.max(1, Math.round(raw * (1 - this.sum("enemyGuard")))),
+    );
+    this.state.hp.enemy[target] -= dealt;
+    this.log.push(`${label} −${dealt}`);
+    this.heal((dealt * this.sum("drain")) / this.ally.hp);
+    return dealt;
+  }
+
+  private rules() {
+    const { species, rank } = this.ally;
+    return (beastSkillEffectRules[species] ?? []).slice(
+      0,
+      species === "xishu" ? 1 : rank,
+    );
+  }
+
+  private ourSpeed() {
+    return this.ally.speed * this.factor("speed");
+  }
+
+  private enemySpeed(target: typeof this.active) {
+    return hunter[target].speed * (1 - Math.min(1, this.sum("slow")));
+  }
+
+  private skill(target: typeof this.active, first: boolean) {
+    if (!this.state.hp.enemy[target]) return;
+    const { skill, rank, element } = this.ally;
+    let power = skill.powers[rank];
+    for (const [kind, amount, condition, duration] of this.rules()) {
+      if (
+        !skillEffectApplies(condition, hunter[target].element, {
+          first,
+          faster: this.ourSpeed() > this.enemySpeed(target),
+          low: this.state.hp.ours < this.ally.hp * skillEffects.lowHp,
+        })
+      )
+        continue;
+      if (kind === "power") power *= 1 + amount;
+      else if (kind === "heal") this.heal(amount);
+      else
+        this.set(
+          `skill-${kind}`,
+          kind,
+          amount,
+          duration === "battle"
+            ? Number.MAX_SAFE_INTEGER - this.state.round
+            : 1,
+        );
+    }
+    this.strike(target, skill.name, power, element);
+  }
+
+  private basic(target: typeof this.active) {
+    const { basic, rank } = this.ally;
+    this.strike(target, basic.name, basic.powers[rank]);
+  }
+
+  private enemyUsesSkill(target: typeof this.active) {
+    return (
+      !this.state.sealedActions &&
+      (this.state.enemyActions + 1) % hunter[target].skillEvery === 0
+    );
+  }
+
+  private useCard(id: CardId, target: typeof this.active) {
+    this.log.push(battleCards[id].name);
+    switch (id) {
+      case "power":
+        this.set(id, "boost", cards.power - 1);
+        break;
+      case "berserk":
+        this.set(id, "boost", cards.berserkAttack - 1);
+        this.set(id, "guard", 1 - cards.berserkTaken);
+        break;
+      case "critical":
+        this.set(id, "boost", cards.critical - 1);
+        break;
+      case "firstaid":
+        this.heal(cards.firstaid);
+        break;
+      case "allheal":
+        this.heal(cards.allheal);
+        break;
+      case "drain":
+        this.set(id, "drain", cards.drain);
+        break;
+      case "initiative":
+        this.set(id, "priority", 1);
+        break;
+      case "dodge":
+        this.set(id, "dodge", 1);
+        break;
+      case "combo":
+        this.basic(target);
+        this.basic(target);
+        break;
+      case "resonance":
+        this.skill(target, true);
+        break;
+      case "seal":
+        this.state.sealedActions =
+          this.save.chenxi.weaknesses >= 2 ? bossTuning.sealActions : 1;
+        break;
+      case "scan":
+        this.set(id, "break", cards.scan, cards.scanTurns);
+        break;
+      case "wall":
+        this.set(id, "defense", cards.wall - 1);
+        break;
+    }
+  }
+
+  private useSpecial(target: typeof this.active) {
+    const { name, power, hits = 1, lowHpPower, effects } = this.special;
+    const health = this.state.hp.ours / this.ally.hp;
+    const strength =
+      lowHpPower && health < skillEffects.lowHp ? lowHpPower : power;
+    let dealt = 0;
+    for (let hit = 0; hit < hits && this.state.hp.enemy[target]; hit++)
+      dealt += this.strike(target, name, strength / hits);
+    for (const { kind, amount = 1, turns, below } of effects) {
+      if (turns !== undefined) this.set(name, kind, amount, turns);
+      else if (kind === "heal")
+        this.heal(amount * (below && health < below ? 2 : 1));
+      else if (kind === "leech") this.heal((dealt * amount) / this.ally.hp);
+      else if (kind === "dodge") this.set(name, kind, 1);
+      else if (kind === "survive" && !this.sum("survived"))
+        this.set(
+          "special",
+          kind,
+          1,
+          Number.MAX_SAFE_INTEGER - this.state.round,
+        );
+      else if (kind === "assist")
+        for (let hit = 0; hit < amount; hit++) this.skill(target, true);
+    }
+  }
+
+  submitCards(indices: readonly number[]) {
+    if (this.state.pending || this.outcome) return false;
+    const selection = evaluateSelection(
+      this.hand,
+      indices,
+      bossCardRestrictions,
+    );
+    if (!("cards" in selection) && selection.kind !== "empty") return false;
+    const target = this.active;
+    if ("cards" in selection) {
+      const ids = selection.cards.map(({ id, borrowed }) => {
+        if (!borrowed) this.collection.splice(this.collection.indexOf(id), 1);
+        return id;
+      });
+      const played = ids.filter(
+        (id) =>
+          id !== "charge" &&
+          (selection.kind !== "special" || battleCards[id].element === "雷"),
+      );
+      for (const id of played.filter((id) => !damagingCards.has(id)))
+        this.useCard(id, target);
+      if (target === "zhangmu" && this.enemyUsesSkill(target))
+        this.set(target, "enemyGuard", bossTuning.zhangmuGuard);
+      for (const id of played.filter((id) => damagingCards.has(id)))
+        this.useCard(id, target);
+      if (selection.kind === "special") this.useSpecial(target);
+      if (selection.kind === "chain" && selection.element) {
+        const bonus =
+          selection.element === "木" && this.save.chenxi.weaknesses >= 1
+            ? bossTuning.woodChain
+            : 1;
+        this.strike(
+          target,
+          `靈能連鎖・${selection.element}`,
+          battleTuning.chainPower,
+          selection.element,
+          bonus,
+        );
+      }
+    }
+    this.state.pending = { cardsPlayed: indices.length };
+    if (!this.state.hp.enemy[target]) this.finishRound(target, false);
+    return true;
+  }
+
+  private opponent(target: typeof this.active, useSkill: boolean) {
+    const enemy = hunter[target];
+    this.state.enemyActions++;
+    this.state.sealedActions = Math.max(0, this.state.sealedActions - 1);
+    if (this.sum("dodge")) {
+      this.log.push("閃避");
+      return;
+    }
+    const move = useSkill ? enemy.skill : enemy.basic;
+    const defense = this.ally.defense * this.factor("defense");
+    const power = 1 - Math.min(battleTuning.maxWeaken, this.sum("weaken"));
+    const element = useSkill ? matchup(enemy.element, this.ally.element) : 1;
+    const raw = damage(
+      enemy.attack * bossTuning.attackScale,
+      move.powers[0],
+      defense,
+      this.random,
+      element,
+      power,
+    );
+    const guard = Math.min(
+      battleTuning.maxGuard,
+      this.sum("guard") + (useSkill ? this.sum("elementGuard") : 0),
+    );
+    const dealt = Math.min(
+      this.state.hp.ours,
+      Math.max(1, Math.round(raw * (1 - guard))),
+    );
+    const protectedHp = dealt === this.state.hp.ours && this.sum("survive") > 0;
+    this.state.hp.ours -= protectedHp ? dealt - 1 : dealt;
+    this.log.push(
+      `${enemy.name}・${move.name} −${protectedHp ? dealt - 1 : dealt}`,
+    );
+    if (protectedHp) {
+      delete this.state.effects["special:survive"];
+      this.set(
+        "special",
+        "survived",
+        1,
+        Number.MAX_SAFE_INTEGER - this.state.round,
+      );
+      this.log.push("保命・留下 1 HP");
+    }
+    if (useSkill && target === "lieleng")
+      this.set(
+        target,
+        "defense",
+        -bossTuning.lielengBreak,
+        bossTuning.lielengBreakTurns,
+      );
+    const reflected = Math.round(dealt * this.sum("reflect"));
+    this.state.hp.enemy[target] = Math.max(
+      0,
+      this.state.hp.enemy[target] - reflected,
+    );
+  }
+
+  act(action: BeastAction) {
+    if (
+      !this.state.pending ||
+      this.outcome ||
+      (action === "skill" && this.state.cooldown)
+    )
+      return false;
+    const target = this.active;
+    const useSkill = this.enemyUsesSkill(target);
+    if (useSkill && target === "zhangmu")
+      this.set(target, "enemyGuard", bossTuning.zhangmuGuard);
+    let speed = this.ourSpeed();
+    if (action === "skill") {
+      for (const [kind, amount, condition] of this.rules())
+        if (kind === "speed" && condition === hunter[target].element)
+          speed *= 1 + amount;
+    }
+    const first = !!this.sum("priority") || speed >= this.enemySpeed(target);
+    if (!first && action === "skill") {
+      for (const [kind, amount, condition] of this.rules()) {
+        if (
+          (kind === "guard" ||
+            kind === "elementGuard" ||
+            (kind === "defense" && amount > 0)) &&
+          skillEffectApplies(condition, hunter[target].element, {
+            first,
+            faster: this.ourSpeed() > this.enemySpeed(target),
+            low: this.state.hp.ours < this.ally.hp * skillEffects.lowHp,
+          })
+        )
+          this.set(`skill-${kind}`, kind, amount);
+      }
+    }
+    if (!first) this.opponent(target, useSkill);
+    if (this.state.hp.ours && this.state.hp.enemy[target]) {
+      if (action === "skill") this.skill(target, first);
+      else this.basic(target);
+    }
+    if (first && this.state.hp.ours && this.state.hp.enemy[target])
+      this.opponent(target, useSkill);
+    this.finishRound(target, action === "skill");
+    return true;
+  }
+
+  private finishRound(target: typeof this.active, usedSkill: boolean) {
+    this.heal(this.sum("endHeal"));
+    this.state.cooldown = usedSkill
+      ? bossTuning.skillCooldown
+      : Math.max(0, this.state.cooldown - 1);
+    this.state.round++;
+    this.state.pending = null;
+    this.state.dealSeed = this.seedFor(this.state.round);
+    this.dealt = undefined;
+    if (!this.state.hp.enemy[target]) {
+      this.state.enemyActions = 0;
+      this.state.sealedActions = 0;
+    }
+    for (const [key, effect] of Object.entries(this.state.effects))
+      if (
+        effect.through < this.state.round ||
+        (!this.state.hp.enemy[target] && /:(slow|break|weaken)$/.test(key))
+      )
+        delete this.state.effects[key];
+  }
+}
