@@ -33,6 +33,7 @@ import {
 import { evaluateSelection, normalCardRestrictions } from "./game/battle-hand";
 import { battleTimerEnabled } from "./battle-settings";
 import "./battle-view.css";
+import { battleFx } from "./battle-fx";
 
 const color = (element?: Element) =>
   element ? elementColors[element] : "#667180";
@@ -204,6 +205,9 @@ export function playBattle(
   let showResult = false;
   let cues: { className: string; text: string }[] = [];
   let animating = false;
+  let fx: ReturnType<typeof battleFx.begin> | undefined;
+  dialog.addEventListener("close", () => fx?.clear(), { once: true });
+  if (!automatic) void battleFx.preload();
   let displayedHealth: BattleHealth = battle;
   let recentCard: number | undefined;
   const timed = !automatic && battleTimerEnabled();
@@ -317,6 +321,8 @@ export function playBattle(
             : "選 1～3 張卡";
       const comboColor = element ? `style="--element:${color(element)}"` : "";
       const countdown = remaining();
+      fx?.clear();
+      fx = undefined;
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
           <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", displayedHealth.enemyHp, enemy.hp)}</div>
@@ -472,6 +478,8 @@ export function playBattle(
         if (hit.health) updateHealth(hit.health);
       };
       const reset = () => {
+        fx?.clear();
+        fx = undefined;
         for (const actor of Object.values(actors)) {
           if (actor) delete actor.dataset.pose;
           actor?.querySelector(".battle-hits")?.replaceChildren();
@@ -479,6 +487,7 @@ export function playBattle(
       };
 
       for (const step of steps) {
+        if (!dialog.open) return;
         if (!("actor" in step)) {
           const gained = step.health.hp - displayedHealth.hp;
           updateHealth(step.health);
@@ -494,13 +503,33 @@ export function playBattle(
           continue;
         }
         const { actor, hits, reflected } = step;
-        pose(actor, "charge");
-        await pause(290);
-        pose(actor, "attack");
         const target = actor === "opponent" ? "hero" : "opponent";
+        pose(actor, "charge");
+        if (
+          step.skill &&
+          actor !== "hero" &&
+          (actor === "ally" || battle.enemy.species)
+        ) {
+          fx = battleFx.begin({
+            skill: step.skill,
+            side: actor,
+            caster: actors[actor]!,
+            target: actors[target],
+            level:
+              actor === "ally"
+                ? battle.save.chenxi.beast!.level
+                : battle.enemy.level,
+            owner: actor === "opponent" ? owner : undefined,
+            subtitle: actor === "ally" ? `${ally!.name} 助攻` : owner,
+          });
+        }
+        await pause(290);
+        if (!dialog.open) return;
+        pose(actor, "attack");
         if (!hits.length) await pause(270);
         for (const [index, hit] of hits.entries()) {
           impact(target, hit);
+          if (index === 0) fx?.strike();
           await pause((reflected ? 210 : 270) / hits.length);
           if (index < hits.length - 1) {
             reset();

@@ -1,3 +1,4 @@
+import { beasts } from "./data/beasts";
 import type { BattleHealth } from "./game/battle";
 import art from "../art/battle-anim/process_info.json";
 import bounds from "./battle-frame-bounds.json";
@@ -91,7 +92,15 @@ export function enableActionFrames(dialog: HTMLElement) {
 }
 
 export type Impact = { text: string; number: string; health?: BattleHealth };
-type Attack = { actor: Actor; hits: Impact[]; reflected?: Impact };
+type Attack = {
+  actor: Actor;
+  hits: Impact[];
+  reflected?: Impact;
+  skill?: string;
+};
+const beastSkills = new Set(
+  Object.values(beasts).flatMap(({ basic, skill }) => [basic.name, skill.name]),
+);
 type Recovery = { text: string; health: BattleHealth };
 
 export function roundAnimation(
@@ -129,7 +138,12 @@ export function roundAnimation(
         ) {
           last.hits.push(impact);
         } else {
-          steps.push({ actor, hits: [impact] });
+          const skill = actor === "hero" ? undefined : label.split("・")[1];
+          steps.push({
+            actor,
+            hits: [impact],
+            ...(skill && beastSkills.has(skill) ? { skill } : {}),
+          });
         }
       }
     } else if (health) {
