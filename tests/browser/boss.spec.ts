@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { qualifiedBossFixture, bossFixture } from "../boss-fixtures";
 import type { Save } from "../../src/game/saves";
-import { withBoss } from "../../src/game/boss-flow";
+import { withBoss, withOutcome } from "../../src/game/boss-flow";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -573,3 +573,56 @@ for (const [orientation, viewport] of Object.entries({
     }
   });
 }
+
+test("讀取手動存檔仍更新自動存檔，重玩才更新選定的存檔格", async ({ page }) => {
+  const save = bossFixture();
+  const cleared = withOutcome(withBoss(save, { phase: "cleared" }), "cleared");
+  const ordinary = withOutcome(withBoss(save, { phase: "failed" }), "ordinary");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(
+    ({ save, cleared, ordinary }) => {
+      localStorage.setItem("virtual-life-web:v3:slot:1", JSON.stringify(save));
+      localStorage.setItem(
+        "virtual-life-web:v3:slot:2",
+        JSON.stringify(cleared),
+      );
+      localStorage.setItem(
+        "virtual-life-web:v3:slot:3",
+        JSON.stringify(ordinary),
+      );
+    },
+    { save, cleared, ordinary },
+  );
+  await page.goto("/?debug=chenxi", { waitUntil: "domcontentloaded" });
+  await choice(page, "繼續遊戲").click();
+  await page.locator("#use-1").click();
+  await expect(page.locator("#roll")).toBeEnabled();
+  await debugButton(page, "boss-weak3");
+  const slot = (index: number): Promise<Save> =>
+    page.evaluate(
+      (index) =>
+        JSON.parse(localStorage.getItem(`virtual-life-web:v3:slot:${index}`)!),
+      index,
+    );
+  await expect.poll(() => slot(0)).toMatchObject({ chenxi: { weaknesses: 3 } });
+  await expect.poll(() => slot(1)).toMatchObject({ chenxi: { weaknesses: 0 } });
+  await page.locator("[aria-controls=hud-menu]:visible").first().click();
+  await page.locator("#home").click();
+  await choice(page, "重玩晨曦市").click();
+  await expect(choice(page, "重玩")).toHaveCount(2);
+  await expect(page.locator("#use-1")).toHaveCount(0);
+  await page.locator("#use-2").click();
+  await choice(page, "確認").click();
+  await expect
+    .poll(() => slot(2))
+    .toMatchObject({
+      turn: 0,
+      chenxi: { result: { outcome: null }, boss: { phase: "locked" } },
+    });
+  await expect
+    .poll(() => slot(3))
+    .toMatchObject({
+      turn: save.turn,
+      chenxi: { result: { outcome: "ordinary" } },
+    });
+});

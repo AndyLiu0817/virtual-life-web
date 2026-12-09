@@ -341,15 +341,11 @@ function confirmOpening(profile: Profile) {
   });
 }
 
-function board(
-  save: Save,
-  message = "",
-  navigation?: ReturnType<typeof boardNavigation>,
-): void {
+function board(save: Save, message = ""): void {
   rememberStory(save);
   if (save.stage === "chenxi") {
     setMusic("board_university");
-    void loadChenxi(save, message, navigation);
+    void loadChenxi(save, message);
     return;
   }
   if (save.examResultPending) return schoolResult(save, message);
@@ -792,7 +788,7 @@ function selectSlot(mode: SlotMode, pending?: Save) {
     mode === "write" && pending ? board(pending) : title(),
   );
   for (const slot of available) {
-    const { index, label, save, unreadable, storage } = slot;
+    const { index, label, save, unreadable } = slot;
     element("#slot-" + index).textContent = save
       ? `${save.name}${save.stage === "chenxi" ? " · 晨曦市" : ""} · ${new Date(save.updatedAt).toLocaleString("zh-TW")}`
       : unreadable
@@ -802,10 +798,9 @@ function selectSlot(mode: SlotMode, pending?: Save) {
     action("use-" + index, () => {
       if (mode === "replay") return replay(slot);
       if (mode === "load" && save) {
-        board(save, "", {
-          ...boardNavigation(),
-          autoSave: (updated) => storage.write(index, updated),
-        });
+        if (slot.storage === debugSlots && save.stage === "chenxi")
+          startChenxiDebug(save);
+        else board(save);
         return;
       }
       if (!pending) return;
