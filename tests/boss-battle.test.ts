@@ -159,6 +159,27 @@ it("封印可維持兩次敵方行動；本體降防只在第三個弱點露出�
   expect(bodyDamage(3)).toBeGreaterThan(bodyDamage(2));
 });
 
+it("裂稜的稜裂命中後，接下來兩回合都保留降防", () => {
+  const battle = setup([], 30, "mingzhu");
+  battle.state.hp.enemy.lieleng = 1000;
+  battle.state.enemyActions = 1;
+  battle.submitCards([]);
+  battle.act("basic");
+  expect(battle.log.some((line) => line.startsWith("裂稜・稜裂"))).toBe(true);
+  expect(battle.state.effects["lieleng:defense"]).toEqual({
+    amount: -0.15,
+    through: 3,
+  });
+  battle.submitCards([]);
+  battle.act("basic");
+  expect(battle.state.round).toBe(3);
+  expect(battle.state.effects["lieleng:defense"].through).toBe(3);
+  battle.collection.push("seal");
+  use(battle, "seal");
+  battle.act("basic");
+  expect(battle.state.effects["lieleng:defense"]).toBeUndefined();
+});
+
 it.each(cardIds)("魔王戰卡片對象及限制 %s", (id) => {
   const battle = setup([id], 14);
   battle.state.hp.enemy.lieleng = 1000;
@@ -178,7 +199,7 @@ it.each(cardIds)("魔王戰卡片對象及限制 %s", (id) => {
       break;
     case "berserk":
       expect(bonus["berserk:boost"].amount).toBe(0.5);
-      expect(bonus["berserk:guard"].amount).toBeCloseTo(-0.3);
+      expect(bonus["berserk:taken"].amount).toBeCloseTo(0.3);
       break;
     case "critical":
       expect(bonus["critical:boost"].amount).toBe(0.5);

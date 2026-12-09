@@ -284,7 +284,7 @@ export class BossBattle {
         break;
       case "berserk":
         this.set(id, "boost", cards.berserkAttack - 1);
-        this.set(id, "guard", 1 - cards.berserkTaken);
+        this.set(id, "taken", cards.berserkTaken - 1);
         break;
       case "critical":
         this.set(id, "boost", cards.critical - 1);
@@ -421,7 +421,7 @@ export class BossBattle {
     );
     const dealt = Math.min(
       this.state.hp.ours,
-      Math.max(1, Math.round(raw * (1 - guard))),
+      Math.max(1, Math.round(raw * this.factor("taken") * (1 - guard))),
     );
     const protectedHp = dealt === this.state.hp.ours && this.sum("survive") > 0;
     this.state.hp.ours -= protectedHp ? dealt - 1 : dealt;
@@ -443,7 +443,8 @@ export class BossBattle {
         target,
         "defense",
         -bossTuning.lielengBreak,
-        bossTuning.lielengBreakTurns,
+        // 稜裂在本回合命中後才降防，接下來兩回合都要生效。
+        bossTuning.lielengBreakTurns + 1,
       );
     const reflected = Math.round(dealt * this.sum("reflect"));
     this.state.hp.enemy[target] = Math.max(
