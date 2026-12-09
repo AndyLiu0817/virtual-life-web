@@ -305,48 +305,13 @@ for (const [orientation, viewport] of [
           .getByRole("button", { name: "開始", exact: true })
           .click();
         if (dodge) {
-          await page.keyboard.press("a");
-          await page.clock.runFor(30);
-          await expect(game(page).locator(".player")).toHaveCSS("left", /px/);
-          let state = step(createRun(0), 30, -1);
-          let pending = 0;
-          while (state.elapsed < commuteRush.durationMs) {
-            const safeFor = Array<number>(commuteRush.lanes).fill(Infinity);
-            for (const { lane, position, type } of state.obstacles) {
-              const timeToCross =
-                (commuteRush.playerPosition - position) /
-                commuteRush[type].speed;
-              if (timeToCross >= -0.035)
-                safeFor[lane] = Math.min(safeFor[lane], timeToCross);
-            }
-            let move: Move = 0;
-            if (safeFor[state.lane] <= 0.16) {
-              const left = safeFor[state.lane - 1] ?? -Infinity;
-              const right = safeFor[state.lane + 1] ?? -Infinity;
-              if (Math.max(left, right) > safeFor[state.lane]) {
-                await page.clock.runFor(pending);
-                pending = 0;
-                move = right > left ? 1 : -1;
-                await page.keyboard.press(
-                  move === 1 ? "ArrowRight" : "ArrowLeft",
-                );
-              }
-            }
-            state = step(state, commuteRush.tickMs, move);
-            pending += commuteRush.tickMs;
-            if (state.elapsed === 2530) {
-              await page.clock.runFor(pending);
-              pending = 0;
-              await capture(page, "19-commute-play");
-            }
-          }
-          expect(tierOf(state.score)).toBe("S");
-          await page.clock.runFor(pending + 40);
+          await dodgeCommute(page, () => capture(page, "19-commute-play"));
         } else {
           await page.keyboard.press("Escape");
           await expect(game(page)).toBeVisible();
           await page.clock.runFor(commuteRush.durationMs + 40);
         }
+        await page.clock.runFor(2500);
         await expect(game(page)).toContainText(dodge ? "S 級" : "C 級");
         await capture(page, dodge ? "20-commute-s" : "21-commute-c");
         await confirm(page);
@@ -355,5 +320,238 @@ for (const [orientation, viewport] of [
           .toBe(ready.cash + commuteRewards[dodge ? "S" : "C"].cash);
       });
     }
+  });
+}
+
+async function dodgeCommute(page: Page, capture: () => Promise<void>) {
+  await page.keyboard.press("a");
+  await page.clock.runFor(30);
+  await expect(game(page).locator(".player")).toHaveCSS("left", /px/);
+  let state = step(createRun(0), 30, -1);
+  let pending = 0;
+  while (state.elapsed < commuteRush.durationMs) {
+    const safeFor = Array<number>(commuteRush.lanes).fill(Infinity);
+    for (const { lane, position, type } of state.obstacles) {
+      const timeToCross =
+        (commuteRush.playerPosition - position) / commuteRush[type].speed;
+      if (timeToCross >= -0.035)
+        safeFor[lane] = Math.min(safeFor[lane], timeToCross);
+    }
+    let move: Move = 0;
+    if (safeFor[state.lane] <= 0.16) {
+      const left = safeFor[state.lane - 1] ?? -Infinity;
+      const right = safeFor[state.lane + 1] ?? -Infinity;
+      if (Math.max(left, right) > safeFor[state.lane]) {
+        await page.clock.runFor(pending);
+        pending = 0;
+        move = right > left ? 1 : -1;
+        await page.keyboard.press(move === 1 ? "ArrowRight" : "ArrowLeft");
+      }
+    }
+    state = step(state, commuteRush.tickMs, move);
+    pending += commuteRush.tickMs;
+    if (state.elapsed === 2530) {
+      await page.clock.runFor(pending);
+      pending = 0;
+      await capture();
+    }
+  }
+  expect(tierOf(state.score)).toBe("S");
+  await page.clock.runFor(pending + 40);
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+  { width: 1280, height: 800 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+  const orientation =
+    viewport.width < viewport.height ? "portrait" : "landscape";
+
+  test.describe(`墨環接入・打卡衝刺 ${size}`, () => {
+    const capture = async (page: Page, scene: string) => {
+      const directory = process.env.MOHUAN_PUNCH_SCREENSHOTS;
+      if (directory) {
+        await page.screenshot({
+          path: `${directory}/commute-${scene}-${size}.jpg`,
+          quality: 90,
+          animations: "disabled",
+        });
+      }
+    };
+
+    async function open(page: Page, gender: Save["gender"]) {
+      await page.setViewportSize(viewport);
+      await load(page, { ...ready, gender });
+      await jump(page, commuteRush.tiles[0]);
+      await expect(game(page)).toBeVisible();
+      await page.clock.install();
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
+    }
+    const start = (page: Page) =>
+      game(page).getByRole("button", { name: "開始", exact: true }).click();
+
+    test("男主角、街景、兩種障礙、暈眩與公司門口後結算 C", async ({ page }) => {
+      await open(page, "boy");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(game(page)).toHaveCSS(
+        "background-image",
+        new RegExp(`commute_street_${orientation}_p0`),
+      );
+      await capture(page, "intro");
+      await start(page);
+      // Keep the player in the middle lane. Seed zero puts the first hit there around 4.55 s.
+      await page.clock.runFor(2510);
+      const road = game(page).locator(".commute-road");
+      const player = road.locator(".player");
+      const street = road.locator(".commute-street");
+      await expect(street).toHaveAttribute(
+        "src",
+        new RegExp(`commute_street_${orientation}_p1`),
+      );
+      await expect(player.locator("img")).toHaveAttribute(
+        "src",
+        /commute_boy_run_[ab]\.webp$/,
+      );
+      await expect(road.locator(".walker img").first()).toHaveAttribute(
+        "src",
+        /commute_ped_.*\.webp$/,
+      );
+      await expect(road.locator(".scooter img").first()).toHaveAttribute(
+        "src",
+        /commute_scooter_.*\.webp$/,
+      );
+      await expect(game(page).locator(".commute-meter")).toHaveText(
+        /\d+ 秒 ・ \d+ 分/,
+      );
+      await expect(game(page).locator(".commute-meter")).toBeInViewport({
+        ratio: 1,
+      });
+      for (const name of ["向左", "向右"]) {
+        const button = game(page).getByRole("button", { name });
+        await expect(button).toBeInViewport({ ratio: 1 });
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(
+        await game(page).evaluate((dialog) =>
+          Math.max(
+            dialog.scrollWidth - dialog.clientWidth,
+            document.documentElement.scrollWidth - innerWidth,
+          ),
+        ),
+      ).toBe(0);
+      await capture(page, "run");
+      await page.clock.runFor(900);
+      await expect(road.locator(".commute-sparkle-plus").first()).toBeVisible();
+      await page.clock.runFor(1200);
+      await expect(player).toHaveAttribute("data-stunned", "true");
+      await expect(player.locator("img")).toHaveAttribute(
+        "src",
+        /commute_boy_stun\.webp$/,
+      );
+      await expect(road.locator(".commute-stun-stars")).toBeVisible();
+      await expect(road.locator(".commute-impact-flash")).toBeVisible();
+      await capture(page, "stun");
+      await page.clock.runFor(commuteRush.durationMs + 1600 - 4610);
+      await expect(road.locator(".commute-gate")).toHaveAttribute(
+        "src",
+        new RegExp(`commute_gate_${orientation}\\.jpg$`),
+      );
+      await expect(road.locator(".commute-gate")).toHaveCSS("opacity", "1");
+      await expect(road.locator(".commute-check-badge")).toBeVisible();
+      await expect(road.locator(".commute-confetti")).toBeVisible();
+      await capture(page, "gate");
+      await page.clock.runFor(900);
+      await expect(game(page)).toContainText("C 級");
+      await capture(page, "c");
+      await confirm(page);
+      await expect
+        .poll(() => saved(page))
+        .toMatchObject({
+          cash: ready.cash + commuteRewards.C.cash,
+          stats: { fitness: ready.stats.fitness + commuteRewards.C.fitness },
+          chenxi: { hand: ready.chenxi.hand },
+        });
+    });
+
+    test("女主角固定 p0，完整閃避後按鍵略過終點並結算 S", async ({ page }) => {
+      await open(page, "girl");
+      await start(page);
+      await dodgeCommute(page, async () => {
+        const road = game(page).locator(".commute-road");
+        await expect(road.locator(".commute-street")).toHaveAttribute(
+          "src",
+          /_p0\.jpg$/,
+        );
+        await expect(road.locator(".player img")).toHaveAttribute(
+          "src",
+          /commute_girl_run_[ab]\.webp$/,
+        );
+        await capture(page, "run-girl");
+      });
+      await expect(game(page).locator(".commute-gate")).toBeVisible();
+      await page.keyboard.press("x");
+      await expect(game(page)).toContainText("S 級");
+      await capture(page, "s");
+      await confirm(page);
+      await expect
+        .poll(async () => {
+          const save = await saved(page);
+          return [save.cash, save.stats.fitness, save.chenxi.hand.length];
+        })
+        .toEqual([
+          ready.cash + commuteRewards.S.cash,
+          ready.stats.fitness + commuteRewards.S.fitness,
+          ready.chenxi.hand.length + commuteRewards.S.card,
+        ]);
+    });
+
+    test("街景和角色載入失敗時使用文字街道，說明跳過直接領 B", async ({
+      page,
+    }) => {
+      await page.route(
+        (url) =>
+          url.pathname.includes("/commute-art/") &&
+          !url.searchParams.has("import") &&
+          /\.(jpg|webp)$/.test(url.pathname),
+        (route) => route.abort(),
+      );
+      await open(page, "girl");
+      await game(page).getByRole("button", { name: /跳過/ }).click();
+      await expect(game(page)).toContainText("B 級");
+      await expect(game(page).locator(".commute-gate")).toHaveCount(0);
+      await confirm(page);
+      await expect
+        .poll(() => saved(page))
+        .toMatchObject({
+          cash: ready.cash + commuteRewards.B.cash,
+          stats: { fitness: ready.stats.fitness + commuteRewards.B.fitness },
+          chenxi: { hand: ready.chenxi.hand },
+        });
+
+      await jump(page, commuteRush.tiles[1]);
+      await start(page);
+      await page.clock.runFor(2600);
+      const road = game(page).locator(".commute-road");
+      await expect(road).toHaveCSS(
+        "background-image",
+        /repeating-linear-gradient/,
+      );
+      await expect(road.locator(".commute-street")).toBeHidden();
+      await expect(
+        road.locator(".walker .commute-label").first(),
+      ).toBeVisible();
+      await expect(road.locator(".player .commute-label")).toHaveText("你");
+      const from = await road
+        .locator(".player")
+        .evaluate((player) => player.style.left);
+      await page.keyboard.press("a");
+      await expect
+        .poll(() =>
+          road.locator(".player").evaluate((player) => player.style.left),
+        )
+        .not.toBe(from);
+    });
   });
 }

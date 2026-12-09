@@ -28,11 +28,11 @@ const poses = ["charge", "attack", "hit"] as const;
 export type Pose = (typeof poses)[number];
 export type Actor = "hero" | "ally" | "opponent";
 
-export function actionFrames(name: string) {
+export function actionFrames(name: string, source?: (pose: Pose) => string) {
   const id = characterIds.get(name);
   if (!id) return "";
   const sources = poses.map(
-    (pose) => urls[`../art/battle-anim/${id}_${pose}.webp`],
+    (pose) => source?.(pose) ?? urls[`../art/battle-anim/${id}_${pose}.webp`],
   );
   if (sources.some((src) => !src)) return "";
   const {

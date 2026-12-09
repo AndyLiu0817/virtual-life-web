@@ -769,3 +769,150 @@ for (const viewport of [portraitViewport, landscapeViewport]) {
     });
   });
 }
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+  { width: 1280, height: 800 },
+]) {
+  const size = `${viewport.width}x${viewport.height}`;
+  test.describe(`墨環接入・戰鬥 ${size}`, () => {
+    async function capture(page: Page, scene: string) {
+      const directory = process.env.MOHUAN_PUNCH_SCREENSHOTS;
+      if (directory)
+        await page.screenshot({
+          path: `${directory}/battle-${scene}-${size}.jpg`,
+          quality: 90,
+          animations: "disabled",
+        });
+    }
+
+    for (const [turn, level, name, id] of [
+      [0, 2, "閃稜", "shanleng"],
+      [32, 10, "雷環", "leihuan"],
+      [72, 20, "霆冕", "tingmian"],
+    ] as const) {
+      test(`Lv${level} ${name}・影使用墨環待機與三個動作`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        const save: Save = {
+          ...ready,
+          turn,
+          stats: { ...ready.stats, fitness: 800 },
+          chenxi: {
+            ...ready.chenxi,
+            beast: { species: "shanleng", level, xp: 0 },
+          },
+        };
+        await load(page, save);
+        if (level === 20) {
+          // Loaded saves cap the board at 60 turns. Render the same production
+          // opponent and battle view with the extended-turn fixture.
+          await page.evaluate(async (save) => {
+            const shadowPath = "/src/game/chenxi-shadow.ts";
+            const battlePath = "/src/game/battle.ts";
+            const viewPath = "/src/battle-view.ts";
+            const {
+              shadowEnemy,
+            }: typeof import("../../src/game/chenxi-shadow") = await import(
+              shadowPath
+            );
+            const {
+              Battle,
+              settleBattle,
+            }: typeof import("../../src/game/battle") = await import(
+              battlePath
+            );
+            const { playBattle }: typeof import("../../src/battle-view") =
+              await import(viewPath);
+            const battle = new Battle(save, shadowEnemy(save));
+            void playBattle(document.body, battle, false, () =>
+              settleBattle(battle),
+            );
+          }, save);
+        } else {
+          await debugAction(page, "meet");
+          await showScene(page, "duel-reveal");
+          await skip(page);
+          await choice(page, "親自戰鬥").click();
+        }
+        const battle = page.getByRole("dialog", { name: `${name}・影` });
+        const opponent = battle.locator('.battle-opponent[data-owner="影"]');
+        const idle = opponent.locator(`img[alt="${name}"]`);
+        await expect(battle).toBeVisible();
+        await expect(idle).toHaveAttribute(
+          "src",
+          new RegExp(`_${id}_mohuan\\.png(?:\\?.*)?$`),
+        );
+        await expect(idle).toHaveCSS("filter", "none");
+        for (const pose of ["charge", "attack", "hit"]) {
+          const frame = opponent.locator(`[data-frame="${pose}"]`);
+          await expect(frame).toHaveAttribute(
+            "src",
+            new RegExp(`_${id}_mohuan_${pose}\\.webp(?:\\?.*)?$`),
+          );
+          await expect(frame).toHaveCSS("filter", "none");
+        }
+        await expect(opponent).toHaveAttribute("data-frames-ready", "");
+        await expect(
+          battle.locator(".battle-ally .battle-sprite-crop img"),
+        ).toHaveAttribute("src", new RegExp(`_${id}\\.png(?:\\?.*)?$`));
+        await idle.evaluate((img: HTMLImageElement) => img.decode());
+        await capture(page, `${id}-idle`);
+
+        await page.clock.install();
+        await page.clock.pauseAt(new Date(Date.now() + 1000));
+        await choice(page, "普通攻擊").evaluate((button: HTMLButtonElement) =>
+          button.click(),
+        );
+        for (
+          let i = 0;
+          i < 3 && (await opponent.getAttribute("data-pose")) !== "charge";
+          i++
+        ) {
+          await page.clock.runFor(650);
+        }
+        await expect(opponent.locator('[data-frame="charge"]')).toBeVisible();
+        await page.clock.runFor(290);
+        await expect(opponent.locator('[data-frame="attack"]')).toBeVisible();
+        await capture(page, `${id}-attack`);
+      });
+    }
+
+    test("平常戰的黑幫手下丙和玩家閃稜使用淺色原圖", async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await load(page, {
+        ...ready,
+        chenxi: {
+          ...ready.chenxi,
+          beast: { species: "shanleng", level: 1, xp: 0 },
+        },
+      });
+      await menu(page);
+      await page.evaluate(() => {
+        let first = true;
+        Math.random = () => {
+          if (!first) return 0.8;
+          first = false;
+          return 0.4;
+        };
+      });
+      await choice(page, "平常戰").click();
+      await choice(page, "親自戰鬥").click();
+      const battle = page.getByRole("dialog", { name: "閃稜・黑幫手下丙" });
+      await expect(battle).toBeVisible();
+      for (const side of ["opponent", "ally"]) {
+        const actor = battle.locator(`.battle-${side}`);
+        const idle = actor.locator('img[alt="閃稜"]');
+        await expect(idle).toHaveAttribute("src", /_shanleng\.png(?:\?.*)?$/);
+        for (const pose of ["charge", "attack", "hit"]) {
+          await expect(actor.locator(`[data-frame="${pose}"]`)).toHaveAttribute(
+            "src",
+            new RegExp(`_shanleng_${pose}\\.webp(?:\\?.*)?$`),
+          );
+        }
+        await idle.evaluate((img: HTMLImageElement) => img.decode());
+      }
+      await capture(page, "gang-shanleng");
+    });
+  });
+}

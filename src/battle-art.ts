@@ -32,6 +32,7 @@ export function spriteMarkup(
   sprite: Sprite,
   side: "ally" | "opponent",
   frames = "",
+  source?: string,
 ) {
   const { name, file, pixelSize, alphaBBox, alphaHeight } = sprite;
   const [left, top, right] = alphaBBox;
@@ -40,6 +41,6 @@ export function spriteMarkup(
   const flipped =
     !frontFacing.has(name) && rightFacing.has(name) === (side === "ally");
   return `<span class="battle-sprite${flipped ? " battle-sprite-flipped" : ""}">
-    <span class="battle-sprite-crop"><img src="${spriteUrls[`../${file}`]}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>${frames}
+    <span class="battle-sprite-crop"><img src="${source ?? spriteUrls[`../${file}`]}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>${frames}
   </span>`;
 }

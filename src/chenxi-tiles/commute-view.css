@@ -58,7 +58,8 @@
   box-sizing: border-box;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(100%, 64rem);
+  width: min(100%, 75rem);
+  min-height: 0;
   height: 100%;
   padding: 0.5rem;
 }
@@ -110,10 +111,7 @@
 .commute-token.player {
   background: #9ae5d4;
 }
-.commute-token.player[data-safe="true"] {
-  outline: 3px solid #fff;
-}
-.commute-token.player[data-stunned="true"] {
+.commute-token.player:not([data-art])[data-stunned="true"] {
   background: #ffb27e;
 }
 
@@ -132,4 +130,126 @@
   color: #242719;
   border-color: #f4ce83;
   font-weight: 700;
+}
+
+.chenxi-commute:has(.commute-panel) {
+  background:
+    linear-gradient(#12202a55, #12202ab8),
+    var(--commute-panel-art, none) center / cover,
+    radial-gradient(ellipse at 50% 30%, #2c4453, #12202a 72%);
+}
+
+@media (orientation: landscape) {
+  .commute-play {
+    width: min(100%, 75rem, max(32rem, calc((100dvh - 6.5rem) * 1.78)));
+  }
+}
+
+@media (orientation: portrait) {
+  .commute-road {
+    /* Keep the outer lane centers in view as their sprites approach the camera. */
+    align-self: center;
+    height: min(100%, calc((100vw - 1rem) * 1.88));
+  }
+}
+
+.commute-road > div {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.commute-road img[hidden] {
+  display: none;
+}
+
+.commute-scenery img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.commute-token {
+  white-space: nowrap;
+}
+
+.commute-token[data-art] {
+  width: 0;
+  height: 0;
+  padding: 0;
+  background: transparent;
+  transform: none;
+}
+
+.commute-token[data-art] .commute-label {
+  display: none;
+}
+
+.commute-token[data-art] img {
+  position: absolute;
+  width: auto;
+  height: var(--token-height);
+  max-width: none;
+  transform: translate(-50%, var(--foot-anchor));
+}
+
+.commute-token.player {
+  transition: left 120ms ease-out;
+}
+
+.commute-road[data-finishing] .commute-token.player {
+  transition: none;
+}
+
+.commute-token.player[data-safe="true"][data-stunned="false"] {
+  animation: commute-blink 180ms steps(2, end) infinite alternate;
+}
+
+@keyframes commute-blink {
+  to {
+    opacity: 0.42;
+  }
+}
+
+.commute-fx {
+  z-index: 1;
+}
+
+.commute-fx img {
+  position: absolute;
+  width: auto;
+  height: var(--token-height);
+  max-width: none;
+  translate: -50% -50%;
+}
+
+.commute-stun-stars {
+  animation: commute-stars 170ms ease-in-out infinite alternate;
+}
+
+@keyframes commute-stars {
+  from {
+    transform: translateX(-4px);
+  }
+
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .commute-token.player {
+    transition: none;
+  }
+
+  .commute-token.player[data-safe="true"][data-stunned="false"] {
+    animation: none;
+    opacity: 0.68;
+  }
+
+  .commute-stun-stars {
+    animation: none;
+  }
 }
