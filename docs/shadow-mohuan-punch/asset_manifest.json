@@ -1,6 +1,6 @@
 {
   "mohuan": {
-    "note": "影的墨環色版（#07 閃稜／雷環／霆冕）。alpha 與對應原圖逐像素相同；畫布、baseline_y 與對應原圖相同（見 art/battle-anim/process_info.json 的 beast07_*）。霆冕 4 張為 Andy 核可後的提亮版。",
+    "note": "影的墨環色版（#07 閃稜／雷環／霆冕）。alpha 與對應原圖逐像素相同；畫布、baseline_y 與對應原圖相同（見 art/battle-anim/process_info.json 的 beast07_*）。12 張都是 Andy 核可的原版（霆冕維持修改前顏色）。",
     "replaces_in_shadow_duel": {
       "art/beasts/spirit_beast_07_stage1_shanleng_mohuan.png": "art/beasts/spirit_beast_07_stage1_shanleng.png",
       "art/beasts/spirit_beast_07_stage2_leihuan_mohuan.png": "art/beasts/spirit_beast_07_stage2_leihuan.png",
@@ -109,8 +109,8 @@
     },
     {
       "file": "art/battle-anim/beast07_tingmian_mohuan_attack.webp",
-      "md5": "3fa37ff376cba6591823b9abcf1708fa",
-      "bytes": 119266,
+      "md5": "175c46533740f9a82d85aff0ae7d354c",
+      "bytes": 112894,
       "size": [
         504,
         489
@@ -119,8 +119,8 @@
     },
     {
       "file": "art/battle-anim/beast07_tingmian_mohuan_charge.webp",
-      "md5": "6b069e1c3aa63c214281c029b85a5dc8",
-      "bytes": 126530,
+      "md5": "fec02e0eb08e84e38b62c2fbb7d550c1",
+      "bytes": 118034,
       "size": [
         504,
         489
@@ -129,8 +129,8 @@
     },
     {
       "file": "art/battle-anim/beast07_tingmian_mohuan_hit.webp",
-      "md5": "fe075960ba17068452f407f19b237e90",
-      "bytes": 128142,
+      "md5": "87232f1e9b30845efa2b4e73389669a4",
+      "bytes": 121184,
       "size": [
         504,
         489
@@ -159,8 +159,8 @@
     },
     {
       "file": "art/beasts/spirit_beast_07_stage3_tingmian_mohuan.png",
-      "md5": "93f8bdca1bba2a8c248c51771805520d",
-      "bytes": 916570,
+      "md5": "fcaf3d4edd461b3f4935de31f180d39c",
+      "bytes": 887251,
       "size": [
         1087,
         954
