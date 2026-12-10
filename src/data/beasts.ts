@@ -1,15 +1,20 @@
 import { beastGrowth, type BeastStat } from "./beast-growth";
 
+import { specialBeasts } from "./special-beasts";
+import { bossTuning } from "./boss-tuning";
+
 export const elementColors = {
   火: "#e8613a",
   水: "#3a8de8",
   木: "#4caf50",
   雷: "#f2c230",
   土: "#a07040",
+  傳說: bossTuning.legendary.color,
 };
 export type Element = keyof typeof elementColors;
 
 export const beasts = {
+  ...specialBeasts,
   shuoxin: {
     names: ["爍芯", "炎弧", "赫輪"],
     element: "火",
@@ -123,14 +128,14 @@ export const beasts = {
 } satisfies Record<
   string,
   {
-    names: string[];
+    names: readonly string[];
     element: Element;
     hp: number;
     attack: number;
     defense: number;
     speed: number;
-    basic: { name: string; powers: number[] };
-    skill: { name: string; powers: number[] };
+    basic: { name: string; powers: readonly number[] };
+    skill: { name: string; powers: readonly number[] };
     role: string;
   }
 >;
@@ -139,14 +144,26 @@ export type BeastId = keyof typeof beasts;
 export const starters = ["shuoxin", "mingzhu", "qinglv"] as const;
 export const isBeastId = (id: string): id is BeastId =>
   Object.hasOwn(beasts, id);
-export const beastRank = (level: number) =>
-  beastGrowth.evolveLevels.filter((threshold) => level >= threshold).length;
+export const isPlayerBeast = (id: string): id is BeastId =>
+  isBeastId(id) && id !== "lieleng" && id !== "zhangmu";
+export const hasEvolution = (id: BeastId) => beasts[id].names.length > 1;
+export const beastRank = (level: number, id?: BeastId) =>
+  id && !hasEvolution(id)
+    ? 0
+    : beastGrowth.evolveLevels.filter((threshold) => level >= threshold).length;
 
 export function beastStats(id: BeastId, level: number) {
   const beast = beasts[id];
-  const rank = beastRank(level);
+  const rank = beastRank(level, id);
   const grow = (stat: BeastStat) => {
     const value = beast[stat];
+    if (id === "xishu") {
+      const { level: entryLevel, growth } = bossTuning.legendary;
+      return Math.round(
+        (value * (1 + growth * (level - 1))) / (1 + growth * (entryLevel - 1)),
+      );
+    }
+    if (!hasEvolution(id)) return value;
     const base = Math.round(value * (1 + 0.1 * (level - 1)));
     return beastGrowth.strong[id].includes(stat)
       ? base + rank * Math.round(value * beastGrowth.evolutionBoost)

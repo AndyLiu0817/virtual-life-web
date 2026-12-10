@@ -7,7 +7,7 @@ import {
 import type { Element } from "../data/beasts";
 
 export type HandCard = { id: CardId; borrowed: boolean };
-type MainElement = Exclude<Element, "雷">;
+type MainElement = Exclude<Element, "雷" | "傳說">;
 type CardRestrictions = Readonly<Partial<Record<CardId, string>>>;
 
 export const normalCardRestrictions: CardRestrictions = {

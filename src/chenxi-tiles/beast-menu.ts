@@ -6,7 +6,7 @@ import {
 } from "../data/beast-growth";
 import { beastSkillEffects } from "../data/beast-skill-effects";
 import { battleTuning } from "../data/battle-tuning";
-import { beastRank, elementColors } from "../data/beasts";
+import { beastRank, elementColors, hasEvolution } from "../data/beasts";
 import { beastXpRequired, type ActiveBeast } from "../game/beast-growth";
 import { beastGearByKey, equippedBeastStats } from "../game/chenxi-gear";
 import type { Save } from "../game/saves";
@@ -16,12 +16,14 @@ import "../beast-growth.css";
 function beastCard(save: Save, { species, level, xp }: ActiveBeast) {
   const stats = equippedBeastStats(save, species, level);
   const sprite = beastSprite(stats.name)!;
-  const rank = beastRank(level);
+  const rank = beastRank(level, species);
   const maxLevel = level === battleTuning.maxBeastLevel;
   const required = beastXpRequired(level);
   const nextEvolution = beastGrowth.evolveLevels[rank];
   const gear = beastGearByKey(save.chenxi.economy.gear.beastEquipped[species]);
-  const effects = beastSkillEffects[species]
+  const effects = (
+    beastSkillEffects[species as keyof typeof beastSkillEffects] ?? []
+  )
     .map((effect, index) => {
       const stage = beastGrowth.evolveLevels[index];
       return `<li class="beast-card-effect"${rank <= index ? " data-locked" : ""}>Lv${stage} 進化後：${effect}（魔王戰才會生效）</li>`;
@@ -34,11 +36,15 @@ function beastCard(save: Save, { species, level, xp }: ActiveBeast) {
       <p class="beast-card-meta">第 ${rank + 1} 段・${stats.name} ／ ${stats.role}</p>
       <p><strong>Lv${level}</strong>　${maxLevel ? "已滿級" : `經驗 ${xp}／${required}`}</p>
       ${maxLevel ? "" : `<progress aria-label="升級經驗" value="${xp}" max="${required}"></progress>`}
-      <p class="beast-card-evolution">${
-        nextEvolution === undefined
-          ? "已進化到最終型態"
-          : `Lv${nextEvolution} 進化成 ${stats.names[rank + 1]}（還差 ${nextEvolution - level} 級）`
-      }</p>
+      ${
+        hasEvolution(species)
+          ? `<p class="beast-card-evolution">${
+              nextEvolution === undefined
+                ? "已進化到最終型態"
+                : `Lv${nextEvolution} 進化成 ${stats.names[rank + 1]}（還差 ${nextEvolution - level} 級）`
+            }</p>`
+          : ""
+      }
     </div>
     <dl aria-label="四維">${beastStatKeys
       .map(

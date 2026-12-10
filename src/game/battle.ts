@@ -36,7 +36,7 @@ export type BattleAction =
 export type BattleHealth = { hp: number; enemyHp: number };
 export type Outcome = "win" | "loss" | "escape";
 
-const advantage: Record<Element, Element> = {
+const advantage: Record<Exclude<Element, "傳說">, Element> = {
   水: "火",
   火: "木",
   木: "土",
@@ -72,7 +72,7 @@ export function heroStats(save: Save): Stats {
 }
 
 export function matchup(from?: Element, to?: Element) {
-  if (!from || !to) return 1;
+  if (!from || !to || from === "傳說" || to === "傳說") return 1;
   return advantage[from] === to
     ? tuning.advantage
     : advantage[to] === from
@@ -326,7 +326,7 @@ export class Battle {
     this.strike(
       `${ally.name}・${ally.skill.name}`,
       ally.attack,
-      ally.skill.powers[beastRank(beast.level)],
+      ally.skill.powers[beastRank(beast.level, beast.species)],
       ally.element,
       false,
     );
@@ -439,7 +439,7 @@ export class Battle {
       const beast = beastStats(enemy.species, enemy.level);
       const move =
         !sealed && this.enemyActions % 2 === 0 ? beast.skill : beast.basic;
-      power = move.powers[beastRank(enemy.level)];
+      power = move.powers[beastRank(enemy.level, enemy.species)];
       label = move.name;
     } else if (!sealed && this.enemyActions % tuning.thugHeavyEvery === 0) {
       power = tuning.thugHeavyPower;

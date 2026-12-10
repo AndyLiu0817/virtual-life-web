@@ -1,5 +1,6 @@
 // 覺醒事件與對手「影」。標「暫定」的都是文件沒寫、待 Andy 試玩後調整的值。
 export const chenxiMainline = {
+  shadowTrueName: "祁默",
   shadowIntroTurn: 3, // 劇本「約第 3 回合」：第 3 回合結束時插播場次 2
   awakenTurn: 15, // 劇本「約第 15 回合必定觸發」：第 15 回合結束時插播
   beastChoice: "awakening" as "awakening" | "opening", // 暫定：照劇本；"opening" 退回開局選

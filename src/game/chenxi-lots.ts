@@ -18,7 +18,9 @@ export const lotBuyoutPrice = (lot: BeastLot) =>
 
 export function placeableBeasts(save: Save) {
   return (cityEconomy(save)?.beastHouse ?? []).flatMap((beast, index) =>
-    beast.species !== save.chenxi.beast?.species && isBeastId(beast.species)
+    beast.species !== "xishu" &&
+    beast.species !== save.chenxi.beast?.species &&
+    isBeastId(beast.species)
       ? [
           {
             ...beast,
@@ -38,6 +40,7 @@ export function placeBeast(save: Save, tile: number, index: number): Save {
     !economy ||
     !beast ||
     !isBeastId(beast.species) ||
+    beast.species === "xishu" ||
     beast.species === save.chenxi.beast?.species ||
     economy.lots[tile] ||
     !chenxiLot.tiles.some((id) => id === tile) ||

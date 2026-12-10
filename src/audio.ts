@@ -1,3 +1,6 @@
+import { bossTuning } from "./data/boss-tuning";
+
+type BossAudio = (typeof bossTuning.audio)[keyof typeof bossTuning.audio];
 const musicFiles = import.meta.glob<string>("../audio/bgm/*.mp3", {
   query: "?url",
   import: "default",
@@ -8,11 +11,13 @@ const effectFiles = import.meta.glob<string>("../audio/sfx/*.mp3", {
 });
 
 type Music =
+  | Extract<BossAudio, `bgm_${string}`>
   | "title"
   | "story"
   | `board_${"junior" | "high" | "university"}`
   | `mg_${"rhythm" | "memory" | "math" | "shoot" | "whack" | "diff" | "catch" | "stack"}`;
 type Effect =
+  | Extract<BossAudio, `sfx_${string}`>
   | "dice_roll"
   | "pawn_step"
   | "event_good"
@@ -129,7 +134,12 @@ function effectBuffer(id: string) {
   if (!effects.has(id))
     effects.set(
       id,
-      decode(context!, effectFiles[`../audio/sfx/sfx_${id}.mp3`]),
+      decode(
+        context!,
+        effectFiles[
+          `../audio/sfx/${id.startsWith("sfx_") ? id : `sfx_${id}`}.mp3`
+        ],
+      ),
     );
   return effects.get(id)!;
 }
@@ -362,10 +372,13 @@ async function refreshMusic() {
   loading = track;
   const buffer = await decode(
     audio,
-    musicFiles[`../audio/bgm/bgm_${track}.mp3`],
+    musicFiles[
+      `../audio/bgm/${track.startsWith("bgm_") ? track : `bgm_${track}`}.mp3`
+    ],
   );
   if (loading === track) loading = undefined;
-  if (!buffer || desiredMusic() !== track || playing?.track === track) return;
+  if (desiredMusic() !== track || playing?.track === track) return;
+  if (!buffer && !track.startsWith("bgm_")) return;
   const now = audio.currentTime;
   const fade = matchMedia("(prefers-reduced-motion: reduce)").matches
     ? 0.3
@@ -381,7 +394,8 @@ async function refreshMusic() {
     playing.gain.gain.linearRampToValueAtTime(0, now + fade);
     playing.stop(now + fade);
   }
-  playing = loopMusic(audio, buffer, track);
+  playing = buffer ? loopMusic(audio, buffer, track) : undefined;
+  if (!playing) return;
   playing.gain.gain.setValueAtTime(0, now);
   playing.gain.gain.linearRampToValueAtTime(1, now + fade);
   playing.duck.gain.value =

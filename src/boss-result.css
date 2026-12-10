@@ -1,0 +1,71 @@
+.hunter-result {
+  box-sizing: border-box;
+  width: min(calc(100% - 24px), 570px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 28px);
+  border: 1px solid #947656;
+  border-radius: 13px;
+  color: #fff0d5;
+  background: #28232d;
+}
+
+.hunter-result::backdrop {
+  background: #14121beb;
+}
+.hunter-result h2 {
+  margin: 0 0 14px;
+  font-size: clamp(1.4rem, 5vw, 1.9rem);
+}
+.hunter-result p {
+  line-height: 1.56;
+}
+.hunter-result table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hunter-result th,
+.hunter-result td {
+  border-bottom: 1px solid #74604f;
+  padding: 7px 4px;
+  text-align: left;
+}
+.hunter-result td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hunter-grade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hunter-grade strong {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  color: #211720;
+  background: #e5b66f;
+  font-size: 2rem;
+}
+.hunter-grade[data-grade="A"] strong {
+  background: #a6d1bc;
+}
+.hunter-grade[data-grade="B"] strong {
+  background: #acc7e3;
+}
+.hunter-grade[data-grade="C"] strong {
+  background: #d9bbca;
+}
+.hunter-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.hunter-result-actions button {
+  flex: 1 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}

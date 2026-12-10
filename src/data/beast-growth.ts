@@ -20,6 +20,9 @@ const strong: Record<BeastId, readonly BeastStat[]> = {
   qingmang: ["speed", "attack"],
   zhiyuan: ["defense", "hp"],
   yuanxin: ["attack", "defense"],
+  xishu: [],
+  lieleng: [],
+  zhangmu: [],
 };
 
 export const beastGrowth = {

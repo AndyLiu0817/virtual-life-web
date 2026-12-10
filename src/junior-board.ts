@@ -719,6 +719,7 @@ function showBoard(
         prompt(title, detail, choices, false, cancel),
       roll,
       debug: debugChenxi,
+      home: actions.home,
       persist,
       getSave: () => save,
       update(updated, refresh = true) {

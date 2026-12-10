@@ -1,3 +1,4 @@
+import { openAudioDialog } from "../audio";
 import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
@@ -11,6 +12,7 @@ export async function playScript(
   app: HTMLElement,
   scene: Scene,
   vars: ScriptVars,
+  music?: Parameters<typeof openAudioDialog>[2],
 ): Promise<void> {
   const lines = expandScript(scene, vars);
   if (!lines.length) return;
@@ -32,11 +34,38 @@ export async function playScript(
     const img = document.createElement("img");
     img.src = vars.background;
     img.alt = "";
+    img.onerror = () => img.remove();
     const backdrop = img.cloneNode() as HTMLImageElement;
     backdrop.className = "chenxi-script-backdrop";
+    backdrop.onerror = () => backdrop.remove();
     art.append(backdrop, img);
   } else {
     art.innerHTML = sceneArt(scene.scene);
+  }
+  if (vars.hunterSilhouette) {
+    const silhouette = document.createElement("div");
+    silhouette.className = "chenxi-script-hunter";
+    silhouette.textContent = "追獵者";
+    art.after(silhouette);
+  }
+  if (vars.illustration) {
+    const picture = document.createElement("img");
+    picture.className = "chenxi-script-illustration";
+    picture.src = vars.illustration;
+    picture.alt = "";
+    picture.onerror = () => picture.remove();
+    art.after(picture);
+  }
+  if (vars.subtitle) {
+    const title = document.createElement("div");
+    title.className = "chenxi-script-subtitle";
+    title.append(vars.subtitle);
+    if (vars.shadowTrueName) {
+      const name = document.createElement("span");
+      name.textContent = vars.shadowTrueName;
+      title.append(name);
+    }
+    art.after(title);
   }
   const next = dialog.querySelector<HTMLButtonElement>(".chenxi-script-next")!;
   const speaker = dialog.querySelector<HTMLElement>(".chenxi-script-speaker")!;
@@ -104,7 +133,8 @@ export async function playScript(
           resolve();
         };
       showLine();
-      dialog.showModal();
+      if (music) openAudioDialog(dialog, "dialog_open", music);
+      else dialog.showModal();
       next.focus();
     });
   } finally {

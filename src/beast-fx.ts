@@ -7,7 +7,7 @@ const assets = import.meta.glob<string>("../art/fx/evolution/*.png", {
 });
 const asset = (file: string) => assets[`../art/fx/evolution/${file}.png`]();
 export const beastVariant = (element: Element) =>
-  manifest.elementVariant[element];
+  manifest.elementVariant[element === "傳說" ? "土" : element];
 
 async function loadImage(file: string) {
   const url = await asset(file);

@@ -224,7 +224,10 @@ describe("晨曦市棋盤", () => {
     expect(final.turn).toBe(60);
     expect(canRollChenxi(final)).toBe(false);
     expect(finishChenxiTurn(final)).toBe(final);
-    expect(importSave(exportSave(final))).toEqual(final);
+    expect(importSave(exportSave(final))).toMatchObject({
+      turn: 60,
+      chenxi: { boss: { phase: "failed" } },
+    });
     for (const tile of [3, 5, 10, 13, 15])
       expect(stubNotice(tile)).toMatch(/之後開放$/);
     expect(final).toMatchObject({

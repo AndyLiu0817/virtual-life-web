@@ -1,0 +1,127 @@
+import type { CardId } from "./battle-cards";
+
+export const bossTuning = {
+  hpScale: 1.5,
+  attackScale: 1.48,
+  retryTurns: 5,
+  chatterEvery: 4,
+  skillCooldown: 1,
+  bondPerProperty: 0.05,
+  maxBond: 0.25,
+  jobDamage: 0.15,
+  woodChain: 1.5,
+  bodyDefense: 0.7,
+  sealActions: 2,
+  lielengBreak: 0.15,
+  lielengBreakTurns: 2,
+  zhangmuGuard: 0.3,
+  skillEffects: {
+    small: 0.05,
+    defense: 0.1,
+    mingzhuGuard: 0.2,
+    mingzhuHeal: 0.1,
+    dieyinHeal: 0.08,
+    lowHp: 0.5,
+    xishuGuard: 0.1,
+  },
+  cards: {
+    power: 2,
+    berserkAttack: 1.5,
+    berserkTaken: 1.3,
+    critical: 1.5,
+    firstaid: 0.5,
+    allheal: 0.3,
+    drain: 0.3,
+    scan: 0.5,
+    scanTurns: 3,
+    wall: 2,
+  },
+  legendary: { captureRate: 0.3, level: 15, growth: 0.05, color: "#e8d9a0" },
+  weaknesses: ["木屬性連擊", "封印卡", "變身後防禦"],
+  weakIcons: ["葉", "封", "盾"],
+  arena: {
+    landscape: "art/battle/arena_city_landscape.png",
+    portrait: "art/battle/arena_city_portrait.png",
+  },
+  art: {
+    transform: "art/event_riverside_final.jpg",
+    legendary: "art/event_field_final.jpg",
+    continuation: "art/event_gate_dusk_final.jpg",
+    failure: "art/event_hallway_final.jpg",
+    xishu: "art/beasts/spirit_beast_11_xishu.png",
+    lieleng: "art/beasts/spirit_beast_a1_lieleng.png",
+    zhangmu: "art/beasts/spirit_beast_a2_zhangmu.png",
+    xishuMotion: "art/battle-anim/beast11_xishu",
+    lielengMotion: "art/battle-anim/beastA1_lieleng",
+    zhangmuMotion: "art/battle-anim/beastA2_zhangmu",
+  },
+  audio: {
+    phase1: "bgm_boss_1",
+    phase2: "bgm_boss_2",
+    clear: "bgm_clear",
+    fail: "bgm_fail",
+    transform: "sfx_boss_transform",
+    weakness: "sfx_weakness",
+    capture: "sfx_capture_ok",
+    miss: "sfx_capture_fail",
+    grade: "sfx_grade_stamp",
+  },
+} as const;
+
+export const bossCardRestrictions: Readonly<Partial<Record<CardId, string>>> = {
+  escape: "魔王戰不能逃跑",
+  swap: "目前只有主力 1 隻，不能換手",
+};
+
+export const ratingTable = {
+  turn: [
+    [40, 4],
+    [48, 3],
+    [54, 2],
+    [60, 1],
+  ],
+  assets: [
+    [300000, 4],
+    [150000, 3],
+    [70000, 2],
+    [20000, 1],
+  ],
+  jobLevel: [
+    [3, 4],
+    [2, 2],
+    [1, 1],
+  ],
+  caught: [
+    [4, 4],
+    [3, 3],
+    [2, 2],
+    [1, 1],
+  ],
+  wins: [
+    [15, 4],
+    [10, 3],
+    [6, 2],
+    [3, 1],
+  ],
+  grades: [
+    [16, "S", 3],
+    [12, "A", 2],
+    [8, "B", 1],
+    [0, "C", 0],
+  ],
+} as const;
+
+export const bossCardCopy: Partial<Record<CardId, string>> = {
+  power: "本回合主力攻擊 ×2",
+  berserk: "本回合主力攻擊 ×1.5、受到的傷害 ×1.3",
+  critical: "本回合主力傷害 ×1.5",
+  firstaid: "主力回復 50% 最大 HP",
+  allheal: "主力回復 30% 最大 HP",
+  drain: "本回合主力回復造成傷害的 30%",
+  initiative: "本回合主力先出手",
+  dodge: "本回合閃開敵方第一次攻擊",
+  combo: "主力使出兩次普通技",
+  resonance: "主力額外使出一次屬性技，冷卻不變",
+  seal: "對手下次行動只能使用普通技",
+  wall: "本回合主力防禦 ×2",
+};
