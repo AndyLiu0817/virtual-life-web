@@ -112,7 +112,15 @@
   text-align: start;
   line-height: 1.55;
   font-size: clamp(1rem, 2.7vw, 1.3rem);
-  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.chenxi-script-text {
+  min-width: 0;
+}
+
+.chenxi-script-phrase {
+  white-space: nowrap;
 }
 
 .chenxi-script-next[data-letter="true"] {

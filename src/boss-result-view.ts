@@ -45,7 +45,7 @@ export const confirmReplayChenxi = (app: HTMLElement) =>
   resultDialog(
     app,
     "重玩晨曦市",
-    `<p>${replayChenxiCopy}</p>`,
+    `<p class="hunter-result-copy">${replayChenxiCopy.replace(/([，。、；：！？])/g, "$1<wbr>")}</p>`,
     ["確認", "取消"],
     undefined,
     true,
@@ -68,7 +68,7 @@ export async function showBossRating(app: HTMLElement, rating: ChenxiRating) {
     <p class="hunter-grade" data-grade="${rating.grade}"><strong>${rating.grade}</strong> <span>${rating.score}／20 分</span></p>
     <table aria-label="評價項目"><thead><tr><th scope="col">項目</th><th scope="col">結果</th><th scope="col">得分</th></tr></thead><tbody>
     ${metrics.map(([label, key, unit]) => `<tr><th scope="row">${label}</th><td>${rating[key].toLocaleString("zh-TW")}${unit}</td><td>${scores[key]}／4</td></tr>`).join("")}
-    </tbody></table><p>評價會影響結局。想拿更高評價可以重玩晨曦市。</p>`,
+    </tbody></table><p class="hunter-result-copy">評價會影響結局。<wbr>想拿更高評價可以重玩晨曦市。</p>`,
     ["回標題"],
     bossTuning.audio.clear,
   );

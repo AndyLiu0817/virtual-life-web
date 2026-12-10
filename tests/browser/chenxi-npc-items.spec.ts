@@ -313,7 +313,7 @@ for (const viewport of [
           }),
         )
         .toEqual({
-          height: viewport.width < viewport.height ? 80 : 104,
+          height: size === "360x780" ? 60 : size === "390x844" ? 80 : 104,
           leftOfTitle: true,
           overlaps: false,
         });

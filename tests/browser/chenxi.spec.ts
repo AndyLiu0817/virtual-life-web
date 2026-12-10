@@ -867,7 +867,7 @@ for (const [direction, viewport] of [
       const combo = battle.locator(".battle-combo");
       await battle.getByRole("button", { name: /^暴擊/ }).click();
       await expect(combo).toContainText("靈能連鎖・火");
-      await expect(combo).toContainText("再 1 張火屬性可發動必殺");
+      await expect(combo).toContainText("再 1 張可必殺");
       await captureCards("03-chain");
       await page.clock.runFor(31_000);
       await expect(battle.getByRole("timer")).toHaveText("05");

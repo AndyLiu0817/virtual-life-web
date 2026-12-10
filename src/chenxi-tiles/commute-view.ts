@@ -30,7 +30,7 @@ export async function playCommute(
       <section class="commute-panel">
         <h2 id="commute-title">打卡衝刺</h2>
         <p>上班快遲到了！在 ${rules.durationMs / 1000} 秒內左右閃開路人和機車。</p>
-        <p>點畫面左右半邊、按 ◀ ▶，或用方向鍵與 A／D 換道。</p>
+        <p>點畫面左右半邊、按 ◀ ▶，或用方向鍵與 <span style="white-space: nowrap">A／D</span> 換道。</p>
         <p>成功閃過障礙 ＋1 分，撞到 −${rules.hitPenalty} 分。S 級需要 ${rules.tiers.S} 分。</p>
         <button type="button" value="start">開始</button>
         <button type="button" value="skip">跳過（直接拿 B 級獎勵）</button>

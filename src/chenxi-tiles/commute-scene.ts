@@ -148,8 +148,7 @@ export function createCommuteScene(
     const impact = createEffect("impact_flash");
     const badge = createEffect("check_badge");
     const confetti = createEffect("confetti");
-    const sparkles: { img: HTMLImageElement; lane: number; since: number }[] =
-      [];
+    const sparkles: { img: HTMLImageElement; since: number }[] = [];
     actors.append(player.node);
     road.append(layers, actors, fx);
 
@@ -278,7 +277,6 @@ export function createCommuteScene(
           if (!hit && exitTime <= run.elapsed && run.elapsed - exitTime < 700) {
             sparkles.push({
               img: createEffect("sparkle_plus"),
-              lane,
               since: exitTime,
             });
           }
@@ -313,22 +311,32 @@ export function createCommuteScene(
       while (sparkles[0] && run.elapsed - sparkles[0].since >= 700) {
         sparkles.shift()!.img.remove();
       }
-      for (const sparkle of sparkles) {
-        const age = run.elapsed - sparkle.since;
-        const exit = projection.point(sparkle.lane, 1);
-        const x = Math.max(30, Math.min(projection.width - 30, exit.x));
-        const y =
-          Math.min(projection.height - 26, exit.y) -
-          20 -
-          (reduced.matches ? 0 : age * 0.075);
-        sparkle.img.style.opacity = String(1 - age / 700);
-        showEffect(
-          sparkle.img,
-          "sparkle_plus",
-          true,
-          { ...exit, x, y },
-          size * 0.23,
-        );
+      if (sparkles.length) {
+        const runnerHeight = (player.art.hidden ? player.node : player.art)
+          .offsetHeight;
+        const runnerX = player.node.offsetLeft;
+        const runnerY = player.node.offsetTop;
+        const inward = runnerX > projection.width / 2 ? -1 : 1;
+        const sparkleSize = size * 0.23;
+        const edge = sparkleSize;
+        for (const [index, sparkle] of sparkles.entries()) {
+          const age = run.elapsed - sparkle.since;
+          const x = runnerX + inward * (runnerHeight * 0.28 + index * edge);
+          const y =
+            runnerY - runnerHeight * 0.83 - (reduced.matches ? 0 : age * 0.075);
+          sparkle.img.style.opacity = String(1 - age / 700);
+          showEffect(
+            sparkle.img,
+            "sparkle_plus",
+            true,
+            {
+              ...point,
+              x: Math.max(edge, Math.min(projection.width - edge, x)),
+              y: Math.max(edge, y),
+            },
+            sparkleSize,
+          );
+        }
       }
     }
 

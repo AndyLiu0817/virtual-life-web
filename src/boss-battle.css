@@ -286,7 +286,7 @@
 
 @media (orientation: portrait), (max-width: 700px) {
   .hunter-hand {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
   }
   .hunter-hand button {
     min-height: 65px;
@@ -404,5 +404,35 @@
   }
   60% {
     visibility: visible;
+  }
+}
+
+.hunter-hand .hunter-restriction {
+  word-break: keep-all;
+}
+
+.hunter-restriction-phrase {
+  white-space: nowrap;
+}
+
+.hunter-battle[data-playing] .hunter-controls button {
+  pointer-events: none;
+}
+
+@media (orientation: portrait), (max-width: 700px) {
+  .hunter-hand button:has(.hunter-restriction) {
+    padding-inline: 2px;
+  }
+  .hunter-hand .hunter-restriction {
+    font-size: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hunter-pose .battle-frame[data-skill-frame] {
+    display: block;
+  }
+  .hunter-pose:has([data-skill-frame]) .hunter-sprite {
+    visibility: hidden;
   }
 }
