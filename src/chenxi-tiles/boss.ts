@@ -26,7 +26,7 @@ import { chenxiRating, recordChenxiRating } from "../game/campaign";
 import { shadowRevealBranch } from "../game/chenxi-mainline";
 import { scriptVars, type ScriptVars } from "../game/chenxi-story";
 import type { Save } from "../game/saves";
-import { hunterCg, preloadHunterImage, type HunterCg } from "./hunter-art";
+import { hunterCg, type HunterCg } from "./hunter-art";
 import { playScript } from "./script-player";
 
 type Controls = {
@@ -204,9 +204,6 @@ export function bindBoss({
     if (!bossAtTurnStart(initial)) return;
     if (!initial.chenxi.beast) await selectBeast();
     if (!getSave().chenxi.beast) return;
-    const transformCg = hunterCg("boss_transform", getSave().gender);
-    if (transformCg && !boss.battle?.transformSeen)
-      preloadHunterImage(transformCg);
     if (!boss.battle) {
       if (!boss.introSeen) {
         const accepted = shadowRevealBranch(getSave()) === "accepted";

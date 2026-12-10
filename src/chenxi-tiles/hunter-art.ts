@@ -103,6 +103,14 @@ export function preloadHunterImage(url: string) {
   return preload;
 }
 
+export function preloadHunterCgs(gender: Save["gender"]) {
+  const names = ["boss_entrance", "boss_transform", "chenxi_failure"] as const;
+  for (const name of names) {
+    const url = hunterCg(name, gender);
+    if (url) preloadHunterImage(url);
+  }
+}
+
 export function preloadHunterHuman() {
   return [hunterStand(), ...expressions.map(hunterPortrait)].flatMap((url) =>
     url ? [preloadHunterImage(url)] : [],

@@ -1,4 +1,5 @@
 import { confirmReplayChenxi } from "./boss-result-view";
+import { preloadHunterCgs } from "./chenxi-tiles/hunter-art";
 import { canReplayChenxi, restartChenxi } from "./game/boss-flow";
 import { chenxiBoard } from "./data/chenxi-board";
 import { enterChenxi } from "./game/chenxi";
@@ -399,6 +400,8 @@ async function loadChenxi(
   message: string,
   navigation = boardNavigation(),
 ) {
+  // Preload the story CGs beside the existing board loading, outside its gate.
+  preloadHunterCgs(save.gender);
   panel(
     "正在載入晨曦市",
     '<progress id="chenxi-progress" aria-label="晨曦市素材載入進度"></progress>',
