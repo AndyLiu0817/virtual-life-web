@@ -20,6 +20,9 @@
 .hunter-result p {
   line-height: 1.56;
 }
+.hunter-result-copy {
+  word-break: keep-all;
+}
 .hunter-result table {
   width: 100%;
   border-collapse: collapse;

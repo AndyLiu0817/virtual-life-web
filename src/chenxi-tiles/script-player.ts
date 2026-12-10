@@ -72,6 +72,15 @@ export async function playScript(
   const copy = dialog.querySelector<HTMLElement>(".chenxi-script-text")!;
   let portrait: HTMLImageElement | undefined;
 
+  function fitCopy() {
+    copy.style.fontSize = "";
+    const width = copy.clientWidth;
+    if (width && copy.scrollWidth > width) {
+      const normalSize = parseFloat(getComputedStyle(copy).fontSize);
+      copy.style.fontSize = `${(normalSize * (width - 1)) / copy.scrollWidth}px`;
+    }
+  }
+
   function showPortrait(url: string | undefined, shadow: boolean) {
     if (!url) {
       if (shadow) {
@@ -104,8 +113,24 @@ export async function playScript(
         const { who, text, protagonist, shadow, expression } = lines[index];
         speaker.hidden = !who || who === "旁白";
         speaker.textContent = speaker.hidden ? "" : who;
-        copy.textContent = text;
+        const parts =
+          text.match(
+            /(?:\d+ +[隻張場回級秒分元個次歲天年]|[^，。、；：！？\s])+[，。、；：！？]*|[，。、；：！？]+|\s+/gu,
+          ) ?? [];
+        copy.replaceChildren(
+          ...parts.flatMap((part, index) => {
+            if (/^\s+$/u.test(part))
+              return [part, document.createElement("wbr")];
+            const phrase = document.createElement("span");
+            phrase.className = "chenxi-script-phrase";
+            phrase.textContent = part;
+            return index && /[，。、；：！？]$/u.test(parts[index - 1])
+              ? [document.createElement("wbr"), phrase]
+              : [phrase];
+          }),
+        );
         next.dataset.letter = String(who === "信");
+        fitCopy();
         showPortrait(
           shadow
             ? shadowPortrait(shadowExpression(vars.awakened, expression))
@@ -135,9 +160,12 @@ export async function playScript(
       showLine();
       if (music) openAudioDialog(dialog, "dialog_open", music);
       else dialog.showModal();
+      fitCopy();
+      window.addEventListener("resize", fitCopy);
       next.focus();
     });
   } finally {
+    window.removeEventListener("resize", fitCopy);
     dialog.close();
     dialog.remove();
   }

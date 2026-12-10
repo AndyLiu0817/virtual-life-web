@@ -718,7 +718,7 @@
   clip-path: polygon(20% 10%, 80% 10%, 100% 85%, 0 85%);
 }
 
-.battle-hand .battle-card-hint {
+.battle-card-hint {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
@@ -796,6 +796,9 @@
 }
 .battle-combo strong {
   font-size: 17px;
+}
+.battle-combo[data-chain] {
+  white-space: nowrap;
 }
 .battle-move-label,
 .battle-combo-phrase {
@@ -1006,11 +1009,13 @@
   .battle-card-hint[data-row="1"] {
     bottom: calc(204% + 8px);
   }
-  .battle-card-hint {
-    translate: calc(var(--slot) * -12px) 0;
+  .battle-card-hint:is([data-column="2"], [data-column="3"]) {
+    left: auto;
+    right: 0;
   }
-  .battle-card-hint::after {
-    left: calc(14px + var(--slot) * 12px);
+  .battle-card-hint:is([data-column="2"], [data-column="3"])::after {
+    left: auto;
+    right: 14px;
   }
   .battle-actions {
     width: 100%;

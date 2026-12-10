@@ -13,7 +13,7 @@ const tuning = {
     small: 150,
   },
   anchors: { headX: 0.34, headY: 0.4, bodyY: 0.58, hitY: 0.55 },
-  glint: { start: 30, duration: 330, peak: 0.75, turn: 0.2 },
+  glint: { start: 30, duration: 330, peak: 0.75, turn: 0.2, scale: 0.6 },
   lance: {
     start: 190,
     charge: 100,
@@ -128,7 +128,12 @@ function frameRect(actor: HTMLElement) {
   const frame = [...actor.querySelectorAll(".battle-frame")].find(
     (image) => getComputedStyle(image).display === "block",
   );
-  return (frame ?? actor).getBoundingClientRect();
+  return (
+    frame ??
+    actor.querySelector(".hunter-body-silhouette") ??
+    actor.querySelector(".hunter-pose") ??
+    actor
+  ).getBoundingClientRect();
 }
 
 function center(rect: DOMRect, fraction: number): Point {
@@ -211,13 +216,16 @@ function prism(effect: Effect) {
     play(
       star,
       [
-        { transform: scale(0.2), opacity: 0 },
+        { transform: scale(0.2 * glint.scale), opacity: 0 },
         {
-          transform: `${rotate(glint.turn)} ${scale(1)}`,
+          transform: `${rotate(glint.turn)} ${scale(glint.scale)}`,
           opacity: 1,
           offset: glint.peak,
         },
-        { transform: `${rotate(glint.turn)} ${scale(1.25)}`, opacity: 0 },
+        {
+          transform: `${rotate(glint.turn)} ${scale(1.25 * glint.scale)}`,
+          opacity: 0,
+        },
       ],
       glint.start,
       glint.duration,
@@ -281,11 +289,29 @@ function thunder(effect: Effect) {
     effect;
   const { ring, node, bolt, tint, shake } = tuning;
   const art = asset("thunder_ring");
+  const arena = stage.matches(".hunter-arena")
+    ? stage.getBoundingClientRect()
+    : undefined;
   const nodes = ring.stages[rank].map(({ width, y, rotation, flip }, index) => {
     const w = art.width_in_actor_heights * h * width;
     const height = (w * art.size[1]) / art.size[0];
     const shift = h * y * ring.separation;
-    const image = draw("thunder_ring", "ring", body, { width: w, height });
+    // Give the ring room to open when the boss arena puts the caster near an edge.
+    const halfWidth =
+      (w * Math.cos(rotation) + height * Math.abs(Math.sin(rotation))) * 0.55;
+    const center = arena
+      ? {
+          ...body,
+          x:
+            halfWidth * 2 >= arena.width
+              ? arena.left + arena.width / 2
+              : Math.max(
+                  arena.left + halfWidth,
+                  Math.min(arena.right - halfWidth, body.x),
+                ),
+        }
+      : body;
+    const image = draw("thunder_ring", "ring", center, { width: w, height });
     const transform = (dy: number, size: number) =>
       `${translate(0, dy)} ${rotate(rotation)} ${scale(size, flip)}`;
     play(
@@ -337,9 +363,9 @@ function thunder(effect: Effect) {
     const edgeX = rank === 1 && index === 1 ? 0 : (direction * w) / 2;
     const edgeY = rank === 1 && index === 1 ? -height / 2 : 0;
     const point = {
-      x: body.x + edgeX * Math.cos(rotation) - edgeY * Math.sin(rotation),
+      x: center.x + edgeX * Math.cos(rotation) - edgeY * Math.sin(rotation),
       y:
-        body.y +
+        center.y +
         shift +
         edgeX * Math.sin(rotation) +
         edgeY * Math.cos(rotation),
@@ -458,7 +484,7 @@ function begin({
   owner,
   subtitle,
 }: Options) {
-  const stage = caster.closest<HTMLElement>(".battle-stage")!;
+  const stage = caster.closest<HTMLElement>(".battle-stage, .hunter-arena")!;
   const rank = beastRank(level);
   const ink = isInkSkill(side, owner);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -513,17 +539,27 @@ function begin({
   const bounds = stage.getBoundingClientRect();
   const dialog = stage.closest("dialog")!;
   const hudBottom = dialog
-    .querySelector(".battle-hud")!
+    .querySelector(".battle-hud, .hunter-header")!
     .getBoundingClientRect().bottom;
   const handTop =
-    dialog.querySelector(".battle-hand")?.getBoundingClientRect().top ||
-    bounds.bottom;
+    dialog
+      .querySelector(".battle-hand, .hunter-controls")
+      ?.getBoundingClientRect().top || bounds.bottom;
   const desiredY =
     side === "ally"
       ? pose.top - plateStyle.allyGap - plate.offsetHeight
       : casterRect.bottom + plateStyle.enemyGap;
+  const log = stage.querySelector(".hunter-log")?.getBoundingClientRect();
+  const halfPlate = plate.offsetWidth * 0.54;
+  const aboveLog =
+    log &&
+    log.height &&
+    body.x + halfPlate > log.left &&
+    body.x - halfPlate < log.right;
+  const top = aboveLog ? Math.max(hudBottom, bounds.top) : hudBottom;
+  const bottom = aboveLog ? log.top : handTop;
   plate.style.left = `${body.x - bounds.left}px`;
-  plate.style.top = `${Math.min(Math.max(desiredY, hudBottom + plateStyle.allyGap), handTop - plate.offsetHeight - plateStyle.allyGap) - bounds.top}px`;
+  plate.style.top = `${Math.min(Math.max(desiredY, top + plateStyle.allyGap), bottom - plate.offsetHeight - plateStyle.allyGap) - bounds.top}px`;
   play(
     plate,
     [
@@ -579,7 +615,9 @@ function begin({
     });
     wrapper.append(image);
     if (host === target) {
-      target.querySelector(".battle-hits")!.before(wrapper);
+      const hits = target.querySelector(".battle-hits");
+      if (hits) hits.before(wrapper);
+      else target.append(wrapper);
       bursts.push(wrapper);
     } else {
       layer.append(wrapper);

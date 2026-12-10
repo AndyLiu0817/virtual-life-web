@@ -1,5 +1,6 @@
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
+import { battleFx } from "./battle-fx";
 import { battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
 import { battleCards } from "./data/battle-cards";
@@ -17,6 +18,11 @@ import manifest from "../docs/battle-art/manifest.json";
 import "./boss-battle.css";
 
 const roundLimit = 36_000;
+const skillCharge = 290;
+const skillStrike = 270;
+const skillRecovery = 90;
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 const mobile = "(orientation: portrait)";
 
 export const bossArenaArt = () =>
@@ -27,6 +33,11 @@ export const bossArenaArt = () =>
 function image(src: string | undefined, className: string) {
   return src ? `<img class="${className}" src="${src}" alt="">` : "";
 }
+
+const restrictionCopy = {
+  escape: "魔王戰<wbr>不能逃跑",
+  swap: '<span class="hunter-restriction-phrase">目前只有主力 1 隻，</span><wbr>不能換手',
+} as const satisfies typeof bossCardRestrictions;
 
 const specialArt = {
   lieleng: bossTuning.art.lieleng,
@@ -52,6 +63,7 @@ export async function playBossBattle(
   dialog.setAttribute("aria-label", "追獵者魔王戰");
   dialog.addEventListener("cancel", (event) => event.preventDefault());
   app.append(dialog);
+  void battleFx.preload();
   const timerEnabled = battleTimerEnabled();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const orientation = matchMedia(mobile);
@@ -61,6 +73,24 @@ export async function playBossBattle(
   let timeout: number | undefined;
   let suspended = false;
   let impact: "ally" | "opponent" | "both" | undefined;
+  let fx: ReturnType<typeof battleFx.begin> | undefined;
+  function clearSkillFrames() {
+    for (const frame of dialog.querySelectorAll("[data-skill-frame]"))
+      frame.removeAttribute("data-skill-frame");
+  }
+
+  function showSkillFrame(actor: HTMLElement, pose: Pose) {
+    actor
+      .querySelector(`[data-frame="${pose}"]`)
+      ?.setAttribute("data-skill-frame", "");
+  }
+
+  function clearSkill() {
+    fx?.clear();
+    fx = undefined;
+    clearSkillFrames();
+  }
+
   let shownRound = battle.state.round;
 
   try {
@@ -125,8 +155,8 @@ export async function playBossBattle(
         tick();
       }
 
-      function render(focus?: string) {
-        const active = battle.active;
+      function render(focus?: string, active = battle.active) {
+        clearSkill();
         const body = active === "body";
         const { cooldown, hp, round, pending } = battle.state;
         const { ally } = battle;
@@ -200,11 +230,14 @@ export async function playBossBattle(
                     bossCardRestrictions,
                   );
                   const blocked = !pressed && preview.kind === "invalid";
-                  const hint = blocked
-                    ? preview.reason
-                    : (bossCardCopy[id] ?? card.description);
+                  const restriction = bossCardRestrictions[id];
+                  const hint =
+                    restriction ??
+                    (blocked
+                      ? preview.reason
+                      : (bossCardCopy[id] ?? card.description));
                   return `<button type="button" data-hunter-card="${index}" data-card-id="${id}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-element:${elementColors[card.element]}">
-                  <b>${card.name}</b><small>${card.element}${borrowed ? "・借" : ""}</small>${bossCardRestrictions[id] ? `<small class="hunter-restriction">${bossCardRestrictions[id]}</small>` : ""}
+                  <b>${card.name}</b><small>${card.element}${borrowed ? "・借" : ""}</small>${id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : ""}
                 </button>`;
                 })
                 .join("")}</div>
@@ -225,18 +258,33 @@ export async function playBossBattle(
         pause();
         suspended = true;
         try {
-          const enemy = hunter[battle.active].name;
+          const active = battle.active;
+          const enemy = hunter[active];
+          const allyMoves = [battle.ally.basic.name, battle.ally.skill.name];
+          const enemyMoves = [enemy.basic.name, enemy.skill.name];
           const firstLog = battle.log.length;
           change();
           const damageLog = battle.log
             .slice(firstLog)
             .filter((line) => / −\d+$/.test(line));
-          const incoming = damageLog.some((line) =>
-            line.startsWith(`${enemy}・`),
-          );
-          const outgoing = damageLog.some(
-            (line) => !line.startsWith(`${enemy}・`),
-          );
+          const prefix = `${enemy.name}・`;
+          const skills = damageLog.flatMap<{
+            side: "ally" | "opponent";
+            skill: string;
+          }>((line) => {
+            const label = line.slice(0, line.lastIndexOf(" −"));
+            if (label.startsWith(prefix)) {
+              const skill = label.slice(prefix.length);
+              return enemyMoves.some((move) => move === skill)
+                ? [{ side: "opponent", skill }]
+                : [];
+            }
+            return allyMoves.includes(label)
+              ? [{ side: "ally", skill: label }]
+              : [];
+          });
+          const incoming = damageLog.some((line) => line.startsWith(prefix));
+          const outgoing = damageLog.some((line) => !line.startsWith(prefix));
           impact =
             incoming && outgoing
               ? "both"
@@ -254,7 +302,47 @@ export async function playBossBattle(
             resolve();
             return;
           }
-          if (battle.active === "body" && !battle.state.transformSeen) {
+          const focus = battle.state.pending
+            ? '[data-hunter-action="basic"]'
+            : "[data-hunter-card]";
+          const transforming =
+            battle.active === "body" && !battle.state.transformSeen;
+          if (skills.length && !(transforming && reduced.matches)) {
+            impact = undefined;
+            render(undefined, active);
+            dialog.toggleAttribute("data-playing", true);
+            for (const { side, skill } of skills) {
+              const caster = dialog.querySelector<HTMLElement>(
+                `.hunter-${side}`,
+              )!;
+              const target = dialog.querySelector<HTMLElement>(
+                side === "ally" ? ".hunter-opponent" : ".hunter-ally",
+              )!;
+              showSkillFrame(caster, "charge");
+              const effect = battleFx.begin({
+                skill,
+                side,
+                caster,
+                target,
+                level: side === "ally" ? battle.state.beast.level : 1,
+              });
+              fx = effect;
+              await wait(skillCharge);
+              if (fx !== effect || !dialog.open) break;
+              clearSkillFrames();
+              showSkillFrame(caster, "attack");
+              showSkillFrame(target, "hit");
+              effect.strike();
+              await wait(skillStrike);
+              if (fx !== effect || !dialog.open) break;
+              clearSkillFrames();
+              await wait(skillRecovery);
+              if (fx !== effect || !dialog.open) break;
+              clearSkill();
+            }
+            if (!dialog.open) return;
+          }
+          if (transforming) {
             render();
             setDialogMusic(dialog, bossTuning.audio.phase2);
             playEffect(bossTuning.audio.transform);
@@ -263,15 +351,12 @@ export async function playBossBattle(
             battle.state.transformSeen = true;
             persist();
           }
-          render(
-            battle.state.pending
-              ? '[data-hunter-action="basic"]'
-              : "[data-hunter-card]",
-          );
+          render(focus);
         } catch (error) {
           reject(error);
           return;
         } finally {
+          dialog.removeAttribute("data-playing");
           suspended = false;
         }
         syncTimer();
@@ -282,7 +367,9 @@ export async function playBossBattle(
         "close",
         () => {
           pause();
+          clearSkill();
           events.abort();
+          resolve();
         },
         { once: true },
       );
@@ -333,6 +420,7 @@ export async function playBossBattle(
       else syncTimer();
     });
   } finally {
+    clearSkill();
     dialog.close();
     dialog.remove();
   }

@@ -238,6 +238,47 @@ for (const viewport of viewports) {
         await freezeImpact(page, 282);
         await checkClearance(page);
         await capture(page, `${enemy}-prism-charge`);
+        const glint = await layer(page)
+          .locator("[data-glint]")
+          .evaluate((img: HTMLImageElement) => {
+            const caster = document
+              .querySelector(".battle-opponent")!
+              .getBoundingClientRect();
+            const pose = document
+              .querySelector('.battle-opponent [data-frame="charge"]')!
+              .getBoundingClientRect();
+            const target = document
+              .querySelector(".battle-hero-stand")!
+              .getBoundingClientRect();
+            const box = img.getBoundingClientRect();
+            const matrix = new DOMMatrixReadOnly(
+              getComputedStyle(img.parentElement!).transform,
+            );
+            const center = {
+              x: box.left + box.width / 2,
+              y: box.top + box.height / 2,
+            };
+            const direction = target.x > caster.x ? 1 : -1;
+            return {
+              // Remove the rotation from the bounding width while keeping the rendered scale.
+              ratio:
+                (img.offsetWidth * Math.hypot(matrix.a, matrix.b)) /
+                caster.height,
+              anchorError: Math.hypot(
+                center.x - (pose.left + pose.width * (0.5 + direction * 0.34)),
+                center.y - (pose.top + pose.height * 0.4),
+              ),
+              coversTargetHead:
+                box.left < target.right &&
+                box.right > target.left &&
+                box.top < target.top + target.height * 0.3 &&
+                box.bottom > target.top,
+            };
+          });
+        expect(glint.ratio).toBeGreaterThanOrEqual(0.312 * 0.95);
+        expect(glint.ratio).toBeLessThanOrEqual(0.312 * 1.05);
+        expect(glint.anchorError).toBeLessThan(2);
+        expect(glint.coversTargetHead).toBe(false);
         await page.clock.runFor(290);
         await expect(layer(page)).toHaveAttribute("data-phase", "strike");
         await freezeImpact(page, 300, 10);

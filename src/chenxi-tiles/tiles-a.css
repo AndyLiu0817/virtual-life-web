@@ -138,6 +138,33 @@
   margin: 0.65rem 0 1rem;
   white-space: pre-line;
 }
+.chenxi-a-shop .chenxi-a-buttons button {
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+@media (orientation: portrait) and (max-width: 380px) {
+  .chenxi-a-shop .chenxi-a-header,
+  .chenxi-a-shop .chenxi-a-buttons {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+  .chenxi-a-shop .chenxi-shop-heading {
+    gap: 0.35rem;
+  }
+  .chenxi-a-shop .chenxi-shop-heading h2 {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+  .chenxi-a-shop .chenxi-shop-heading .chenxi-shop-clerk {
+    height: 60px;
+  }
+  .chenxi-a-shop .chenxi-a-buttons button {
+    padding-inline: 0.45rem;
+  }
+}
+
 @media (orientation: portrait) {
   .chenxi-shop-clerk {
     height: 80px;

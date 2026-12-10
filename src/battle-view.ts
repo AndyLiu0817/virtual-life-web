@@ -288,10 +288,12 @@ export function playBattle(
       const locked = animating || !!outcome;
       const appeared = outcome && !animating && !cues.length;
       const specialReady = selection.kind === "special";
+      const chainReady = selection.kind === "chain";
+      const twoCardChain = chainReady && indices.length === 2;
       const element = "element" in selection ? selection.element : undefined;
       const comboTitle = specialReady
         ? `必殺・${special.name}`
-        : selection.kind === "chain"
+        : chainReady
           ? `靈能連鎖・${element}`
           : selection.kind === "wild-alone"
             ? selection.reason
@@ -314,8 +316,8 @@ export function playBattle(
           : undefined;
       const comboDetail = specialReady
         ? special.description
-        : selection.kind === "chain" && indices.length < 3
-          ? `再 1 張${element}屬性<wbr>可發動必殺`
+        : twoCardChain
+          ? "再 1 張可必殺"
           : indices.length
             ? ""
             : "選 1～3 張卡";
@@ -357,6 +359,7 @@ export function playBattle(
             ? ""
             : `<section class="battle-controls" aria-label="戰鬥操作">
           <section aria-label="手牌" class="battle-deck">
+            ${specialReady ? '<span class="battle-card-hint" role="status">已選滿 3 張</span>' : ""}
             <div class="battle-hand">${hand
               .map(({ id, borrowed }, index) => {
                 const card = battleCards[id];
@@ -365,7 +368,7 @@ export function playBattle(
                 const hint = reason || card.description;
                 const slot = index % 4;
                 return `<div class="battle-card-slot">
-                ${pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" style="--slot:${slot}">${hint}</span>` : ""}
+                ${!specialReady && pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" data-column="${slot}">${hint}</span>` : ""}
                 <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" style="--element:${color(card.element)}">
                   <span class="battle-card-heading">
                     <i>${card.element}</i>
@@ -385,7 +388,7 @@ export function playBattle(
             ${button("普通攻擊", "attack", locked)}
             <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : '<span class="battle-card-play-icon" aria-hidden="true"></span>出牌'}</button>
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
-            <div class="battle-combo" aria-live="polite" aria-atomic="true" ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
+            <div class="battle-combo" aria-live="polite" aria-atomic="true" ${twoCardChain ? "data-chain" : ""} ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${!specialReady && !twoCardChain && blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
             ${
               battle.items
                 ? `<div class="battle-utility">${button("道具", "items", locked)}${button("自動結束", "auto", locked)}</div>`
