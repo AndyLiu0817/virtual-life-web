@@ -1,0 +1,19 @@
+{
+  "hunter_human_stand": {
+    "file": "hunter-stand.webp",
+    "canvas": [640, 1160],
+    "baseline_y": 1140,
+    "body_w": 537,
+    "body_h": 1107,
+    "body_x": 51,
+    "body_top_y": 33,
+    "facing": "front",
+    "anchor": "腳底中央；畫布底部在 baseline 下方留 20 px",
+    "note": "透明底 RGBA、有損 WebP（VP8X+ALPH+VP8）。腳底中央是錨點，顯示時請 object-position: center bottom。"
+  },
+  "hunter_human_portrait": {
+    "files": ["hunter-calm.webp", "hunter-smirk.webp", "hunter-stern.webp"],
+    "canvas": [256, 492],
+    "note": "與 shadow-art 同規格：256×492 RGBA 有損 WebP、頭頂約 y=24、膝蓋以上、底邊切齊畫布、右側立繪槽。"
+  }
+}
