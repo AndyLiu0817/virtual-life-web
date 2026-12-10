@@ -1,0 +1,79 @@
+.battle-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.battle-fx-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.battle-fx-sprite img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.battle-fx-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: rgb(190 160 255);
+}
+
+.battle-fx[data-ink="true"] .battle-fx-tint {
+  background: rgb(60 70 110);
+}
+
+.battle-skill-plate {
+  position: absolute;
+  z-index: 1;
+  translate: -50% 0;
+  opacity: 0;
+  display: grid;
+  justify-items: center;
+  min-inline-size: 64px;
+  padding: 3px 10px;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  border: 2px solid var(--plate-line);
+  border-radius: 12px;
+  background: linear-gradient(var(--plate-top), var(--plate-bottom));
+  box-shadow:
+    inset 0 1px #fff9e1,
+    0 2px var(--plate-line);
+  color: var(--plate-text);
+  font:
+    900 18px/1.15 system-ui,
+    sans-serif;
+  letter-spacing: 2px;
+}
+
+.battle-skill-plate small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* Reserve the upward shake distance in the existing landscape pose limit. */
+@media (orientation: landscape) {
+  .battle-stage:has(.battle-fx-tint)
+    > .battle-opponent[data-pose="hit"]
+    .battle-frame {
+    --frame-scale: min(
+      100%,
+      (var(--enemy-frame-room) - var(--battle-fx-shake-rise)) *
+        var(--frame-headroom-ratio)
+    );
+  }
+}

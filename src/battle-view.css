@@ -436,8 +436,7 @@
 }
 [data-frames-ready][data-pose="charge"] [data-frame="charge"],
 [data-frames-ready][data-pose="attack"] [data-frame="attack"],
-[data-frames-ready][data-pose="hit"] [data-frame="hit"],
-.battle-ally[data-pose="attack"] [data-assist] {
+[data-frames-ready][data-pose="hit"] [data-frame="hit"] {
   display: block;
 }
 .battle-actor[data-frames-ready][data-pose]
