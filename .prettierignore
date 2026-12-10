@@ -1,2 +1,5 @@
 # Approved artwork geometry is checked against its asset manifest.
 src/chenxi-tiles/commute-art/bg/commute_geometry.json
+
+# Keep the approved Hunter art README byte-for-byte.
+src/chenxi-tiles/hunter-art/README.md
