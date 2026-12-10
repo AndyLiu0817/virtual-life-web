@@ -189,7 +189,7 @@ for (const [orientation, viewport] of Object.entries({
           await skip(page, "transform");
           await screenshot(page, orientation, "07-half-health-after");
         }
-        if (await script(page, "victory").count()) break;
+        if ((await saved(page)).chenxi.boss.phase === "cleared") break;
         const current = await battle(page).getAttribute("data-enemy");
         if (previous !== current && current === "zhangmu")
           await screenshot(page, orientation, "04-phase-one-zhangmu");
@@ -477,7 +477,7 @@ for (const [orientation, viewport] of Object.entries({
       for (let round = 0; round < 15; round++) {
         if (await script(page, "transform").count())
           await skip(page, "transform");
-        if (await script(page, "victory").count()) break;
+        if ((await saved(page)).chenxi.boss.phase === "cleared") break;
         await attack(page, true);
       }
       await skip(page, "victory");

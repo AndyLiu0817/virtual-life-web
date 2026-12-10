@@ -1,6 +1,7 @@
 import { openAudioDialog } from "../audio";
 import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
+import { hunterBodyImage, hunterBodyIdleReady } from "../hunter-body-art";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
 import { npcPortrait } from "./npc-art";
 import { shadowExpression, shadowPortrait } from "./shadow-art";
@@ -47,6 +48,20 @@ export async function playScript(
     silhouette.className = "chenxi-script-hunter";
     silhouette.textContent = "追獵者";
     art.after(silhouette);
+    if (scene.id === "boss-transform") {
+      const showBody = () => {
+        const idle = hunterBodyImage("idle");
+        if (!idle || silhouette.parentElement !== dialog) return;
+        idle.classList.add("chenxi-script-hunter-body");
+        idle.onerror = () => idle.replaceWith(silhouette);
+        silhouette.replaceWith(idle);
+      };
+      showBody();
+      if (silhouette.parentElement === dialog)
+        void hunterBodyIdleReady().then(() => {
+          if (dialog.open) showBody();
+        });
+    }
   }
   if (vars.illustration) {
     const picture = document.createElement("img");

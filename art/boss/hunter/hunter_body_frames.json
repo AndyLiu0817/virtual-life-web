@@ -1,0 +1,45 @@
+{
+ "hunter_body": {
+  "name": "追獵者・巨獸形",
+  "facing": "right",
+  "canvas": [
+   1200,
+   780
+  ],
+  "baseline_y": 760,
+  "frames": {
+   "idle": {
+    "body_h": 596,
+    "body_w": 1000
+   },
+   "charge": {
+    "body_h": 649,
+    "body_w": 1005
+   },
+   "attack": {
+    "body_h": 631,
+    "body_w": 984
+   },
+   "hit": {
+    "body_h": 699,
+    "body_w": 964
+   },
+   "defeat": {
+    "body_h": 636,
+    "body_w": 1068
+   }
+  },
+  "poses": {
+   "idle": "hunter_body_idle.webp — 第二階段本體待機（取代 .hunter-body-silhouette）；劇情畫面人形暫代不動",
+   "charge": "hunter_body_charge.webp — 蓄力（對手出手前）",
+   "attack": "hunter_body_attack.webp — 攻擊（對手出手）",
+   "hit": "hunter_body_hit.webp — 受擊（我方攻擊命中）",
+   "defeat": "hunter_body_defeat.webp — 敗退（打贏後土塊剝落、沉入土裡）"
+  },
+  "anchor": {
+   "baseline_y": 760,
+   "body_center_x": 620,
+   "note": "腳底（身體與地面接觸的最低列）在 y=760；主體水平重心約在 x=620；attack 刻意右移 30px 作前撲感"
+  }
+ }
+}

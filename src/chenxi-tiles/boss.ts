@@ -214,16 +214,22 @@ export function bindBoss({
     const battle = new BossBattle(save, random, dealSeed);
     const persist = () => commit(saveBossBattle(getSave(), battle));
     commit(saveBossBattle(save, battle));
+    const clearBoss = () => commit(defeatBoss(getSave()));
     if (!battle.outcome)
-      await playBossBattle(app, battle, persist, () =>
-        play(
-          bossScene("transform", "transform"),
-          { background: bossArt(art.transform), hunterSilhouette: true },
-          audio.phase2,
-        ),
+      await playBossBattle(
+        app,
+        battle,
+        persist,
+        () =>
+          play(
+            bossScene("transform", "transform"),
+            { background: bossArt(art.transform), hunterSilhouette: true },
+            audio.phase2,
+          ),
+        clearBoss,
       );
+    else if (battle.outcome === "win") clearBoss();
     if (battle.outcome === "win") {
-      commit(defeatBoss(getSave()));
       await win();
     } else if (battle.outcome === "loss") {
       commit(defeatByBoss(getSave()));

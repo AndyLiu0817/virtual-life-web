@@ -3,6 +3,11 @@ import { actionFrames, type Pose } from "./battle-animation";
 import { battleFx } from "./battle-fx";
 import { battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
+import {
+  hasHunterBodyPose,
+  mountHunterBody,
+  preloadHunterBody,
+} from "./hunter-body-art";
 import { battleCards } from "./data/battle-cards";
 import { hunter } from "./data/boss-hunter";
 import {
@@ -16,6 +21,7 @@ import type { BeastAction, BossBattle } from "./game/boss-battle";
 import { bossLines } from "./data/boss-script";
 import manifest from "../docs/battle-art/manifest.json";
 import "./boss-battle.css";
+import "./hunter-body-art.css";
 
 const roundLimit = 36_000;
 const skillCharge = 290;
@@ -24,6 +30,7 @@ const skillRecovery = 90;
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 const mobile = "(orientation: portrait)";
+const defeatHold = 900;
 
 export const bossArenaArt = () =>
   bossArt(
@@ -57,7 +64,9 @@ export async function playBossBattle(
   battle: BossBattle,
   persist: () => void,
   transform: () => Promise<void>,
+  clearBoss: () => void,
 ) {
+  preloadHunterBody();
   const dialog = document.createElement("dialog");
   dialog.className = "hunter-battle";
   dialog.setAttribute("aria-label", "追獵者魔王戰");
@@ -172,7 +181,8 @@ export async function playBossBattle(
         dialog.dataset.hunterPhase = body ? "2" : "1";
         dialog.dataset.enemy = active;
         dialog.dataset.round = String(round);
-        if (impact) dialog.dataset.impact = impact;
+        if (impact && (!body || battle.state.transformSeen))
+          dialog.dataset.impact = impact;
         else delete dialog.dataset.impact;
         const enemyPortrait = body
           ? '<div class="hunter-body-silhouette" aria-hidden="true"></div>'
@@ -249,6 +259,8 @@ export async function playBossBattle(
           </section>`;
         for (const img of dialog.querySelectorAll("img"))
           img.onerror = () => img.remove();
+        const silhouette = dialog.querySelector(".hunter-body-silhouette");
+        if (silhouette) mountHunterBody(silhouette, battle.outcome === "win");
         updateTimer();
         if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
       }
@@ -299,6 +311,16 @@ export async function playBossBattle(
           }
           persist();
           if (battle.outcome) {
+            if (battle.outcome === "win") {
+              clearBoss();
+              if (battle.active === "body" && hasHunterBodyPose("defeat")) {
+                impact = undefined;
+                render();
+                await new Promise<void>((done) =>
+                  window.setTimeout(done, defeatHold),
+                );
+              }
+            }
             resolve();
             return;
           }
