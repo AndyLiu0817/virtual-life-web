@@ -1,0 +1,77 @@
+.hunter-body-poses {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  --hunter-lift: 0;
+}
+
+.hunter-pose .hunter-body-poses img {
+  position: absolute;
+  left: 0;
+  top: max(
+    0px,
+    calc(
+      100% - 150cqw *
+        (
+          var(--hunter-baseline) + var(--hunter-lift) *
+            var(--hunter-canvas-height)
+        )
+    )
+  );
+  bottom: auto;
+  width: 150%;
+  height: auto;
+  max-width: none;
+  translate: none;
+  pointer-events: none;
+}
+
+@media (orientation: portrait), (max-width: 700px) {
+  .hunter-body-poses {
+    --hunter-lift: 0.86;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-impact="opponent"], [data-impact="both"]) .hunter-body-poses {
+    &:has([data-frame="charge"]) {
+      --hunter-idle-charge: hidden;
+    }
+    &:has([data-frame="attack"]) {
+      --hunter-idle-attack: hidden;
+    }
+  }
+
+  :is([data-impact="ally"], [data-impact="both"])
+    .hunter-body-poses:has([data-frame="hit"]) {
+    --hunter-idle-hit: hidden;
+  }
+
+  [data-impact] .hunter-body-poses [data-hunter-body="idle"] {
+    animation: hunter-idle 360ms steps(1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-impact="ally"], [data-impact="both"])
+    .hunter-body-poses
+    [data-hunter-body="idle"] {
+    animation: hunter-dim 200ms ease-out;
+  }
+}
+
+/* Match the action frame windows so their transparent pixels never show idle. */
+@keyframes hunter-idle {
+  0% {
+    visibility: var(--hunter-idle-charge, visible);
+  }
+  25% {
+    visibility: var(--hunter-idle-attack, visible);
+  }
+  60% {
+    visibility: var(--hunter-idle-hit, visible);
+  }
+  100% {
+    visibility: visible;
+  }
+}

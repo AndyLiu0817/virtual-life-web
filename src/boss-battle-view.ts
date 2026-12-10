@@ -2,6 +2,11 @@ import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
 import { battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
+import {
+  hasHunterBodyPose,
+  mountHunterBody,
+  preloadHunterBody,
+} from "./hunter-body-art";
 import { battleCards } from "./data/battle-cards";
 import { hunter } from "./data/boss-hunter";
 import {
@@ -15,8 +20,10 @@ import type { BeastAction, BossBattle } from "./game/boss-battle";
 import { bossLines } from "./data/boss-script";
 import manifest from "../docs/battle-art/manifest.json";
 import "./boss-battle.css";
+import "./hunter-body-art.css";
 
 const roundLimit = 36_000;
+const defeatHold = 900;
 const mobile = "(orientation: portrait)";
 
 export const bossArenaArt = () =>
@@ -46,7 +53,9 @@ export async function playBossBattle(
   battle: BossBattle,
   persist: () => void,
   transform: () => Promise<void>,
+  clearBoss: () => void,
 ) {
+  preloadHunterBody();
   const dialog = document.createElement("dialog");
   dialog.className = "hunter-battle";
   dialog.setAttribute("aria-label", "追獵者魔王戰");
@@ -61,6 +70,7 @@ export async function playBossBattle(
   let timeout: number | undefined;
   let suspended = false;
   let impact: "ally" | "opponent" | "both" | undefined;
+  let showingDefeat = false;
   let shownRound = battle.state.round;
 
   try {
@@ -216,6 +226,8 @@ export async function playBossBattle(
           </section>`;
         for (const img of dialog.querySelectorAll("img"))
           img.onerror = () => img.remove();
+        const silhouette = dialog.querySelector(".hunter-body-silhouette");
+        if (silhouette) mountHunterBody(silhouette, showingDefeat, !!impact);
         updateTimer();
         if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
       }
@@ -251,10 +263,22 @@ export async function playBossBattle(
           }
           persist();
           if (battle.outcome) {
+            if (battle.outcome === "win") {
+              clearBoss();
+              if (battle.active === "body" && hasHunterBodyPose("defeat")) {
+                impact = undefined;
+                showingDefeat = true;
+                render();
+                await new Promise<void>((done) =>
+                  window.setTimeout(done, defeatHold),
+                );
+              }
+            }
             resolve();
             return;
           }
           if (battle.active === "body" && !battle.state.transformSeen) {
+            impact = undefined;
             render();
             setDialogMusic(dialog, bossTuning.audio.phase2);
             playEffect(bossTuning.audio.transform);

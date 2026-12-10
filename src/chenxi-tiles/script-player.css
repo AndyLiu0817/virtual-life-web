@@ -175,7 +175,8 @@
   box-shadow: inset 0 0 75px #3d2618;
 }
 
-.chenxi-script[data-scene="boss-transform"] .chenxi-script-hunter {
+.chenxi-script[data-scene="boss-transform"]
+  :is(.chenxi-script-hunter, .chenxi-script-hunter-body) {
   animation: hunter-transform 420ms ease-out both;
 }
 
@@ -187,7 +188,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chenxi-script[data-scene="boss-transform"] .chenxi-script-hunter {
+  .chenxi-script[data-scene="boss-transform"]
+    :is(.chenxi-script-hunter, .chenxi-script-hunter-body) {
     animation-name: hunter-fade;
   }
 }
@@ -196,4 +198,12 @@
   from {
     opacity: 0;
   }
+}
+
+.chenxi-script-hunter-body {
+  position: absolute;
+  inset: auto auto 31% 7%;
+  width: min(63%, 580px);
+  height: auto;
+  pointer-events: none;
 }

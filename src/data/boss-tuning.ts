@@ -54,6 +54,13 @@ export const bossTuning = {
     xishuMotion: "art/battle-anim/beast11_xishu",
     lielengMotion: "art/battle-anim/beastA1_lieleng",
     zhangmuMotion: "art/battle-anim/beastA2_zhangmu",
+    hunterBody: {
+      idle: "art/boss/hunter/hunter_body_idle.webp",
+      charge: "art/boss/hunter/hunter_body_charge.webp",
+      attack: "art/boss/hunter/hunter_body_attack.webp",
+      hit: "art/boss/hunter/hunter_body_hit.webp",
+      defeat: "art/boss/hunter/hunter_body_defeat.webp",
+    },
   },
   audio: {
     phase1: "bgm_boss_1",

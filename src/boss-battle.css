@@ -318,9 +318,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .hunter-battle[data-impact="ally"] .hunter-ally,
-  .hunter-battle[data-impact="opponent"] .hunter-opponent,
   .hunter-battle[data-impact="both"] .hunter-ally,
-  .hunter-battle[data-impact="both"] .hunter-opponent {
+  .hunter-battle:is([data-impact="opponent"], [data-impact="both"])
+    .hunter-opponent:where(:not(:has(.hunter-body-poses))) {
     --hunter-strike-x: 8px;
     animation: hunter-lunge 360ms ease-out;
   }
