@@ -74,10 +74,17 @@ function bodySave(ours: number) {
   });
 }
 
-async function advance(page: Page) {
+async function advance(page: Page, clockPaused = false) {
   await action(page, "pass").click();
   const skill = action(page, "skill");
   await ((await skill.isEnabled()) ? skill : action(page, "basic")).click();
+  if (
+    clockPaused &&
+    (await page.evaluate(
+      () => !!document.querySelector(".hunter-battle[open][data-playing]"),
+    ))
+  )
+    await page.clock.runFor(1300);
   await expect
     .poll(() =>
       page.evaluate(
@@ -244,14 +251,12 @@ for (const viewport of [
         );
         if (name !== "idle") await snapshot(page, size, name);
       }
-      await page.clock.resume();
-
       for (
         let round = 0;
         round < 14 && !(await pose(page, "defeat").count());
         round++
       ) {
-        await advance(page);
+        await advance(page, true);
       }
       await loaded(pose(page, "defeat"));
       await expect(scene(page, "victory")).toHaveCount(0);
@@ -262,6 +267,9 @@ for (const viewport of [
       expect(persisted.chenxi.boss.phase).toBe("cleared");
       expect(await pose(page, "defeat").boundingBox()).toEqual(idleBox);
       await snapshot(page, size, "defeat");
+      await page.clock.runFor(899);
+      await expect(pose(page, "defeat")).toBeVisible();
+      await page.clock.runFor(1);
       await expect(scene(page, "victory")).toBeVisible();
       await expect(battle(page)).toHaveCount(0);
       await expect(
