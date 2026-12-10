@@ -19,7 +19,7 @@ for (const viewport of polishViewports) {
     const dialog = page.locator(".chenxi-commute");
     await expect(dialog).toBeVisible();
     await page.clock.install();
-    await page.clock.pauseAt(new Date(Date.now() + 100));
+    await page.clock.pauseAt(new Date(Date.now() + 2_000));
     await dialog.getByRole("button", { name: "開始", exact: true }).click();
     await page.clock.runFor(3410);
     const road = dialog.locator(".commute-road");

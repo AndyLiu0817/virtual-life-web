@@ -61,7 +61,7 @@ for (const viewport of polishViewports) {
       await startPolishBoss(page);
       const dialog = bossDialog(page);
       await page.clock.install();
-      await page.clock.pauseAt(new Date(Date.now() + 100));
+      await page.clock.pauseAt(new Date(Date.now() + 2_000));
       const next = page.getByRole("button", { name: "跳過", exact: true });
       for (let round = 0; round < 15; round++) {
         if (await scriptDialog(page).count()) {

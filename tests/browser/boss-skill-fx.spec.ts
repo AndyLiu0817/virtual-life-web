@@ -41,7 +41,7 @@ async function openFight(
     );
   });
   await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 100));
+  await page.clock.pauseAt(new Date(Date.now() + 2_000));
   await dialog.locator('[data-hunter-action="pass"]').click();
   return dialog;
 }
