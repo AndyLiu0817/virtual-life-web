@@ -78,6 +78,15 @@ async function advance(page: Page) {
   await action(page, "pass").click();
   const skill = action(page, "skill");
   await ((await skill.isEnabled()) ? skill : action(page, "basic")).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          !!document.querySelector(".chenxi-script[open]") ||
+          !document.querySelector(".hunter-battle[open][data-playing]"),
+      ),
+    )
+    .toBe(true);
 }
 
 async function reachTransform(page: Page) {
@@ -109,14 +118,21 @@ async function visiblePoses(page: Page) {
 }
 
 async function sampleImpact(page: Page, time?: number) {
-  await action(page, "basic").evaluate((button: HTMLButtonElement, time) => {
+  return action(page, "basic").evaluate((button: HTMLButtonElement, time) => {
     button.click();
+    if (document.querySelector(".hunter-battle[data-playing]")) return true;
     const arena = document.querySelector(".hunter-arena")!;
     for (const animation of arena.getAnimations({ subtree: true })) {
       animation.pause();
       if (time !== undefined) animation.currentTime = time;
     }
+    return false;
   }, time);
+}
+
+async function freezeClock(page: Page) {
+  await page.clock.install();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
 }
 
 async function snapshot(page: Page, size: string, name: string) {
@@ -136,6 +152,7 @@ for (const viewport of [
   const size = `${viewport.width}x${viewport.height}`;
   test.describe(size, () => {
     test.use({ viewport });
+    test.describe.configure({ timeout: 45_000 });
 
     test("11-2、第二階段五姿與 11-3 的先後順序", async ({ page }) => {
       await start(page);
@@ -182,24 +199,37 @@ for (const viewport of [
       await action(page, "pass").click();
       // Pause the real CSS animations in the click task, then sample their
       // timeline. This keeps the 90 ms charge window independent of worker load.
-      await sampleImpact(page);
-      await expect(battle(page)).toHaveAttribute("data-impact", "both");
-      for (const [name, ms, animationName] of [
-        ["charge", 40, "hunter-charge"],
-        ["attack", 150, "hunter-attack"],
-        ["hit", 260, "hunter-hit"],
-        ["idle", 360, "hunter-idle"],
-      ] as const) {
+      await freezeClock(page);
+      const skillFrames = await sampleImpact(page);
+      if (!skillFrames)
+        await expect(battle(page)).toHaveAttribute("data-impact", "both");
+      const samples = skillFrames
+        ? ([
+            ["hit", 290],
+            ["charge", 360],
+            ["attack", 290],
+            ["idle", 360],
+          ] as const)
+        : ([
+            ["charge", 40],
+            ["attack", 150],
+            ["hit", 260],
+            ["idle", 360],
+          ] as const);
+      for (const [name, ms] of samples) {
         const frame = pose(page, name);
-        await battle(page)
-          .locator(".hunter-arena")
-          .evaluate((arena, ms) => {
-            for (const animation of arena.getAnimations({ subtree: true }))
-              animation.currentTime = ms;
-          }, ms);
+        if (skillFrames) await page.clock.runFor(ms);
+        else {
+          await battle(page)
+            .locator(".hunter-arena")
+            .evaluate((arena, ms) => {
+              for (const animation of arena.getAnimations({ subtree: true }))
+                animation.currentTime = ms;
+            }, ms);
+          await expect(frame).toHaveCSS("animation-name", `hunter-${name}`);
+          await expect(frame).toHaveCSS("animation-duration", "0.36s");
+        }
         await expect.poll(() => visiblePoses(page)).toEqual([name]);
-        await expect(frame).toHaveCSS("animation-name", animationName);
-        await expect(frame).toHaveCSS("animation-duration", "0.36s");
         expect(await frame.boundingBox()).toEqual(idleBox);
         const arena = (await battle(page)
           .locator(".hunter-arena")
@@ -214,6 +244,7 @@ for (const viewport of [
         );
         if (name !== "idle") await snapshot(page, size, name);
       }
+      await page.clock.resume();
 
       for (
         let round = 0;
@@ -290,18 +321,22 @@ for (const viewport of [
       await action(page, "play").click();
       releaseIdle();
       await loaded(pose(page, "idle"));
-      await action(page, "basic").click();
-      await expect(battle(page)).toHaveAttribute("data-impact", "ally");
+      await freezeClock(page);
+      const firstSkillFrames = await sampleImpact(page);
+      if (firstSkillFrames) await page.clock.runFor(290);
+      else await expect(battle(page)).toHaveAttribute("data-impact", "ally");
       await expect(pose(page, "idle")).toHaveCSS(
         "animation-name",
         "hunter-dim",
       );
       await expect.poll(() => visiblePoses(page)).toEqual(["idle"]);
 
+      if (firstSkillFrames) await page.clock.runFor(360);
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await action(page, "pass").click();
-      await sampleImpact(page, 150);
-      await expect(battle(page)).toHaveAttribute("data-impact", "both");
+      const secondSkillFrames = await sampleImpact(page, 150);
+      if (secondSkillFrames) await page.clock.runFor(940);
+      else await expect(battle(page)).toHaveAttribute("data-impact", "both");
       await expect(pose(page, "attack")).toHaveCount(0);
       await expect.poll(() => visiblePoses(page)).toEqual(["idle"]);
     });

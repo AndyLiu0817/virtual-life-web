@@ -47,14 +47,21 @@
     --hunter-idle-hit: hidden;
   }
 
+  .hunter-body-poses:has([data-skill-frame]) [data-hunter-body="idle"] {
+    visibility: hidden;
+  }
+
   [data-impact] .hunter-body-poses [data-hunter-body="idle"] {
     animation: hunter-idle 360ms steps(1) both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is([data-impact="ally"], [data-impact="both"])
-    .hunter-body-poses
+  :is(
+      [data-impact="ally"] .hunter-body-poses,
+      [data-impact="both"] .hunter-body-poses,
+      .hunter-body-poses:has([data-frame="hit"][data-skill-frame])
+    )
     [data-hunter-body="idle"] {
     animation: hunter-dim 200ms ease-out;
   }

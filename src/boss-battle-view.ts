@@ -23,8 +23,8 @@ import "./boss-battle.css";
 import "./hunter-body-art.css";
 
 const roundLimit = 36_000;
-const defeatHold = 900;
 const mobile = "(orientation: portrait)";
+const defeatHold = 900;
 
 export const bossArenaArt = () =>
   bossArt(
@@ -70,7 +70,6 @@ export async function playBossBattle(
   let timeout: number | undefined;
   let suspended = false;
   let impact: "ally" | "opponent" | "both" | undefined;
-  let showingDefeat = false;
   let shownRound = battle.state.round;
 
   try {
@@ -152,7 +151,8 @@ export async function playBossBattle(
         dialog.dataset.hunterPhase = body ? "2" : "1";
         dialog.dataset.enemy = active;
         dialog.dataset.round = String(round);
-        if (impact) dialog.dataset.impact = impact;
+        if (impact && (!body || battle.state.transformSeen))
+          dialog.dataset.impact = impact;
         else delete dialog.dataset.impact;
         const enemyPortrait = body
           ? '<div class="hunter-body-silhouette" aria-hidden="true"></div>'
@@ -227,7 +227,7 @@ export async function playBossBattle(
         for (const img of dialog.querySelectorAll("img"))
           img.onerror = () => img.remove();
         const silhouette = dialog.querySelector(".hunter-body-silhouette");
-        if (silhouette) mountHunterBody(silhouette, showingDefeat, !!impact);
+        if (silhouette) mountHunterBody(silhouette, battle.outcome === "win");
         updateTimer();
         if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
       }
@@ -267,7 +267,6 @@ export async function playBossBattle(
               clearBoss();
               if (battle.active === "body" && hasHunterBodyPose("defeat")) {
                 impact = undefined;
-                showingDefeat = true;
                 render();
                 await new Promise<void>((done) =>
                   window.setTimeout(done, defeatHold),
@@ -278,7 +277,6 @@ export async function playBossBattle(
             return;
           }
           if (battle.active === "body" && !battle.state.transformSeen) {
-            impact = undefined;
             render();
             setDialogMusic(dialog, bossTuning.audio.phase2);
             playEffect(bossTuning.audio.transform);

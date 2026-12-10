@@ -52,11 +52,7 @@ export function hasHunterBodyPose(pose: HunterBodyPose) {
   return decoded.has(pose);
 }
 
-export function mountHunterBody(
-  silhouette: Element,
-  defeat: boolean,
-  animate: boolean,
-) {
+export function mountHunterBody(silhouette: Element, defeat: boolean) {
   const showBody = (useActionFrames: boolean) => {
     if (!silhouette.isConnected) return true;
     const base =
@@ -88,6 +84,6 @@ export function mountHunterBody(
     silhouette.replaceWith(poses);
     return true;
   };
-  if (!showBody(animate))
+  if (!showBody(!defeat))
     void hunterBodyIdleReady().then(() => showBody(false));
 }
