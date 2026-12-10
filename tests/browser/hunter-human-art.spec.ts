@@ -235,8 +235,10 @@ for (const viewport of polishViewports) {
         const entrance = new RegExp(
           `cg_boss_entrance_${variant}_1280(?:-[\\w-]+)?\\.jpg`,
         );
-        const response = page.waitForResponse((res) =>
-          entrance.test(res.url()),
+        const response = page.waitForResponse(
+          (res) =>
+            res.request().resourceType() === "image" &&
+            entrance.test(res.url()),
         );
         await openSave(page, ready(gender), male);
         const intro = script(page, "intro");
