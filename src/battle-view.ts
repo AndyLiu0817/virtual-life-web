@@ -4,6 +4,7 @@ import { showPartyGrowth } from "./beast-evolution";
 import { shopItems } from "./data/chenxi-economy";
 import { battleItemIds } from "./game/chenxi-items";
 import { cityChoice } from "./chenxi-tiles/dialog";
+import { itemIcon } from "./chenxi-tiles/gear-icon";
 import boy from "./board-art/university/boy-stand.webp";
 import girl from "./board-art/university/girl-stand.webp";
 import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
@@ -632,6 +633,7 @@ export function playBattle(
             ...items.map((id) => ({
               label: `${shopItems[id].name} × ${battle.items![id]}`,
               disabled: !battle.canUseItem(id),
+              icon: itemIcon(id),
             })),
             { label: "返回" },
           ],

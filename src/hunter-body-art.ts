@@ -44,8 +44,8 @@ export function hunterBodyImage(pose: HunterBodyPose) {
   return decoded.get(pose)?.cloneNode() as HTMLImageElement | undefined;
 }
 
-export async function hunterBodyIdleReady() {
-  await loading.get("idle");
+export async function hunterBodyReady(pose: HunterBodyPose) {
+  await loading.get(pose);
 }
 
 export function hasHunterBodyPose(pose: HunterBodyPose) {
@@ -85,5 +85,5 @@ export function mountHunterBody(silhouette: Element, defeat: boolean) {
     return true;
   };
   if (!showBody(!defeat))
-    void hunterBodyIdleReady().then(() => showBody(false));
+    void hunterBodyReady("idle").then(() => showBody(false));
 }

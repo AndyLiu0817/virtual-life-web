@@ -214,6 +214,40 @@
   }
 }
 
+.chenxi-script-backdrop.chenxi-script-cg-enter {
+  display: none;
+}
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .chenxi-script[data-cg="true"]:is(
+      [data-scene="boss-intro"],
+      [data-scene="boss-opening"],
+      [data-scene="boss-rematch"]
+    )
+    .chenxi-script-art
+    img:not(.chenxi-script-backdrop) {
+    inset: max(8%, calc(64px + env(safe-area-inset-top))) 0 auto;
+    height: auto;
+    object-fit: contain;
+    object-position: center top;
+  }
+
+  .chenxi-script[data-cg="true"]
+    .chenxi-script-backdrop.chenxi-script-cg-enter {
+    display: block;
+  }
+
+  .chenxi-script[data-cg="true"]:is(
+      [data-scene="boss-intro"],
+      [data-scene="boss-opening"],
+      [data-scene="boss-rematch"]
+    )
+    .chenxi-script-backdrop {
+    filter: blur(24px) brightness(0.65);
+    transform: scale(1.16);
+  }
+}
+
 .chenxi-script-cg-enter {
   animation: hunter-fade 120ms ease-out;
 }
@@ -279,6 +313,12 @@
   width: min(63%, 580px);
   height: auto;
   pointer-events: none;
+}
+
+.chenxi-script-hunter-defeat {
+  max-height: 56%;
+  object-fit: contain;
+  object-position: left bottom;
 }
 
 .chenxi-script[data-cg="true"]:is(

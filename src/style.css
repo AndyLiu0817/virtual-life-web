@@ -442,6 +442,24 @@ dialog::backdrop {
   }
 }
 
+.title-actions [data-temp-test="chenxi"] {
+  width: min(100%, 186px);
+  min-height: 44px;
+  margin-inline: max(0px, calc((100% - 186px) / 2));
+  border: 1px solid #a67459;
+  background: #e8c7ae;
+  color: #492b20;
+  font-size: 0.9rem;
+}
+
+.title-actions [data-temp-test="chenxi"]::before {
+  content: none;
+}
+
+.title-actions [data-temp-test="chenxi"]:active {
+  background: #d5ab8e;
+}
+
 .title-actions #replay-chenxi {
   margin-inline: max(0px, calc((100% - 186px) / 2));
 }
