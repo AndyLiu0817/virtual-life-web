@@ -1,3 +1,4 @@
+import { withLead } from "../beast-fixtures";
 import reviewedSkillEffects from "../fixtures/beast-skill-effects.json" with { type: "json" };
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { beastStats, type BeastId } from "../../src/data/beasts";
@@ -23,14 +24,13 @@ const city: Save = {
 };
 
 const beast = (level: number, xp = 0, species: BeastId = "shuoxin") => ({
+  id: "b1",
   species,
   level,
   xp,
 });
-const withBeast = (active: Save["chenxi"]["beast"]): Save => ({
-  ...city,
-  chenxi: { ...city.chenxi, beast: active },
-});
+const withBeast = (active: Save["chenxi"]["beast"]): Save =>
+  withLead(city, active);
 
 const dialog = (page: Page, name: string) =>
   page.getByRole("dialog", { name, exact: true });
@@ -584,7 +584,7 @@ for (const viewport of [
           gear: {
             ...city.chenxi.economy.gear,
             beastOwned: { "claw-1": 1 },
-            beastEquipped: { shuoxin: "claw-1" },
+            beastEquipped: { b1: "claw-1" },
           },
         };
         await openBeastCardFixture(page, next);

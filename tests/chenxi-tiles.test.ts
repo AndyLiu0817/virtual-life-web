@@ -170,7 +170,7 @@ it.each([0, 1])(
         chenxi: {
           ...save.chenxi,
           introSeen: true,
-          beast: { species: "shuoxin", level: 1, xp: 0 },
+          beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
         },
       };
       const notified = vi.fn((_owner: string, _amount: number) => save.cash);

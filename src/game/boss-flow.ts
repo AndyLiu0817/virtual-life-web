@@ -1,3 +1,4 @@
+import { grantBeast, ownedBeasts } from "./beast-party";
 import { battleTuning } from "../data/battle-tuning";
 import { bossTuning } from "../data/boss-tuning";
 import { chenxiBoard } from "../data/chenxi-board";
@@ -94,29 +95,18 @@ export function defeatBoss(save: Save) {
   );
 }
 
-function restoreLegendary(save: Save) {
-  const { economy, beast } = save.chenxi;
-  if (
-    beast?.species === "xishu" ||
-    economy.beastHouse.some(({ species }) => species === "xishu") ||
-    Object.values(economy.lots).some(
-      ({ owner, species }) => owner === "player" && species === "xishu",
-    )
-  )
+function restoreLegendary(
+  save: Save,
+  previous?: { level: number; xp: number },
+) {
+  if (ownedBeasts(save).some(({ beast }) => beast.species === "xishu"))
     return save;
-  return {
-    ...save,
-    chenxi: {
-      ...save.chenxi,
-      economy: {
-        ...economy,
-        beastHouse: [
-          ...economy.beastHouse,
-          { species: "xishu", level: bossTuning.legendary.level, xp: 0 },
-        ],
-      },
-    },
-  };
+  return grantBeast(
+    save,
+    "xishu",
+    previous?.level ?? bossTuning.legendary.level,
+    previous?.xp,
+  ).save;
 }
 
 export function resolveLegendary(save: Save, random = Math.random) {
@@ -159,25 +149,14 @@ export function restartChenxi(save: Save): Save {
     chenxi: {
       ...structuredClone(start.chenxi),
       introSeen: true,
+      beastSeq: Math.max(start.chenxi.beastSeq, save.chenxi.beastSeq),
       boss: bossDefaults(),
       result: resultDefaults(),
     },
   };
   if (campaign.legendary !== "captured") return next;
-  const restored = restoreLegendary(next);
-  const previous = [
-    ...(save.chenxi.beast ? [save.chenxi.beast] : []),
-    ...save.chenxi.economy.beastHouse,
-    ...Object.values(save.chenxi.economy.lots).filter(
-      ({ owner }) => owner === "player",
-    ),
-  ].find(({ species }) => species === "xishu");
-  if (previous)
-    restored.chenxi.economy.beastHouse = restored.chenxi.economy.beastHouse.map(
-      (beast) =>
-        beast.species === "xishu"
-          ? { species: "xishu", level: previous.level, xp: previous.xp }
-          : beast,
-    );
-  return restored;
+  const previous = ownedBeasts(save).find(
+    ({ beast }) => beast.species === "xishu",
+  );
+  return restoreLegendary(next, previous?.beast);
 }

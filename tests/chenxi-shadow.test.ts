@@ -53,7 +53,8 @@ function awake(save: Save, clues = 0) {
     chenxi: {
       ...save.chenxi,
       clues,
-      beast: { species: "shuoxin" as const, level: 1, xp: 0 },
+      beastSeq: 1,
+      beast: { id: "b1", species: "shuoxin" as const, level: 1, xp: 0 },
       story: { ...save.chenxi.story, awakened: true },
     },
   };
@@ -160,6 +161,7 @@ it("覺醒後經營靈獸格並按價收購", () => {
   const [tile] = chenxiLot.tiles;
   const save = { ...seed(tile - 2, 200000), turn: 20 };
   const lot = {
+    id: "b21",
     species: "qingmang",
     owner: "player",
     xp: 0,
@@ -171,12 +173,30 @@ it("覺醒後經營靈獸格並按價收購", () => {
   ).toBeUndefined();
   expect(
     shadowTurn(awake(save), [1, 1])?.save.chenxi.economy.lots[tile],
-  ).toEqual({ ...lot, owner: "shadow", level: 5 });
+  ).toEqual({ ...lot, id: "b2", owner: "shadow", level: 5 });
   const ready = awake(save);
-  ready.chenxi.economy = { ...ready.chenxi.economy, lots: { [tile]: lot } };
+  ready.chenxi.beastSeq = 21;
+  ready.chenxi.economy = {
+    ...ready.chenxi.economy,
+    lots: { [tile]: lot },
+    gear: {
+      ...ready.chenxi.economy.gear,
+      beastOwned: { "fang-1": 1, "claw-1": 1 },
+      beastEquipped: { [lot.id]: "claw-1", b1: "fang-1" },
+    },
+  };
   const bought = shadowTurn(ready, [1, 1], () => 0)!;
   expect(bought.save.cash - save.cash).toBe(lotToll(lot) + lotBuyoutPrice(lot));
-  expect(bought.save.chenxi.economy.lots[tile].owner).toBe("shadow");
+  expect(bought.save.chenxi.economy.lots[tile]).toEqual({
+    ...lot,
+    owner: "shadow",
+  });
+  expect(bought.save.chenxi.economy.gear.beastEquipped).toEqual({
+    b1: "fang-1",
+  });
+  expect(bought.save.chenxi.economy.gear.beastOwned).toEqual(
+    ready.chenxi.economy.gear.beastOwned,
+  );
   expect(shadowTurn(ready, [1, 1], () => 1)?.buyout).toBeUndefined();
 });
 
@@ -192,7 +212,9 @@ it("把玩家的街區、靈獸格過路費及收購款給影", () => {
   ).toBe(80000);
   save.chenxi.economy = {
     ...save.chenxi.economy,
-    lots: { 20: { ...property("shadow", 0), species: "qingmang", xp: 0 } },
+    lots: {
+      20: { id: "b22", ...property("shadow", 0), species: "qingmang", xp: 0 },
+    },
   };
   const [paid, bought] = [payLotToll(save, 20)!, buyOutLot(save, 20)!];
   for (const result of [paid, bought])

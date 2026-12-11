@@ -1,3 +1,4 @@
+import { mintBeast, ownedBeasts } from "./beast-party";
 import { levelUpBeast } from "./beast-growth";
 import { beasts, isBeastId, starters } from "../data/beasts";
 import { chenxiLot } from "../data/chenxi-economy";
@@ -17,14 +18,11 @@ export const lotBuyoutPrice = (lot: BeastLot) =>
   lotValue(lot) * chenxiLot.buyoutMultiplier;
 
 export function placeableBeasts(save: Save) {
-  return (cityEconomy(save)?.beastHouse ?? []).flatMap((beast, index) =>
-    beast.species !== "xishu" &&
-    beast.species !== save.chenxi.beast?.species &&
-    isBeastId(beast.species)
+  return (cityEconomy(save)?.beastHouse ?? []).flatMap((beast) =>
+    beast.species !== "xishu" && isBeastId(beast.species)
       ? [
           {
             ...beast,
-            index,
             species: beast.species,
             info: beasts[beast.species],
           },
@@ -33,15 +31,14 @@ export function placeableBeasts(save: Save) {
   );
 }
 
-export function placeBeast(save: Save, tile: number, index: number): Save {
+export function placeBeast(save: Save, tile: number, id: string): Save {
   const economy = cityEconomy(save);
-  const beast = economy?.beastHouse[index];
+  const beast = economy?.beastHouse.find((beast) => beast.id === id);
   if (
     !economy ||
     !beast ||
     !isBeastId(beast.species) ||
     beast.species === "xishu" ||
-    beast.species === save.chenxi.beast?.species ||
     economy.lots[tile] ||
     !chenxiLot.tiles.some((id) => id === tile) ||
     save.cash < chenxiLot.placeCost
@@ -51,7 +48,7 @@ export function placeBeast(save: Save, tile: number, index: number): Save {
     { ...save, cash: save.cash - chenxiLot.placeCost },
     {
       ...economy,
-      beastHouse: economy.beastHouse.filter((_, i) => index !== i),
+      beastHouse: economy.beastHouse.filter((member) => member.id !== id),
       lots: {
         ...economy.lots,
         [tile]: { ...beast, owner: "player", invested: 0 },
@@ -95,13 +92,13 @@ export function recallBeast(save: Save, tile: number): Save {
   const economy = cityEconomy(save);
   const lot = economy?.lots[tile];
   if (!economy || lot?.owner !== "player") return save;
-  const { species, level, xp } = lot;
+  const { id, species, level, xp } = lot;
   const lots = { ...economy.lots };
   delete lots[tile];
   return withEconomy(save, {
     ...economy,
     lots,
-    beastHouse: [...economy.beastHouse, { species, level, xp }],
+    beastHouse: [...economy.beastHouse, { id, species, level, xp }],
   });
 }
 
@@ -144,20 +141,19 @@ export function buyOutLot(save: Save, tile: number, blocked = false) {
 export function grantDebugBeasts(save: Save): Save {
   const economy = cityEconomy(save);
   if (!economy) return save;
-  const owned = new Set([
-    save.chenxi.beast?.species,
-    ...economy.beastHouse.map(({ species }) => species),
-    ...Object.values(economy.lots)
-      .filter(({ owner }) => owner === "player")
-      .map(({ species }) => species),
-  ]);
+  const owned = new Set(ownedBeasts(save).map(({ beast }) => beast.species));
   const additions = starters
     .filter((species) => !owned.has(species))
-    .map((species) => ({
-      species,
-      level: chenxiLot.debugLevel,
-      xp: chenxiLot.debugXp,
-    }));
+    .map((species) => {
+      const minted = mintBeast(
+        save,
+        species,
+        chenxiLot.debugLevel,
+        chenxiLot.debugXp,
+      );
+      save = minted.save;
+      return minted.beast;
+    });
   return withEconomy(save, {
     ...economy,
     beastHouse: [...economy.beastHouse, ...additions],

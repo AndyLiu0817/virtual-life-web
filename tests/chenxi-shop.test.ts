@@ -53,7 +53,7 @@ const junior = createSave({
   bloodType: "A",
 });
 const city = { ...enterChenxi(junior), cash: 100_000 };
-city.chenxi.beast = { species: starters[0], level: 5, xp: 0 };
+city.chenxi.beast = { id: "b1", species: starters[0], level: 5, xp: 0 };
 const box = { kind: "heal", id: "lunchbox" } as const;
 const weapon = { kind: "heroGear", id: "weapon", level: 1 } as const;
 const armor = { kind: "heroGear", id: "armor", level: 1 } as const;
@@ -131,7 +131,7 @@ describe("道具店", () => {
     );
     const withClaws = equipBeast(
       buyProduct(buyProduct(city, claw), claw),
-      starters[0],
+      city.chenxi.beast!.id,
       beastGearKey(claw.id, claw.level),
     );
     const oneLeft = sellProduct(withClaws, claw);
@@ -171,7 +171,7 @@ describe("道具店", () => {
       const { price, bonus } = beastGear[id].levels[level - 1];
       expect(city.cash - save.cash).toBe(price);
       const battle = new Battle(
-        equipBeast(save, starters[0], beastGearKey(id, level)),
+        equipBeast(save, city.chenxi.beast!.id, beastGearKey(id, level)),
       );
       expect(battle.ally).toEqual({
         ...ally,
@@ -192,7 +192,7 @@ describe("道具店", () => {
     );
     const equipped = equipBeast(
       purchased,
-      starters[0],
+      city.chenxi.beast!.id,
       beastGearKey(claw.id, claw.level),
     );
     const boost = gearBoostJob.修護技工;

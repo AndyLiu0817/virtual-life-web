@@ -1,3 +1,4 @@
+import { mintBeast, releaseBeastGear } from "./beast-party";
 import { beastStats } from "../data/beasts";
 import { battleTuning } from "../data/battle-tuning";
 import { chenxiBoard, districtAt, districtLabel } from "../data/chenxi-board";
@@ -191,24 +192,32 @@ function lotLanding(save: Save, tile: number, random: () => number) {
       },
     };
   }
-  if (!lot)
+  if (!lot) {
+    const level = Math.max(1, shadowLevel(save.turn) + config.lotLevelOffset);
+    const minted = mintBeast(save, config.lotBeast, level);
     return {
-      save: setLot(save, {
+      save: setLot(minted.save, {
+        ...minted.beast,
         owner: rivalOwner,
-        species: config.lotBeast,
-        xp: 0,
         invested: 0,
-        level: Math.max(1, shadowLevel(save.turn) + config.lotLevelOffset),
       }),
       notice: "影在空地放了靈獸。",
     };
+  }
   if (lot.owner !== "player") return { save };
   const payment = payPlayer(save, lotToll(lot));
   save = payment.save;
   const notice = `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
   const price = lotBuyoutPrice(lot);
   if (!canBuyOut(save, price, random)) return { save, notice };
-  const updated = setLot(save, { ...lot, owner: rivalOwner });
+  const released = {
+    ...save,
+    chenxi: {
+      ...save.chenxi,
+      economy: releaseBeastGear(save.chenxi.economy, lot.id),
+    },
+  };
+  const updated = setLot(released, { ...lot, owner: rivalOwner });
   return {
     save: withShadow(
       { ...updated, cash: updated.cash + price },

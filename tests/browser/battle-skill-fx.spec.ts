@@ -52,7 +52,11 @@ async function openBattle(page: Page, options: Fixture = {}) {
       birthday: { month: 5, day: 13 },
       bloodType: "A",
     });
-    if (ally) save.chenxi.beast = { species: ally, level: level ?? 1, xp: 0 };
+    if (ally) {
+      save.chenxi.beast = { id: "b1", species: ally, level: level ?? 1, xp: 0 };
+      save.chenxi.party = [save.chenxi.beast];
+      save.chenxi.beastSeq = 1;
+    }
     save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
     const rank = enemyLevel === 20 ? 2 : enemyLevel === 10 ? 1 : 0;
     const battle = new Battle(

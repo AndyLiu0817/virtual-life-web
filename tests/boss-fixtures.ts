@@ -24,7 +24,9 @@ export const bossFixture = (
   chenxi: {
     ...structuredClone(city.chenxi),
     introSeen: true,
-    beast: { species, level, xp: 0 },
+    beast: { id: "b1", species, level, xp: 0 },
+    party: [{ id: "b1", species, level, xp: 0 }],
+    beastSeq: 1,
     story: {
       ...city.chenxi.story,
       awakened: true,

@@ -1,3 +1,4 @@
+import { beastLabel } from "../../game/beast-party";
 import { showBeastGrowth } from "../../beast-evolution";
 import { creditRival } from "../../game/chenxi-shadow";
 import { playEffect } from "../../audio";
@@ -53,14 +54,14 @@ export default {
         "選擇放置的靈獸",
         "放置後，對手經過時會支付過路費。",
         [
-          ...choices.map(({ species, level, info }) => ({
-            label: `${beastStats(species, level).name} Lv${level}・${info.element}`,
+          ...choices.map((beast) => ({
+            label: `${beastLabel(getSave(), beast)} Lv${beast.level}・${beast.info.element}`,
           })),
           { label: "先不要" },
         ],
       );
       const beast = choices[selected];
-      if (beast) commit(placeBeast(getSave(), tile, beast.index));
+      if (beast) commit(placeBeast(getSave(), tile, beast.id));
       return;
     }
     const name = isBeastId(lot.species)

@@ -1,3 +1,6 @@
+import { offerCapture } from "./chenxi-tiles/capture-view";
+import { isWildCapturable } from "./game/beast-capture";
+import { mintBeast, replaceBeast, withParty } from "./game/beast-party";
 import { bossTuning } from "./data/boss-tuning";
 import { bindBoss } from "./chenxi-tiles/boss";
 import {
@@ -8,7 +11,7 @@ import {
 } from "./game/boss-flow";
 import { bossDefaults } from "./game/boss-schema";
 import { showBeastMenu } from "./chenxi-tiles/beast-menu";
-import { showBeastGrowth } from "./beast-evolution";
+import { showBeastGrowth, showPartyGrowth } from "./beast-evolution";
 import { levelUpBeast, type BeastLevelUp } from "./game/beast-growth";
 import { creditRival, shadowJob, withShadow } from "./game/chenxi-shadow";
 import type { StillPose } from "./board-view";
@@ -20,7 +23,7 @@ import {
   shouldIntroduceShadow,
   shouldInvite,
 } from "./game/chenxi-mainline";
-import { starters } from "./data/beasts";
+import { beastStats, starters, type BeastId } from "./data/beasts";
 import { chenxiLot } from "./data/chenxi-economy";
 import { showStocks } from "./chenxi-tiles/stock-menu";
 import { stocks } from "./data/chenxi-stocks";
@@ -131,7 +134,7 @@ export function bindChenxiTurns(
   app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
     showHand(app, getSave().chenxi.hand);
   app.querySelector<HTMLButtonElement>("#chenxi-beast")!.onclick = () =>
-    showBeastMenu(app, getSave());
+    void run(() => showBeastMenu(app, getSave, commit), false);
   function commit(save: Save) {
     update(save);
     persist(false);
@@ -323,8 +326,10 @@ export function bindChenxiTurns(
       if (move.reward || move.save.boardTile === chenxiBoard.start)
         persist(false);
       if (move.beastLevelUps.length)
-        growth = move.beastLevelUps.map((current, index) => {
-          const previous = growth[index];
+        growth = move.beastLevelUps.map((current) => {
+          const previous = growth.find(
+            ({ beast }) => beast.id === current.beast.id,
+          );
           return previous
             ? {
                 ...current,
@@ -339,16 +344,23 @@ export function bindChenxiTurns(
         await prompt(`經過起點・配偶給予四維各 ＋${move.spouseBonus}`);
     }
     controls.follow(false);
-    for (const upgrade of growth)
-      await showBeastGrowth(app, getSave(), upgrade, "start");
+    await showPartyGrowth(app, getSave(), growth, "start");
   }
+
+  let nextWild: { species: BeastId; level: number } | null = null;
+  let captureRolls: number[] = [];
 
   async function normalBattle(save: Save) {
     if (!save.chenxi.beast) {
       await prompt(chenxiMainline.detour);
       return;
     }
-    const battle = new Battle(save);
+    const wild = nextWild;
+    nextWild = null;
+    const enemy = wild
+      ? { ...beastStats(wild.species, wild.level), ...wild }
+      : undefined;
+    const battle = new Battle(save, enemy);
     const mode = await prompt(
       `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
       "",
@@ -362,6 +374,16 @@ export function bindChenxiTurns(
       persist(false);
       return result;
     });
+    const { species, level } = battle.enemy;
+    if (battle.outcome === "win" && species && isWildCapturable(species))
+      await offerCapture(
+        app,
+        getSave(),
+        species,
+        level,
+        commit,
+        () => captureRolls.shift() ?? Math.random(),
+      );
   }
 
   async function landing(duelTurn = getSave().turn) {
@@ -598,13 +620,7 @@ export function bindChenxiTurns(
         const growth = level === undefined ? levelUpBeast(beast, 1) : null;
         const updated =
           level === undefined ? growth!.beast : { ...beast, level, xp: 0 };
-        const next = {
-          ...save,
-          chenxi: {
-            ...save.chenxi,
-            beast: updated,
-          },
-        };
+        const next = replaceBeast(save, updated);
         commit(next);
         if (growth) await showBeastGrowth(app, next, growth, "debug");
       },
@@ -613,6 +629,40 @@ export function bindChenxiTurns(
     );
 
   if (controls.debug) {
+    function ensureDebugLead(save: Save, level = 1) {
+      if (save.chenxi.beast) return save;
+      const minted = mintBeast(save, starters[0], level);
+      return withParty(minted.save, [minted.beast]);
+    }
+    if (typeof window !== "undefined")
+      Object.defineProperty(window, "__chenxiBeasts", {
+        configurable: true,
+        value: {
+          state() {
+            const { party, beast, economy, beastSeq } = getSave().chenxi;
+            const {
+              beastHouse,
+              lots,
+              gear: { beastEquipped, beastOwned },
+            } = economy;
+            return structuredClone({
+              party,
+              beast,
+              beastHouse,
+              lots,
+              beastSeq,
+              beastEquipped,
+              beastOwned,
+            });
+          },
+          setWild(spec: typeof nextWild) {
+            nextWild = spec;
+          },
+          setCaptureRandom(values: number[]) {
+            captureRolls = [...values];
+          },
+        },
+      });
     const debugMainline = {
       intro: () => run(mainline.intro, false, { showNotice: false }),
       awaken: () =>
@@ -630,14 +680,13 @@ export function bindChenxiTurns(
         run(
           async () => {
             mainline.activateShadow();
-            const save = getSave();
-            const { shadow, story, beast } = save.chenxi;
+            const save = ensureDebugLead(getSave());
+            const { shadow, story } = save.chenxi;
             commit({
               ...save,
               chenxi: {
                 ...save.chenxi,
                 story: { ...story, awakened: true },
-                beast: beast ?? { species: starters[0], level: 1, xp: 0 },
                 shadow: {
                   ...shadow,
                   previousTile: shadow.tile,
@@ -699,7 +748,7 @@ export function bindChenxiTurns(
         }),
       "boss-ready": () =>
         debugBoss(async () => {
-          const save = getSave();
+          const save = ensureDebugLead(getSave(), 8);
           const districts = { ...save.chenxi.districts };
           for (const id of districtTileIds.slice(0, 3))
             districts[id] = debugDistrict(id, 1, "player");
@@ -710,11 +759,6 @@ export function bindChenxiTurns(
               districts,
               clues: 3,
               jobLevel: 2,
-              beast: save.chenxi.beast ?? {
-                species: starters[0],
-                level: 8,
-                xp: 0,
-              },
             },
           });
           await checkProgress();
@@ -748,16 +792,8 @@ export function bindChenxiTurns(
       "boss-miss": () => debugBoss(() => boss.setCaptureRandom(1)),
       "boss-level": () =>
         debugBoss(() => {
-          const save = getSave();
-          const beast = save.chenxi.beast ?? {
-            species: starters[0],
-            level: 1,
-            xp: 0,
-          };
-          commit({
-            ...save,
-            chenxi: { ...save.chenxi, beast: levelUpBeast(beast, 5).beast },
-          });
+          const save = ensureDebugLead(getSave());
+          commit(replaceBeast(save, levelUpBeast(save.chenxi.beast!, 5).beast));
         }),
       "boss-cleared": () =>
         debugBoss(() => {
@@ -848,15 +884,19 @@ export function bindChenxiTurns(
                 const species = starters.find(
                   (id) => id !== save.chenxi.beast?.species,
                 )!;
-                save = withEconomy(save, {
+                const minted = mintBeast(
+                  save,
+                  species,
+                  chenxiLot.debugLevel,
+                  chenxiLot.debugXp,
+                );
+                save = withEconomy(minted.save, {
                   ...economy,
                   lots: {
                     ...economy.lots,
                     [target]: {
                       owner: rivalOwner,
-                      species,
-                      level: chenxiLot.debugLevel,
-                      xp: chenxiLot.debugXp,
+                      ...minted.beast,
                       invested: 0,
                     },
                   },

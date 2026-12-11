@@ -57,12 +57,13 @@ describe("晨曦市經濟存檔", () => {
         hero: { weapon: [1, 3] },
         equipped: { weapon: 3 },
         beastOwned: { "claw-2": 1 },
-        beastEquipped: { shuoxin: "claw-2" },
+        beastEquipped: { b1: "claw-2" },
       },
       lastDrinkTurn: 2,
-      beastHouse: [{ species: "nixin", level: 1, xp: 9 }],
+      beastHouse: [{ id: "b1", species: "nixin", level: 1, xp: 9 }],
       lots: {
         20: {
+          id: "b22",
           owner: "player",
           species: "qinglv",
           level: 5,
@@ -71,7 +72,7 @@ describe("晨曦市經濟存檔", () => {
         },
       },
     });
-    const save = { ...city, chenxi: { ...city.chenxi, economy } };
+    const save = { ...city, chenxi: { ...city.chenxi, economy, beastSeq: 22 } };
     expect(importSave(exportSave(save))).toEqual(save);
     expect(economySchema.safeParse({ items: { lunchbox: -1 } }).success).toBe(
       false,

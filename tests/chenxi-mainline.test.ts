@@ -185,7 +185,7 @@ it("劇本切分依附錄，並代入進化後的名字", () => {
   const species = starters[0];
   const save = {
     ...city,
-    chenxi: { ...city.chenxi, beast: { species, level: 10, xp: 0 } },
+    chenxi: { ...city.chenxi, beast: { id: "b1", species, level: 10, xp: 0 } },
   };
   expect(expandScript(scenes.awakenBeast, scriptVars(save))[1].text).toBe(
     `${beasts[species].names[1]}就這樣出現了。像本來就該在那裡。`,
@@ -204,7 +204,7 @@ it("開局選擇模式與結局掛鉤", () => {
         ...city,
         chenxi: {
           ...city.chenxi,
-          beast: { species: starters[0], level: 1, xp: 0 },
+          beast: { id: "b1", species: starters[0], level: 1, xp: 0 },
         },
       }),
     ).toBe(false);

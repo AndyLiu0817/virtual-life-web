@@ -26,7 +26,7 @@ const ready: Save = {
     story: { ...city.chenxi.story, shadowIntroSeen: true },
   },
 };
-const beast = { species: "shuoxin" as const, level: 1, xp: 0 };
+const beast = { id: "b1", species: "shuoxin" as const, level: 1, xp: 0 };
 const strong = {
   ...ready,
   stats: { fitness: 950, morality: 10, intellect: 500, charm: 10 },
@@ -804,7 +804,7 @@ for (const viewport of [
           stats: { ...ready.stats, fitness: 800 },
           chenxi: {
             ...ready.chenxi,
-            beast: { species: "shanleng", level, xp: 0 },
+            beast: { id: "b1", species: "shanleng", level, xp: 0 },
           },
         };
         await load(page, save);
@@ -888,7 +888,7 @@ for (const viewport of [
         ...ready,
         chenxi: {
           ...ready.chenxi,
-          beast: { species: "shanleng", level: 1, xp: 0 },
+          beast: { id: "b1", species: "shanleng", level: 1, xp: 0 },
         },
       });
       await menu(page);

@@ -1,7 +1,11 @@
 import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
 import { stockDefaults, stocksSchema } from "./chenxi-stock-schema";
 import { economySchema, economyDefaults } from "./chenxi-economy-schema";
-import { isPlayerBeast } from "../data/beasts";
+import {
+  isPartyBeast,
+  normalizeBeasts,
+  partyBeastSchema,
+} from "./beast-party-schema";
 import { heroMaxHp } from "./chenxi-gear";
 import { chenxiBoard } from "../data/chenxi-board";
 import { z } from "zod";
@@ -44,6 +48,8 @@ export const jobLevelSchema = z.union([
 const jobName = z.enum(jobNames);
 export const battleDefaults = () => ({
   beast: null,
+  party: [],
+  beastSeq: 0,
   hp: null,
   hand: [],
   battles: { wins: 0, losses: 0, thugWins: 0, styleWins: 0 },
@@ -165,15 +171,12 @@ const saveFields = z.object({
     .default([]),
   chenxi: z
     .object({
-      beast: z
-        .object({ species: z.string(), level: count.min(1).max(30), xp: count })
+      beast: partyBeastSchema
         .nullable()
         .default(null)
-        .transform((beast) =>
-          beast && isPlayerBeast(beast.species)
-            ? { ...beast, species: beast.species }
-            : null,
-        ),
+        .transform((beast) => (beast && isPartyBeast(beast) ? beast : null)),
+      party: z.array(partyBeastSchema).default([]),
+      beastSeq: count.default(0),
       hp: count.nullable().default(null),
       hand: z.array(z.string()).default([]),
       battles: battleCounts.prefault({}),
@@ -203,7 +206,12 @@ const saveFields = z.object({
       economy: economySchema.default(() => economyDefaults()),
       stocks: stocksSchema.default(() => stockDefaults()),
     })
-    .prefault({}),
+    .prefault({})
+    .transform((chenxi) => ({
+      ...chenxi,
+      beast: chenxi.party.length ? null : chenxi.beast,
+      party: chenxi.party.filter(isPartyBeast),
+    })),
   boardTile: count.default(0),
   previousTile: count.nullable().default(null),
   nextTile: count.nullable().default(null),
@@ -231,7 +239,9 @@ const saveSchema = saveWithSnapshots
       save.chenxiStart,
       ...Object.values(save.stageSnapshots),
     ]) {
-      if (snapshot && snapshot.chenxi.hp !== null)
+      if (!snapshot) continue;
+      snapshot.chenxi = normalizeBeasts(snapshot.chenxi);
+      if (snapshot.chenxi.hp !== null)
         snapshot.chenxi.hp = Math.min(snapshot.chenxi.hp, heroMaxHp(snapshot));
     }
     if (save.stage === "elementary")

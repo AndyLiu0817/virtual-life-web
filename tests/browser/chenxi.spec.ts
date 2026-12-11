@@ -230,7 +230,7 @@ const readyCity: Save = {
   chenxi: {
     ...city.chenxi,
     introSeen: true,
-    beast: { species: "shuoxin", level: 1, xp: 0 },
+    beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
   },
 };
 
@@ -753,7 +753,7 @@ for (const [direction, viewport] of [
       await pickBeast(page);
       await expect
         .poll(async () => (await saved(page)).chenxi.beast)
-        .toEqual({ species: "shuoxin", level: 1, xp: 0 });
+        .toEqual({ id: "b1", species: "shuoxin", level: 1, xp: 0 });
       await page.reload();
       await page.getByRole("button", { name: "繼續遊戲" }).click();
       await page.locator("#use-0").click();
@@ -1018,7 +1018,7 @@ for (const [direction, viewport] of [
             chenxi: {
               ...readyCity.chenxi,
               hand: cardIds.slice(0, 8),
-              beast: { species: "shuoxin", level, xp: 0 },
+              beast: { id: "b1", species: "shuoxin", level, xp: 0 },
             },
           },
           "chenxi",

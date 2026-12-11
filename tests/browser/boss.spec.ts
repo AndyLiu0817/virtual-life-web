@@ -148,8 +148,8 @@ for (const [orientation, viewport] of Object.entries({
       initial.cash = 370000;
       initial.chenxi.weaknesses = 3;
       initial.chenxi.economy.beastHouse = [
-        { species: "shuoxin", level: 10, xp: 0 },
-        { species: "yuanxin", level: 10, xp: 0 },
+        { id: "b2", species: "shuoxin", level: 10, xp: 0 },
+        { id: "b3", species: "yuanxin", level: 10, xp: 0 },
       ];
       await load(page, initial);
       await expect(page.locator("#roll")).toBeEnabled();
@@ -237,11 +237,9 @@ for (const [orientation, viewport] of Object.entries({
           chenxi: {
             boss: { phase: "cleared" },
             result: { outcome: "cleared" },
-            economy: {
-              beastHouse: expect.arrayContaining([
-                { species: "xishu", level: 15, xp: 0 },
-              ]),
-            },
+            party: expect.arrayContaining([
+              { id: "b4", species: "xishu", level: 15, xp: 0 },
+            ]),
           },
           campaign: {
             legendary: "captured",

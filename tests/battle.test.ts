@@ -37,7 +37,7 @@ const initial = enterChenxi(
     bloodType: "A",
   }),
 );
-const beast = { species: "shuoxin", level: 1, xp: 0 } as const;
+const beast = { id: "b1", species: "shuoxin", level: 1, xp: 0 } as const;
 const city: Save = {
   ...initial,
   cash: 1003,
@@ -181,7 +181,7 @@ describe("戰鬥數值與存檔", () => {
 });
 
 describe("遭遇與掉落", () => {
-  it("分界、等級、區域與排除主力", () => {
+  it("分界、等級、區域與可遇到主力同種", () => {
     expect(encounter({ ...city, turn: 12 }, () => 0.499)).toMatchObject({
       name: "黑幫手下乙",
       level: 4,
@@ -209,7 +209,7 @@ describe("遭遇與掉落", () => {
         },
         half,
       ).species,
-    ).not.toBe("nixin");
+    ).toBe("nixin");
     expect(beastStats("shuoxin", 10)).toMatchObject({
       name: "炎弧",
       hp: 53,

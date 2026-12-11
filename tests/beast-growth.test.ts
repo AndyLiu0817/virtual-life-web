@@ -22,10 +22,10 @@ import {
 } from "../src/game/saves";
 import { chenxiLot } from "../src/data/chenxi-economy";
 
-const beast: ActiveBeast = { species: "shuoxin", level: 9, xp: 17 };
-const reserve = { species: "mingzhu", level: 9, xp: 3 };
+const beast: ActiveBeast = { id: "b1", species: "shuoxin", level: 9, xp: 17 };
+const reserve = { id: "b2", species: "mingzhu", level: 9, xp: 3 };
 const [tile] = chenxiLot.tiles;
-const lot = { ...reserve, owner: "player", invested: 0 };
+const lot = { ...reserve, id: "b3", owner: "player", invested: 0 };
 const base = enterChenxi(
   createSave({
     name: "小晴",
@@ -189,7 +189,7 @@ test("舊存檔的靈獸欄位與驗證保持相容", () => {
   const invalid = (species: string, level: number) =>
     JSON.stringify({
       ...city,
-      chenxi: { ...city.chenxi, beast: { species, level, xp: 0 } },
+      chenxi: { ...city.chenxi, beast: { id: "b1", species, level, xp: 0 } },
     });
   expect(importSave(invalid("未知", 10)).chenxi.beast).toBeNull();
   expect(() => importSave(invalid(beast.species, 31))).toThrow(

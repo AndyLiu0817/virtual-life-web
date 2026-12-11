@@ -1,3 +1,4 @@
+import { beastLabel } from "./game/beast-party";
 import { playEffect } from "./audio";
 import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
 import { beastVariant, loadEvolutionFx, loadLevelSparkle } from "./beast-fx";
@@ -116,14 +117,14 @@ function animateEffects(dialog: HTMLDialogElement) {
 async function showEvolution(
   app: HTMLElement,
   save: Save,
-  species: BeastId,
+  beast: { id: string; species: BeastId },
   evolution: BeastLevelUp["evolutions"][number],
   fromLevel: number,
   toLevel: number,
 ) {
   const { from, to, rank } = evolution;
-  const before = equippedBeastStats(save, species, fromLevel);
-  const after = equippedBeastStats(save, species, toLevel);
+  const before = equippedBeastStats(save, { ...beast, level: fromLevel });
+  const after = equippedBeastStats(save, { ...beast, level: toLevel });
   const assets = matchMedia("(prefers-reduced-motion: reduce)").matches
     ? null
     : await loadEvolutionFx(after.element);
@@ -285,7 +286,14 @@ export async function showBeastGrowth(
       if (previous !== fromLevel)
         await new Promise<void>((resolve) => window.setTimeout(resolve, 300));
       const next = index === evolutions.length - 1 ? toLevel : evolution.level;
-      await showEvolution(app, save, beast.species, evolution, previous, next);
+      await showEvolution(
+        app,
+        save,
+        { ...beast, species: beast.species },
+        evolution,
+        previous,
+        next,
+      );
       previous = evolution.level;
     }
     return;
@@ -322,5 +330,46 @@ export async function showBeastGrowth(
       })
       .catch(() => {});
   }
+  await closed;
+}
+
+export async function showPartyGrowth(
+  app: HTMLElement,
+  save: Save,
+  growths: BeastLevelUp[],
+  source: Parameters<typeof showBeastGrowth>[3],
+) {
+  const active = growths.filter(
+    ({ fromLevel, toLevel }) => toLevel > fromLevel,
+  );
+  if (!active.length) return;
+  if (active.length === 1) return showBeastGrowth(app, save, active[0], source);
+  const featured = active.find(({ evolutions }) => evolutions.length);
+  if (featured) await showBeastGrowth(app, save, featured, source);
+  const remaining = active.filter(
+    (growth) =>
+      growth !== featured && (source !== "battle" || growth.evolutions.length),
+  );
+  if (!remaining.length) return;
+  const { dialog, closed, open } = cityDialog(
+    app,
+    "隊伍成長",
+    "beast-levelup beast-party-growth",
+  );
+  dialog.innerHTML = `<div class="beast-levelup-copy"><h2>${source === "battle" ? "隊伍進化" : "經過起點・隊伍成長"}</h2>
+    <ul>${remaining
+      .map(
+        ({
+          beast,
+          fromLevel,
+          toLevel,
+          evolutions,
+        }) => `<li>${beastLabel(save, beast)} Lv${fromLevel} → Lv${toLevel}
+      ${evolutions.map(({ from, to }) => `<div>進化：${from} → ${to}</div>`).join("")}</li>`,
+      )
+      .join("")}</ul></div>
+    <form method="dialog"><button autofocus>確定</button></form>`;
+  open();
+  playEffect("beast_levelup");
   await closed;
 }

@@ -272,6 +272,7 @@ it.each([0, 1, 2, 3, 4, 5, 6])("玩家持有 %s 個街區及靈獸格的羈絆",
       };
     else
       save.chenxi.economy.lots[index] = {
+        id: "b21",
         owner: "player",
         species: "xishu",
         level: 1,

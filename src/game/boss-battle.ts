@@ -84,7 +84,11 @@ export class BossBattle {
     if (!beast || !isPlayerBeast(beast.species))
       throw new Error("需要主力靈獸才能挑戰追獵者");
     const { species, level } = beast;
-    const base = equippedBeastStats(save, species, level);
+    const base = equippedBeastStats(save, {
+      id: save.chenxi.beast?.id ?? "",
+      species,
+      level,
+    });
     const bond = 1 + bondBonus(save);
     this.ally = {
       ...base,

@@ -1,3 +1,4 @@
+import { mintBeast, withParty } from "../game/beast-party";
 import type { StillPose } from "../board-view";
 import { Battle, settleBattle } from "../game/battle";
 import {
@@ -56,11 +57,8 @@ export function bindMainline({
   async function selectBeast() {
     if (getSave().chenxi.beast) return;
     const species = await chooseBeast(app);
-    const save = getSave();
-    commit({
-      ...save,
-      chenxi: { ...save.chenxi, beast: { species, level: 1, xp: 0 } },
-    });
+    const minted = mintBeast(getSave(), species, 1);
+    commit(withParty(minted.save, [minted.beast]));
   }
 
   function activateShadow() {

@@ -47,8 +47,10 @@ async function openBattle(
         bloodType: "A",
       });
       save.chenxi.beast = options.evolvedAlly
-        ? { species: "shanleng", level: 20, xp: 0 }
-        : { species: "shuoxin", level: 1, xp: 0 };
+        ? { id: "b1", species: "shanleng", level: 20, xp: 0 }
+        : { id: "b1", species: "shuoxin", level: 1, xp: 0 };
+      save.chenxi.party = [save.chenxi.beast];
+      save.chenxi.beastSeq = 1;
       save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
       save.chenxi.hp = options.hp ?? null;
       const opponent = {
