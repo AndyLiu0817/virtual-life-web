@@ -14,7 +14,15 @@ export const scriptDialog = (page: Page) =>
 export async function loadPolishSave(
   page: Page,
   save: Save,
-  { random = 0, motion = false } = {},
+  {
+    random = 0,
+    motion = false,
+    waitUntil = "load",
+  }: {
+    random?: number;
+    motion?: boolean;
+    waitUntil?: "load" | "domcontentloaded";
+  } = {},
 ) {
   await page.emulateMedia({
     reducedMotion: motion ? "no-preference" : "reduce",
@@ -32,7 +40,7 @@ export async function loadPolishSave(
     },
     { save, random },
   );
-  await page.goto("/?debug=chenxi");
+  await page.goto("/?debug=chenxi", { waitUntil });
   await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();
   await page.locator("#use-0").click();
 }

@@ -26,6 +26,7 @@ import { chenxiRating, recordChenxiRating } from "../game/campaign";
 import { shadowRevealBranch } from "../game/chenxi-mainline";
 import { scriptVars, type ScriptVars } from "../game/chenxi-story";
 import type { Save } from "../game/saves";
+import { hunterCg, type HunterCg } from "./hunter-art";
 import { playScript } from "./script-player";
 
 type Controls = {
@@ -70,6 +71,24 @@ export function bindBoss({
       { ...scriptVars(getSave()), background: bossArenaArt(), ...vars },
       music,
     );
+
+  const playHunter = (
+    scene: Scene,
+    music: Parameters<typeof playScript>[3],
+    cg?: HunterCg,
+    fallback = bossArenaArt(),
+  ) => {
+    const background = cg && hunterCg(cg, getSave().gender);
+    return play(
+      scene,
+      {
+        hunterHuman: true,
+        background: background ?? fallback,
+        ...(background && { hunterCg: { fallback } }),
+      },
+      music,
+    );
+  };
 
   function restart() {
     const next = restartChenxi(getSave());
@@ -124,10 +143,11 @@ export function bindBoss({
 
   async function fail() {
     if (getSave().chenxi.result.outcome !== "ordinary") {
-      await play(
+      await playHunter(
         bossScene("failure", "failure"),
-        { background: bossArt(art.failure), hunterSilhouette: true },
         audio.fail,
+        "chenxi_failure",
+        bossArt(art.failure),
       );
       const choice = await prompt("選擇", "", [...ordinaryChoices], "block");
       if (choice === 0) {
@@ -187,25 +207,25 @@ export function bindBoss({
     if (!boss.battle) {
       if (!boss.introSeen) {
         const accepted = shadowRevealBranch(getSave()) === "accepted";
-        await play(
+        await playHunter(
           bossScene(
             "intro",
             "introCommon",
             accepted ? "introAccepted" : "introRefused",
           ),
-          { hunterSilhouette: true },
           "story",
+          "boss_entrance",
         );
-        await play(
+        await playHunter(
           bossScene("opening", "opening"),
-          { hunterSilhouette: true },
           audio.phase1,
+          "boss_entrance",
         );
       } else
-        await play(
+        await playHunter(
           bossScene("rematch", "rematch"),
-          { hunterSilhouette: true },
           audio.phase1,
+          "boss_entrance",
         );
     }
     const save = boss.battle
@@ -221,10 +241,11 @@ export function bindBoss({
         battle,
         persist,
         () =>
-          play(
+          playHunter(
             bossScene("transform", "transform"),
-            { background: bossArt(art.transform), hunterSilhouette: true },
             audio.phase2,
+            "boss_transform",
+            bossArt(art.transform),
           ),
         clearBoss,
       );
@@ -233,11 +254,10 @@ export function bindBoss({
       await win();
     } else if (battle.outcome === "loss") {
       commit(defeatByBoss(getSave()));
-      await play(
+      await playHunter(
         getSave().chenxi.boss.attempts >= 2
           ? repeatDefeat()
           : bossScene("defeat", "defeat"),
-        { hunterSilhouette: true },
         audio.phase1,
       );
     }

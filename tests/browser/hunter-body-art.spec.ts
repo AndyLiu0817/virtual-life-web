@@ -11,7 +11,7 @@ const battle = (page: Page) => page.locator(".hunter-battle[open]");
 const scene = (page: Page, name: string) =>
   page.locator(`.chenxi-script[data-scene="boss-${name}"][open]`);
 const silhouette = ".hunter-body-silhouette";
-const person = ".chenxi-script-hunter";
+const person = ".chenxi-script-hunter-stand";
 const frames = ".hunter-opponent [data-hunter-body]";
 const pose = (page: Page, name: string) =>
   battle(page).locator(`.hunter-opponent [data-hunter-body="${name}"]`);
@@ -53,7 +53,9 @@ async function start(page: Page) {
   await page.locator("[aria-controls=hud-menu]:visible").first().click();
   await page.locator('[data-chenxi-debug="boss-start"]').click();
   for (const name of ["intro", "opening"]) {
-    await expect(scene(page, name).locator(person)).toHaveText("追獵者");
+    await expect(scene(page, name).locator(person)).toHaveCount(0);
+    if (name === "opening")
+      await expect(scene(page, name)).toHaveAttribute("data-cg", "true");
     await skip(page, name);
   }
   await expect(battle(page)).toHaveAttribute("data-enemy", "lieleng");
@@ -172,19 +174,11 @@ for (const viewport of [
 
       await reachTransform(page);
       const transform = scene(page, "transform");
-      await loaded(transform.locator('[data-hunter-body="idle"]'));
+      await expect(transform).toHaveAttribute("data-cg", "true");
+      await expect(transform.locator('[data-hunter-body="idle"]')).toHaveCount(
+        0,
+      );
       await expect(transform.locator(person)).toHaveCount(0);
-      await expect
-        .poll(() =>
-          transform
-            .locator('[data-hunter-body="idle"]')
-            .evaluate((img) =>
-              img
-                .getAnimations()
-                .some((animation) => animation.playState === "running"),
-            ),
-        )
-        .toBe(false);
       await snapshot(page, size, "transform");
       await skip(page, "transform");
 
@@ -284,14 +278,26 @@ for (const viewport of [
         // Chromium itself reports an HTTP 404 for each intercepted image.
         if (
           message.type() === "error" &&
-          !hunterAssets.test(message.location().url)
+          !hunterAssets.test(message.location().url) &&
+          !/cg_boss_transform_.*\.jpg(?:\?no-inline)?$/.test(
+            message.location().url,
+          )
         )
           errors.push(message.text());
       });
+      const transformAsset = /cg_boss_transform_.*\.jpg(?:\?no-inline)?$/;
+      await page.route(transformAsset, (route) =>
+        route.fulfill({ status: 404 }),
+      );
       await page.route(hunterAssets, (route) => route.fulfill({ status: 404 }));
       await start(page);
       await reachTransform(page);
-      await expect(scene(page, "transform").locator(person)).toHaveText(
+      const transform = scene(page, "transform");
+      await expect(transform.locator(person)).toBeVisible();
+      for (let line = 0; line < 4; line++)
+        await transform.locator(".chenxi-script-next").click();
+      await expect(transform).toContainText("人形裂開");
+      await expect(transform.locator(".chenxi-script-hunter")).toHaveText(
         "追獵者",
       );
       await skip(page, "transform");
@@ -349,7 +355,7 @@ for (const viewport of [
       await expect.poll(() => visiblePoses(page)).toEqual(["idle"]);
     });
 
-    test("第二階段戰敗與再戰沿用人形暫代", async ({ page }) => {
+    test("第二階段戰敗顯示人形站姿，再戰顯示登場 CG", async ({ page }) => {
       await load(page, bodySave(1));
       await loaded(pose(page, "idle"));
       const reachedDefeatPose: string[] = [];
@@ -372,7 +378,7 @@ for (const viewport of [
         }).observe(dialog, { childList: true, subtree: true });
       });
       await advance(page);
-      await expect(scene(page, "defeat").locator(person)).toHaveText("追獵者");
+      await expect(scene(page, "defeat").locator(person)).toBeVisible();
       expect(reachedDefeatPose).toEqual([]);
       await skip(page, "defeat");
       await expect(page.locator("#roll")).toBeEnabled();
@@ -384,7 +390,8 @@ for (const viewport of [
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();
       await page.locator("#use-0").click();
-      await expect(scene(page, "rematch").locator(person)).toHaveText("追獵者");
+      await expect(scene(page, "rematch")).toHaveAttribute("data-cg", "true");
+      await expect(scene(page, "rematch").locator(person)).toHaveCount(0);
     });
   });
 }

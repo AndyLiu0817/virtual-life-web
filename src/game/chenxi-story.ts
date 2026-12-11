@@ -22,7 +22,8 @@ export type ScriptVars = {
   shadowTrueName?: string;
   subtitle?: string;
   illustration?: string;
-  hunterSilhouette?: boolean;
+  hunterHuman?: boolean;
+  hunterCg?: { fallback?: string };
 };
 
 export function fillScript(text: string, vars: ScriptVars) {
