@@ -4,6 +4,8 @@ import { enterChenxi } from "../../src/game/chenxi";
 import { gearStock } from "../../src/game/chenxi-shop";
 import { createSave, type Save } from "../../src/game/saves";
 
+import { clueCgRequests } from "./father-clue-fixtures";
+
 const slot = "virtual-life-web:v3:slot:0";
 const base = enterChenxi({
   ...createSave({
@@ -197,6 +199,9 @@ for (const viewport of [
           const errors: Error[] = [];
           const failed = new Set<string>();
           page.on("pageerror", (error) => errors.push(error));
+          await page.route(clueCgRequests, (route) =>
+            route.fulfill({ status: 404 }),
+          );
           if (missing) {
             await page.route(
               "**/npc-art/{caibo,laolin,ayuan}.webp",
@@ -237,6 +242,7 @@ for (const viewport of [
 
           await jump(page, chenxiStory.tiles[0]);
           await expect(dialog).toHaveAttribute("data-scene", "clue1");
+          await expect(dialog).not.toHaveAttribute("data-cg", "true");
           await expect(text).toContainText("蔡伯像是算準你會來");
           await expect(dialog.locator(visiblePortrait)).toHaveCount(0);
           await next.click();
@@ -260,6 +266,7 @@ for (const viewport of [
 
           await jump(page, chenxiStory.tiles[1]);
           await expect(dialog).toHaveAttribute("data-scene", "clue2");
+          await expect(dialog).not.toHaveAttribute("data-cg", "true");
           await next.click();
           await expect(text).toContainText("蔡伯給你的地址");
           await expect(dialog.locator(visiblePortrait)).toHaveCount(0);

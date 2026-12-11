@@ -3,6 +3,7 @@ import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
 import { hunterBodyImage, hunterBodyIdleReady } from "../hunter-body-art";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
+import { fatherClueCg } from "./clue-art";
 import {
   hunterArrival,
   hunterExpression,
@@ -38,19 +39,30 @@ export async function playScript(
   const humanPreloads = vars.hunterHuman ? preloadHunterHuman() : [];
   const cgUrl = vars.hunterCg && vars.background;
   const cg = cgUrl ? preloadHunterImage(cgUrl) : undefined;
+  const gender = vars.branches?.find(
+    (branch) => branch === "male" || branch === "female",
+  );
+  const clueUrl = gender && fatherClueCg(scene.id, gender);
+  const clue = clueUrl ? preloadHunterImage(clueUrl) : undefined;
+  const clueBackground =
+    clue?.status === "ready" ||
+    (clue?.status === "pending" && (await waitForHunterCg(clue)))
+      ? clueUrl
+      : undefined;
   // Intro plays on the arena while its CG preloads in the background.
   const startsWithCg =
     !isIntro &&
     (cg?.status === "ready" ||
       (cg?.status === "pending" && (await waitForHunterCg(cg))));
   const background =
-    startsWithCg || !vars.hunterCg ? vars.background : vars.hunterCg.fallback;
+    clueBackground ??
+    (startsWithCg || !vars.hunterCg ? vars.background : vars.hunterCg.fallback);
 
   const dialog = document.createElement("dialog");
   dialog.className = "chenxi-script";
   dialog.dataset.scene = scene.id;
   dialog.dataset.mood = scene.mood ?? "";
-  if (startsWithCg) dialog.dataset.cg = "true";
+  if (startsWithCg || clueBackground) dialog.dataset.cg = "true";
   dialog.setAttribute("aria-label", "劇情對話");
   dialog.innerHTML = `
     <div class="chenxi-script-art"></div>
@@ -68,11 +80,18 @@ export async function playScript(
     img.src = url;
     return img;
   }
+  function fallBackFromClue() {
+    if (dialog.dataset.cg !== "true") return;
+    delete dialog.dataset.cg;
+    art.innerHTML = sceneArt(scene.scene);
+    if (dialog.open && index < lines.length) showCast();
+  }
   if (background) {
     const img = backgroundImage(background);
     const backdrop = img.cloneNode() as HTMLImageElement;
     backdrop.className = "chenxi-script-backdrop";
     backdrop.onerror = () => backdrop.remove();
+    if (clueBackground) img.onerror = backdrop.onerror = fallBackFromClue;
     art.append(backdrop, img);
   } else {
     art.innerHTML = sceneArt(scene.scene);

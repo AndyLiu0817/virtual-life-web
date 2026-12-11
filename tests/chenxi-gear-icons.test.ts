@@ -14,6 +14,8 @@ import {
   type GearLevel,
 } from "../src/game/chenxi-gear";
 
+import { transparentWebpSize } from "./fixtures/webp";
+
 const gear = Object.entries({ ...heroGear, ...beastGear }).flatMap(
   ([type, spec]) => spec.levels.map((_, index) => [type, index + 1] as const),
 );
@@ -25,16 +27,15 @@ const items = [
   "beastFeast",
 ];
 
-function expectWebp(path: string, height: number) {
+function expectWebp(
+  path: string,
+  height: number,
+  codec: "VP8X" | "VP8L" = "VP8X",
+) {
   const webp = readFileSync(
     new URL(`../src/chenxi-tiles/${path}`, import.meta.url),
   );
-  expect(webp.toString("ascii", 8, 16)).toBe("WEBPVP8X");
-  expect(webp[20] & 0x10).toBe(0x10);
-  expect([webp.readUIntLE(24, 3) + 1, webp.readUIntLE(27, 3) + 1]).toEqual([
-    256,
-    height,
-  ]);
+  expect(transparentWebpSize(webp, codec)).toEqual([256, height]);
 }
 
 test.each(gear)("有對應圖示：%s Lv%s", (type, level) => {
@@ -80,7 +81,7 @@ test.each([
 ])("對應透明 NPC 立繪：%s", (who, id) => {
   const path = `npc-art/${id}.webp`;
   expect(npcPortrait(who)).toBe(`/src/chenxi-tiles/${path}`);
-  expectWebp(path, 492);
+  expectWebp(path, 492, id === "ayuan" ? "VP8L" : "VP8X");
 });
 
 test("道具店店員立繪有網址並維持原尺寸和透明度", () => {

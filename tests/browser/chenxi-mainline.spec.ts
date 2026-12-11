@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
+import { expectFatherClueCg } from "./father-clue-fixtures";
+
 const key = "virtual-life-web:v3:slot:0";
 const graduate: Save = {
   ...createSave({
@@ -80,6 +82,8 @@ async function debugAction(
 async function showScene(page: Page, id: string, text?: string) {
   await expect(script(page)).toHaveAttribute("data-scene", id);
   if (text) await expect(script(page)).toContainText(text);
+  if (/^clue[1-3]$/.test(id))
+    await expectFatherClueCg(script(page), id, "female");
 }
 const skip = (page: Page) =>
   script(page).getByRole("button", { name: "跳過" }).click();

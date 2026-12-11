@@ -280,3 +280,74 @@
   height: auto;
   pointer-events: none;
 }
+
+.chenxi-script[data-cg="true"]:is(
+    [data-scene="clue1"],
+    [data-scene="clue2"],
+    [data-scene="clue3"]
+  )
+  .chenxi-script-art
+  img {
+  object-position: var(--clue-focus) 50%;
+}
+
+.chenxi-script[data-cg="true"]:is(
+    [data-scene="clue1"],
+    [data-scene="clue2"],
+    [data-scene="clue3"]
+  )
+  .chenxi-script-art
+  .chenxi-script-backdrop {
+  filter: blur(24px);
+}
+
+.chenxi-script[data-cg="true"]:is(
+    [data-scene="clue1"],
+    [data-scene="clue2"],
+    [data-scene="clue3"]
+  )
+  :is(.chenxi-script-illustration, .chenxi-script-subtitle) {
+  display: none;
+}
+
+.chenxi-script[data-scene="clue1"] {
+  --clue-focus: 50%;
+}
+
+.chenxi-script[data-scene="clue2"] {
+  --clue-focus: 90%;
+}
+
+.chenxi-script[data-scene="clue3"] {
+  --clue-focus: 35%;
+}
+
+@media (orientation: portrait) {
+  .chenxi-script[data-scene="clue1"] {
+    --clue-focus: 38%;
+    --clue-pan-duration: 4s;
+  }
+
+  .chenxi-script[data-scene="clue2"] {
+    --clue-focus: 69%;
+    --clue-pan-duration: 8s;
+  }
+}
+
+@media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .chenxi-script[data-cg="true"]:is([data-scene="clue1"], [data-scene="clue2"])
+    .chenxi-script-art
+    img {
+    animation: clue-pan var(--clue-pan-duration) ease-in-out forwards;
+  }
+}
+
+@keyframes clue-pan {
+  from {
+    object-position: 18% 50%;
+  }
+
+  to {
+    object-position: var(--clue-focus) 50%;
+  }
+}
