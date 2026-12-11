@@ -18,6 +18,7 @@ import {
   type JobLevel,
 } from "./chenxi";
 import { lotBuyoutPrice, lotToll, type BeastLot } from "./chenxi-lots";
+import { tollDividend } from "./chenxi-stocks";
 import { nextClue } from "./chenxi-story";
 import type { Save } from "./saves";
 
@@ -41,7 +42,7 @@ export function shadowJob(save: Save, owner = rivalOwner) {
   return owner === rivalOwner ? save.chenxi.shadow.job : undefined;
 }
 
-function payPlayer(save: Save, amount: number) {
+function payPlayer(save: Save, amount: number, districtTile?: number) {
   let { cash } = save.chenxi.shadow;
   const districts = { ...save.chenxi.districts };
   const assets = Object.entries(districts)
@@ -53,15 +54,20 @@ function payPlayer(save: Save, amount: number) {
     delete districts[tile];
   }
   const paid = Math.min(cash, amount);
+  const dividend =
+    districtTile === undefined
+      ? 0
+      : tollDividend(save, districtTile, paid, "player").dividend;
   return {
     paid,
+    dividend,
     save: withShadow(
       {
         ...save,
-        cash: save.cash + paid,
+        cash: save.cash + paid - dividend,
         chenxi: { ...save.chenxi, districts },
       },
-      { cash: cash - paid },
+      { cash: cash - paid + dividend },
     ),
   };
 }
@@ -76,9 +82,15 @@ function districtLanding(save: Save, tile: number, random: () => number) {
   const property = districts[tile];
   const name = districtLabel(tile);
   if (property?.owner === "player") {
-    const payment = payPlayer(save, toll(save, tile, undefined, shadow.job));
+    const payment = payPlayer(
+      save,
+      toll(save, tile, undefined, shadow.job),
+      tile,
+    );
     save = payment.save;
-    const notice = `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
+    const notice = payment.dividend
+      ? `影付給你過路費 ${chenxiMoney(payment.paid)}（大股東影分走 ${chenxiMoney(payment.dividend)}）。`
+      : `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
     if (!canBuyOut(save, property.invested * 2, random))
       return { save, notice };
     const purchase = forcedPurchase(

@@ -22,6 +22,9 @@ import {
 } from "./game/chenxi-mainline";
 import { starters } from "./data/beasts";
 import { chenxiLot } from "./data/chenxi-economy";
+import { showStocks } from "./chenxi-tiles/stock-menu";
+import { stocks } from "./data/chenxi-stocks";
+import { stockOfTile, stockRoundEnd } from "./game/chenxi-stocks";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
 import { playBattle, showCardDraw, showHand } from "./battle-view";
@@ -174,6 +177,8 @@ export function bindChenxiTurns(
   };
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
+  app.querySelector<HTMLButtonElement>("#chenxi-stocks")!.onclick = () =>
+    void run(() => showStocks(app, getSave, commit), false);
 
   async function work() {
     const before = getSave();
@@ -265,10 +270,19 @@ export function bindChenxiTurns(
         undefined,
         "block",
       );
-      commit(creditRival(payment.save, owner, payment.amount));
-      rivalPaid(owner, payment.amount);
+      commit(creditRival(payment.save, owner, payment.ownerIncome));
+      rivalPaid(owner, payment.ownerIncome);
       playEffect("loss");
-      const details = [];
+      const details = payment.stockSales.map(({ id, shares, proceeds }) => {
+        const district = stocks.find((stock) => stock.id === id)!;
+        return `現金不足，已先賣出 ${district.name}股票 ${shares} 股（共 ${chenxiMoney(proceeds)}）抵過路費。`;
+      });
+      if (payment.dividend) {
+        const district = stocks.find(({ id }) => id === stockOfTile(tile))!;
+        details.push(
+          `你是${district.name}的大股東，拿回 10%：${chenxiMoney(payment.dividend)}。`,
+        );
+      }
       if (payment.soldTiles.length)
         details.push(
           `現金不足，已賣掉 ${payment.soldTiles.length} 塊街區抵過路費。`,
@@ -455,6 +469,9 @@ export function bindChenxiTurns(
     if (shouldAwaken(getSave())) await mainline.playAwakening();
     if (shouldInvite(getSave())) await mainline.invite();
     await mainline.playShadowTurn();
+    const save = getSave();
+    const settled = stockRoundEnd(save);
+    if (settled !== save) commit(settled);
   }
 
   let busy = false;

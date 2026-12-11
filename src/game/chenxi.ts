@@ -1,5 +1,14 @@
 import { bossDefaults, resultDefaults } from "./boss-schema";
 import { growBeastsAtStart } from "./beast-growth";
+import { chenxiStocks } from "../data/chenxi-stocks";
+import { stockDefaults } from "./chenxi-stock-schema";
+import {
+  boostDistrictStock,
+  sellStock,
+  stocksByPlayerValue,
+  stockTradeValue,
+  tollDividend,
+} from "./chenxi-stocks";
 import { economyDefaults } from "./chenxi-economy-schema";
 import {
   chenxiBoard,
@@ -52,6 +61,7 @@ export function enterChenxi(save: Save): Save {
       boss: bossDefaults(),
       result: resultDefaults(),
       economy: economyDefaults(),
+      stocks: stockDefaults(),
     },
   };
   const {
@@ -194,8 +204,7 @@ export function invest(save: Save, tile: number): Save {
   return current ? onDistrictUpgraded(updated, tile) : updated;
 }
 
-// The stock system can raise the corresponding share price by 5% here.
-export const onDistrictUpgraded = (save: Save, _tile: number) => save;
+export const onDistrictUpgraded = boostDistrictStock;
 
 export function toll(
   save: Save,
@@ -220,8 +229,24 @@ export function toll(
   );
 }
 
-// Stock liquidation can supply cash before property sales when trading opens.
-const sellStockForToll = (save: Save, _amount: number) => save;
+export function sellStockForToll(save: Save, amount: number): Save {
+  if (!save.chenxi.story.awakened || save.cash >= amount) return save;
+  const { tradeUnit } = chenxiStocks;
+  for (const id of stocksByPlayerValue(save)) {
+    const { player, price } = save.chenxi.stocks.market[id];
+    if (!player) continue;
+    const shortfall = amount - save.cash;
+    let shares = Math.min(tradeUnit, player);
+    while (
+      shares < player &&
+      stockTradeValue(price, shares, save.chenxi.job, "sell") < shortfall
+    )
+      shares = Math.min(shares + tradeUnit, player);
+    save = sellStock(save, id, shares);
+    if (save.cash >= amount) break;
+  }
+  return save;
+}
 
 export function payToll(save: Save, amount: number): Save {
   if (save.cash < amount) save = sellStockForToll(save, amount);
@@ -271,7 +296,23 @@ export function settleRivalToll(save: Save, tile: number, ownerJob?: string) {
     property && property.owner !== "player"
       ? toll(save, tile, ownerJob, save.chenxi.job)
       : 0;
+  const { dividend } = amount
+    ? tollDividend(save, tile, amount, property.owner)
+    : { dividend: 0 };
   const settled = amount ? payToll(save, amount) : save;
+  const stockSales = stocksByPlayerValue(save).flatMap((id) => {
+    const { player, price } = save.chenxi.stocks.market[id];
+    const shares = player - settled.chenxi.stocks.market[id].player;
+    return shares
+      ? [
+          {
+            id,
+            shares,
+            proceeds: stockTradeValue(price, shares, save.chenxi.job, "sell"),
+          },
+        ]
+      : [];
+  });
   const soldTiles = Object.entries(save.chenxi.districts)
     .filter(
       ([id, property]) =>
@@ -280,8 +321,11 @@ export function settleRivalToll(save: Save, tile: number, ownerJob?: string) {
     .sort(([, a], [, b]) => a.invested - b.invested)
     .map(([id]) => Number(id));
   return {
-    save: settled,
+    save: dividend ? { ...settled, cash: settled.cash + dividend } : settled,
     amount,
+    dividend,
+    ownerIncome: amount - dividend,
+    stockSales,
     soldTiles,
     debtAdded: settled.chenxi.debt - save.chenxi.debt,
   };

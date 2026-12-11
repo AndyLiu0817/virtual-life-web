@@ -1,4 +1,5 @@
 import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
+import { stockDefaults, stocksSchema } from "./chenxi-stock-schema";
 import { economySchema, economyDefaults } from "./chenxi-economy-schema";
 import { isPlayerBeast } from "../data/beasts";
 import { heroMaxHp } from "./chenxi-gear";
@@ -200,6 +201,7 @@ const saveFields = z.object({
       boss: bossSchema.prefault({}),
       result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),
+      stocks: stocksSchema.default(() => stockDefaults()),
     })
     .prefault({}),
   boardTile: count.default(0),

@@ -87,6 +87,9 @@ it.each([
   const save = withDistricts({ 1: district });
   expect(settleRivalToll(save, 1)).toEqual({
     amount,
+    dividend: 0,
+    ownerIncome: amount,
+    stockSales: [],
     save: { ...save, cash: save.cash - amount },
     soldTiles: [],
     debtAdded: 0,

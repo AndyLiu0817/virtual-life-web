@@ -109,7 +109,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -314,6 +314,8 @@ export function boardHud(root: HTMLElement, turns: number) {
       const { shadow, districts, economy } = save.chenxi;
       const rival = root.querySelector<HTMLElement>(".hud-rival")!;
       rival.hidden = !shadow.active;
+      root.querySelector<HTMLButtonElement>("#chenxi-stocks")!.hidden =
+        !save.chenxi.story.awakened;
       if (shadow.active) {
         const count = (properties: Record<string, { owner: string }>) =>
           Object.values(properties).filter(({ owner }) => owner === "shadow")
