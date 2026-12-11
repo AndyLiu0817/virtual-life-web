@@ -16,6 +16,8 @@ import { enterChenxi } from "../../src/game/chenxi";
 import { story } from "../../src/game/main-story";
 import { createSave, type Save } from "../../src/game/saves";
 
+import { expectFatherClueCg } from "./father-clue-fixtures";
+
 const key = "virtual-life-web:v3:slot:0";
 const city = enterChenxi({
   ...createSave({
@@ -159,7 +161,7 @@ for (const [orientation, viewport] of [
           storyFragments: hasKey ? story.map(({ id }) => id) : [],
         });
         await jump(page, chenxiStory.tiles[0]);
-        await expect(script(page)).toHaveAttribute("data-scene", "clue1");
+        await expectFatherClueCg(script(page), "clue1", "female");
         for (let index = 0; index < (hasKey ? 6 : 7); index++)
           await script(page).locator(".chenxi-script-next").click();
         await expect(script(page)).toContainText(
@@ -167,6 +169,7 @@ for (const [orientation, viewport] of [
             ? "鐵盒底下，有一把刻著數字的。"
             : "退休刑警老林把那個生鏽的鐵盒送到店裡。",
         );
+        await expectFatherClueCg(script(page), "clue1", "female");
         await capture(page, hasKey ? "04-clue1-key" : "05-clue1-no-key");
         await skipScript(page);
         await expect(script(page)).toHaveAttribute("data-scene", "visit");
@@ -177,10 +180,7 @@ for (const [orientation, viewport] of [
         if (!hasKey) return;
         for (const [index, tile] of chenxiStory.tiles.slice(1).entries()) {
           await jump(page, tile);
-          await expect(script(page)).toHaveAttribute(
-            "data-scene",
-            `clue${index + 2}`,
-          );
+          await expectFatherClueCg(script(page), `clue${index + 2}`, "female");
           await capture(page, index === 0 ? "07-clue2" : "08-clue3");
           await skipScript(page);
         }
