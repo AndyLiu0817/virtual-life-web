@@ -1,5 +1,5 @@
 import { playEffect } from "../audio";
-import { beasts } from "../data/beasts";
+import { beastLabel, ownedBeasts } from "../game/beast-party";
 import { heroGear, shopItems } from "../data/chenxi-economy";
 import {
   beastGearByKey,
@@ -7,7 +7,6 @@ import {
   equipHero,
   freeBeastGear,
   heroMaxHp,
-  ownedBeastSpecies,
   type GearLevel,
   type HeroGear,
 } from "../game/chenxi-gear";
@@ -65,22 +64,27 @@ export async function showItems(
           .join("") || "<p>目前沒有主角裝備。</p>"
       }</section>
       <section><h3>靈獸裝備</h3>${
-        ownedBeastSpecies(save)
-          .map((species) => {
+        ownedBeasts(save)
+          .map(({ beast, where }) => {
+            const location = {
+              party: "隊伍",
+              house: "靈獸之家",
+              lot: "靈獸格",
+            }[where];
             const gearRows = Object.entries(gear.beastOwned)
               .filter(([, count]) => count > 0)
               .map(([key, count]) => {
                 const spec = beastGearByKey(key);
                 if (!spec) return "";
-                const equipped = gear.beastEquipped[species] === key;
+                const equipped = gear.beastEquipped[beast.id] === key;
                 const free = freeBeastGear(gear, key);
                 const [type] = key.split("-");
                 const icon = gearIcon(type, spec.level);
                 return `<article${icon ? ' class="has-icon"' : ""}>${icon}<strong>${spec.name} Lv${spec.level}・持有 ${count}</strong>
-              ${action(equipped ? "卸下" : free > 0 ? "裝備" : "已由其他靈獸裝備", (s) => equipBeast(s, species, equipped ? null : key), !equipped && free <= 0)}</article>`;
+              ${action(equipped ? "卸下" : free > 0 ? "裝備" : "已由其他靈獸裝備", (s) => equipBeast(s, beast.id, equipped ? null : key), !equipped && free <= 0)}</article>`;
               })
               .join("");
-            return `<h4>${beasts[species].names[0]}</h4>${gearRows || "<p>目前沒有靈獸裝備。</p>"}`;
+            return `<h4>${beastLabel(save, beast)} Lv${beast.level}・${location}</h4>${gearRows || "<p>目前沒有靈獸裝備。</p>"}`;
           })
           .join("") || "<p>目前沒有可以裝備的靈獸。</p>"
       }</section>`;

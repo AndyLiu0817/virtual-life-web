@@ -1,3 +1,4 @@
+import { getParty, ownedBeasts } from "./beast-party";
 import { ratingTable } from "../data/boss-tuning";
 import type { ChenxiRating } from "./boss-schema";
 import { lotValue } from "./chenxi-lots";
@@ -44,8 +45,12 @@ export function totalAssets(save: Save) {
 }
 
 export function carryOver(save: Save) {
-  const { beast, economy, hand, job, jobLevel } = save.chenxi;
-  const { lots } = properties(save);
+  const { economy, hand, job, jobLevel } = save.chenxi;
+  const party = getParty(save.chenxi).map((beast) => ({ ...beast }));
+  const beastHouse = ownedBeasts(save).flatMap(
+    ({ beast: { id, species, level, xp }, where }) =>
+      where === "party" ? [] : [{ id, species, level, xp }],
+  );
   return {
     stats: { ...save.stats },
     cash: totalAssets(save),
@@ -55,9 +60,9 @@ export function carryOver(save: Save) {
     hand: [...hand],
     items: { ...economy.items },
     gear: structuredClone(economy.gear),
-    beasts: [...(beast ? [beast] : []), ...economy.beastHouse, ...lots].map(
-      ({ species, level, xp }) => ({ species, level, xp }),
-    ),
+    beasts: [...party, ...beastHouse],
+    party,
+    beastHouse,
     spouse: save.spouse,
     flags: endingFlags(save),
   };
@@ -83,15 +88,12 @@ export function gradeRating(score: number) {
 }
 
 export function chenxiRating(save: Save): ChenxiRating {
-  const { beast, economy, jobLevel, battles } = save.chenxi;
+  const { jobLevel, battles } = save.chenxi;
   const metrics = {
     turn: save.turn,
     assets: totalAssets(save),
     jobLevel,
-    caught:
-      Number(!!beast) +
-      economy.beastHouse.length +
-      properties(save).lots.length,
+    caught: ownedBeasts(save).length,
     wins: battles.wins,
   };
   const score = Object.values(scoreRating(metrics)).reduce(

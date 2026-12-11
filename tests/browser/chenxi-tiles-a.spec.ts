@@ -25,7 +25,7 @@ const city: Save = {
   chenxi: {
     ...base.chenxi,
     introSeen: true,
-    beast: { species: starters[0], level: 1, xp: 0 },
+    beast: { id: "b1", species: starters[0], level: 1, xp: 0 },
   },
 };
 type DebugWindow = Window & { __chenxiJump?: (tile: number) => Promise<void> };
@@ -231,6 +231,7 @@ for (const [orientation, viewport] of [
     test("備用靈獸放置、投資、收回，對手徽章與收購", async ({ page }) => {
       const [plot, rival] = chenxiLot.tiles;
       const rivalLot = {
+        id: "b21",
         owner: rivalOwner,
         species: starters[2],
         level: chenxiLot.debugLevel,

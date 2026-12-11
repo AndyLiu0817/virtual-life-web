@@ -89,14 +89,14 @@ it("收服判定有明確邊界，已收服可重玩保留，沒有重複收服"
   );
   expect(caught.campaign.legendary).toBe("captured");
   expect(caught.chenxi.economy.beastHouse).toEqual([
-    { species: "xishu", level: 15, xp: 0 },
+    { id: "b2", species: "xishu", level: 15, xp: 0 },
   ]);
   const random = vi.fn(() => 1);
   const replay = resolveLegendary(defeatBoss(restartChenxi(caught)), random);
   expect(random).not.toHaveBeenCalled();
-  expect(replay.chenxi.economy.beastHouse).toEqual(
-    caught.chenxi.economy.beastHouse,
-  );
+  expect(replay.chenxi.economy.beastHouse).toEqual([
+    { ...caught.chenxi.economy.beastHouse[0], id: "b3" },
+  ]);
 });
 
 it("只有看完結局可以重玩，重來還原快照且保留 campaign", () => {
@@ -111,7 +111,11 @@ it("只有看完結局可以重玩，重來還原快照且保留 campaign", () =
   const replay = restartChenxi(save);
   expect(replay).toMatchObject({
     ...save.chenxiStart,
-    chenxi: { ...save.chenxiStart!.chenxi, introSeen: true },
+    chenxi: {
+      ...save.chenxiStart!.chenxi,
+      introSeen: true,
+      beastSeq: save.chenxi.beastSeq,
+    },
     campaign: save.campaign,
   });
 });

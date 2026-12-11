@@ -1,3 +1,4 @@
+import { testBeast } from "../beast-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { stocks } from "../../src/data/chenxi-stocks";
 import { enterChenxi } from "../../src/game/chenxi";
@@ -28,7 +29,9 @@ function city(awakened = true) {
   save.turn = 15;
   Object.assign(save.chenxi, {
     introSeen: true,
-    beast: { species: "shuoxin", level: 1, xp: 0 },
+    beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
+    party: [testBeast()],
+    beastSeq: 1,
   });
   Object.assign(save.chenxi.story, { awakened, shadowIntroSeen: true });
   save.chenxi.stocks.lastTickTurn = awakened ? 15 : null;

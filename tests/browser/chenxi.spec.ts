@@ -230,7 +230,7 @@ const readyCity: Save = {
   chenxi: {
     ...city.chenxi,
     introSeen: true,
-    beast: { species: "shuoxin", level: 1, xp: 0 },
+    beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
   },
 };
 
@@ -400,6 +400,10 @@ test("迷途使減一步並在岔口隨機選路", async ({ page }) => {
   await page.getByRole("button", { name: "自動戰鬥" }).click();
   await expect(page.locator(".board-routes")).toBeHidden();
   await finishBattle(page);
+  await page
+    .getByRole("dialog", { name: "收服靈獸" })
+    .getByRole("button", { name: "放過牠" })
+    .click();
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect((await saved(page)).boardTile).toBe(54);
   expect((await saved(page)).deity).toBeNull();
@@ -753,7 +757,7 @@ for (const [direction, viewport] of [
       await pickBeast(page);
       await expect
         .poll(async () => (await saved(page)).chenxi.beast)
-        .toEqual({ species: "shuoxin", level: 1, xp: 0 });
+        .toEqual({ id: "b1", species: "shuoxin", level: 1, xp: 0 });
       await page.reload();
       await page.getByRole("button", { name: "繼續遊戲" }).click();
       await page.locator("#use-0").click();
@@ -1018,7 +1022,7 @@ for (const [direction, viewport] of [
             chenxi: {
               ...readyCity.chenxi,
               hand: cardIds.slice(0, 8),
-              beast: { species: "shuoxin", level, xp: 0 },
+              beast: { id: "b1", species: "shuoxin", level, xp: 0 },
             },
           },
           "chenxi",

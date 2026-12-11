@@ -1,5 +1,6 @@
+import { beastLabel } from "./game/beast-party";
 import { shadowActionFrames, shadowBeastSprite } from "./shadow-beast-art";
-import { showBeastGrowth } from "./beast-evolution";
+import { showPartyGrowth } from "./beast-evolution";
 import { shopItems } from "./data/chenxi-economy";
 import { battleItemIds } from "./game/chenxi-items";
 import { cityChoice } from "./chenxi-tiles/dialog";
@@ -138,7 +139,8 @@ const outcomes = { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤
 const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
 
 function resultRows(battle: Battle, result: Settlement) {
-  const { cash, xp, bonus, penalty, drop, upgraded, save } = result;
+  const { cash, xp, bonus, penalty, drop, companionXp, levelUps, save } =
+    result;
   const rows = [
     ["回合", String(battle.round)],
     ["結束時 HP", `${save.chenxi.hp}／${battle.hero.hp}`],
@@ -150,11 +152,9 @@ function resultRows(battle: Battle, result: Settlement) {
     ]);
   if (bonus) rows.push(["出場獎金", `+${number.format(bonus)} 元`]);
   if (xp) rows.push(["靈獸經驗", `+${xp}`]);
-  if (upgraded)
-    rows.push([
-      "靈獸升級",
-      `${beastStats(upgraded.species, upgraded.level).name} 升到 Lv${upgraded.level}`,
-    ]);
+  if (companionXp) rows.push(["隊員經驗", `各 +${companionXp}`]);
+  for (const { beast } of levelUps)
+    rows.push(["靈獸升級", `${beastLabel(save, beast)} 升到 Lv${beast.level}`]);
   if (drop) rows.push(["獲得戰鬥卡", battleCards[drop].name]);
   if (battle.outcome === "win" && !battle.enemy.species)
     rows.push([
@@ -569,8 +569,8 @@ export function playBattle(
             cueTimer = window.setTimeout(() => {
               showResult = true;
               if (
-                result?.beastLevelUp &&
-                !result.beastLevelUp.evolutions.length
+                result?.levelUps.length &&
+                !result.beastLevelUp?.evolutions.length
               )
                 playEffect("beast_levelup");
               render("confirm");
@@ -601,13 +601,8 @@ export function playBattle(
       if (action === "confirm") {
         dialog.close();
         dialog.remove();
-        if (result?.beastLevelUp)
-          await showBeastGrowth(
-            parent,
-            result.save,
-            result.beastLevelUp,
-            "battle",
-          );
+        if (result)
+          await showPartyGrowth(parent, result.save, result.levelUps, "battle");
         resolve();
         return;
       }

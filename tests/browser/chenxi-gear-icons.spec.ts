@@ -1,3 +1,4 @@
+import { testBeast } from "../beast-fixtures";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { starters } from "../../src/data/beasts";
 import { enterChenxi } from "../../src/game/chenxi";
@@ -19,7 +20,9 @@ const save = {
   chenxi: {
     ...base.chenxi,
     introSeen: true,
-    beast: { species: starters[0], level: 1, xp: 0 },
+    beast: testBeast(starters[0]),
+    party: [testBeast(starters[0])],
+    beastSeq: 1,
   },
 };
 const gearIcons = ".chenxi-gear-icon";

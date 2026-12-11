@@ -1,3 +1,5 @@
+import { getParty, withParty } from "./beast-party";
+import type { StoredBeast } from "./beast-party-schema";
 import { beasts, isBeastId } from "../data/beasts";
 import { beastGrowth } from "../data/beast-growth";
 import { battleTuning } from "../data/battle-tuning";
@@ -34,7 +36,7 @@ export function levelUpBeast<T extends BeastProgress>(
   };
 }
 
-export type BeastLevelUp = ReturnType<typeof levelUpBeast<BeastProgress>>;
+export type BeastLevelUp = ReturnType<typeof levelUpBeast<StoredBeast>>;
 
 export function applyBeastXp(beast: ActiveBeast, amount: number) {
   let { level, xp } = beast;
@@ -60,14 +62,10 @@ export function levelUpCarriedBeasts<T extends BeastProgress>(
 }
 
 export function growBeastsAtStart(save: Save) {
-  const { beast } = save.chenxi;
-  const beastLevelUps = levelUpCarriedBeasts(beast ? [beast] : []);
-  return {
-    chenxi: {
-      ...save.chenxi,
-      hp: null,
-      beast: beastLevelUps[0]?.beast ?? null,
-    },
-    beastLevelUps,
-  };
+  const beastLevelUps = levelUpCarriedBeasts(getParty(save.chenxi));
+  const { chenxi } = withParty(
+    save,
+    beastLevelUps.map(({ beast }) => beast),
+  );
+  return { chenxi: { ...chenxi, hp: null }, beastLevelUps };
 }

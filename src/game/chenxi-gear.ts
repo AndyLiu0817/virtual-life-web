@@ -1,6 +1,7 @@
 import { beastGear, gearBoostJob, heroGear } from "../data/chenxi-economy";
 import { maxHp } from "../data/battle-tuning";
-import { beastStats, isBeastId, type BeastId } from "../data/beasts";
+import { beastStats, type BeastId } from "../data/beasts";
+import { findBeast, releaseBeastGear } from "./beast-party";
 import type { Save } from "./saves";
 
 export type HeroGear = keyof typeof heroGear;
@@ -73,44 +74,32 @@ export function equipHero(save: Save, type: HeroGear, level: GearLevel | 0) {
   });
 }
 
-export function ownedBeastSpecies(save: Save): BeastId[] {
-  const economy = cityEconomy(save);
-  if (!economy) return [];
-  const species = [
-    save.chenxi.beast?.species ?? "",
-    ...economy.beastHouse.map((beast) => beast.species),
-    ...Object.values(economy.lots)
-      .filter((lot) => lot.owner === "player")
-      .map((lot) => lot.species),
-  ];
-  return [...new Set(species.filter(isBeastId))];
-}
-
-export function equipBeast(save: Save, species: string, key: string | null) {
+export function equipBeast(save: Save, id: string, key: string | null) {
   const economy = cityEconomy(save);
   if (
     !economy ||
-    !isBeastId(species) ||
-    !ownedBeastSpecies(save).includes(species) ||
-    (key && (!beastGearByKey(key) || freeBeastGear(economy.gear, key) <= 0))
+    !findBeast(save, id) ||
+    (economy.gear.beastEquipped[id] ?? null) === key
   )
+    return save;
+  if (key === null) return withEconomy(save, releaseBeastGear(economy, id));
+  if (!beastGearByKey(key) || freeBeastGear(economy.gear, key) <= 0)
     return save;
   return withEconomy(save, {
     ...economy,
     gear: {
       ...economy.gear,
-      beastEquipped: { ...economy.gear.beastEquipped, [species]: key },
+      beastEquipped: { ...economy.gear.beastEquipped, [id]: key },
     },
   });
 }
 
 export function equippedBeastStats(
   save: Save,
-  species: BeastId,
-  level: number,
+  { id, species, level }: { id: string; species: BeastId; level: number },
 ) {
   const stats = beastStats(species, level);
-  const gear = beastGearByKey(cityEconomy(save)?.gear.beastEquipped[species]);
+  const gear = beastGearByKey(cityEconomy(save)?.gear.beastEquipped[id]);
   if (gear)
     stats[gear.stat] = Math.round(
       stats[gear.stat] * (1 + gearBonus(save, gear.bonus)),

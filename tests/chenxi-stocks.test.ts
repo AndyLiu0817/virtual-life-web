@@ -290,6 +290,7 @@ test("影付費只以實際付款計分紅，靈獸格不分紅", () => {
   expect(full.notice).toBe("影付給你過路費 NT$4,000。");
   seed(save, { player: 0, shadow: 510 });
   save.chenxi.economy.lots[20] = {
+    id: "b21",
     owner: "player",
     species: "shuoxin",
     level: 5,
@@ -390,6 +391,7 @@ test("新聞覺醒門檻、25% 機率和跌價下限", () => {
 test("總資產、評價與二代只帶入玩家持股市值", () => {
   const save = awake(123);
   const lot = {
+    id: "b22",
     owner: "player",
     species: "shuoxin",
     level: 2,

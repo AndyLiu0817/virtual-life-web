@@ -28,7 +28,7 @@ const ready: Save = {
   chenxi: {
     ...city.chenxi,
     introSeen: true,
-    beast: { species: "shuoxin", level: 30, xp: 0 },
+    beast: { id: "b1", species: "shuoxin", level: 30, xp: 0 },
     story: {
       ...city.chenxi.story,
       shadowIntroSeen: true,

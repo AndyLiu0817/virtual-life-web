@@ -1,3 +1,5 @@
+import { partyTuning } from "../data/beast-party";
+import { getParty, withParty } from "./beast-party";
 import { shopItems } from "../data/chenxi-economy";
 import {
   cityEconomy,
@@ -105,7 +107,7 @@ const habitats: Record<number, readonly BeastId[]> = {
   43: ["shanleng", "qingmang"],
   47: ["shanleng", "qingmang"],
 };
-const wildPool = [...new Set(Object.values(habitats).flat())];
+export const wildPool = [...new Set(Object.values(habitats).flat())];
 const uncommon = new Set<BeastId>(["dieyin", "qingmang"]);
 const thugVariants = [
   { name: "黑幫手下甲", hp: 1, attack: 1.2, defense: 0.8, speed: 0 },
@@ -138,9 +140,7 @@ export function encounter(save: Save, random = Math.random): Enemy {
         tuning.wildLevelSpread,
     ),
   );
-  const keep = (id: BeastId) => id !== save.chenxi.beast?.species;
-  const local = (habitats[save.boardTile] ?? wildPool).filter(keep);
-  const pool = (local.length ? local : wildPool.filter(keep)).flatMap((id) =>
+  const pool = (habitats[save.boardTile] ?? wildPool).flatMap((id) =>
     uncommon.has(id) ? [id] : [id, id],
   );
   const species = pool[Math.floor(random() * pool.length)];
@@ -202,7 +202,7 @@ export class Battle {
     const economy = cityEconomy(save);
     this.items = economy && { ...economy.items };
     const beast = save.chenxi.beast;
-    this.ally = beast && equippedBeastStats(save, beast.species, beast.level);
+    this.ally = beast && equippedBeastStats(save, beast);
     this.hp = economy
       ? Math.min(save.chenxi.hp ?? this.hero.hp, this.hero.hp)
       : (save.chenxi.hp ?? this.hero.hp);
@@ -569,7 +569,10 @@ export function settleBattle(battle: Battle, random = Math.random) {
     chenxi.economy = { ...chenxi.economy, items: { ...battle.items } };
   let cash = 0;
   let xp = 0;
-  let beastLevelUp: ReturnType<typeof applyBeastXp> | null = null;
+  let party = getParty(chenxi);
+  let companionXp = 0;
+  const levelUps: ReturnType<typeof applyBeastXp>[] = [];
+
   let drop: CardId | undefined;
   let penalty = 0;
   const bonus =
@@ -589,11 +592,17 @@ export function settleBattle(battle: Battle, random = Math.random) {
         rate *
         (chenxi.job === "攝影師" ? tuning.photoXp : 1),
     );
-    if (chenxi.beast) {
-      const growth = applyBeastXp(chenxi.beast, xp);
-      chenxi.beast = growth.beast;
-      if (growth.toLevel > growth.fromLevel) beastLevelUp = growth;
-    }
+    companionXp =
+      party.length > 1 && xp > 0
+        ? Math.max(1, Math.floor(xp * partyTuning.companionXpRatio))
+        : 0;
+    party = party.map((member, index) => {
+      const growth = applyBeastXp(member, index === 0 ? xp : companionXp);
+      if (growth.toLevel > growth.fromLevel) {
+        levelUps.push(growth);
+      }
+      return growth.beast;
+    });
     chenxi.battles.wins++;
     if (thug) {
       chenxi.battles.thugWins++;
@@ -611,12 +620,17 @@ export function settleBattle(battle: Battle, random = Math.random) {
     if (chenxi.job !== "社工")
       penalty = Math.floor(save.cash * tuning.defeatCash);
   }
+  const beastLevelUp =
+    levelUps.find((growth) => growth.beast.id === party[0]?.id) ?? null;
   return {
-    save: {
-      ...save,
-      cash: Math.max(0, save.cash + cash + bonus - penalty),
-      chenxi,
-    },
+    save: withParty(
+      {
+        ...save,
+        cash: Math.max(0, save.cash + cash + bonus - penalty),
+        chenxi,
+      },
+      party,
+    ),
     cash,
     xp,
     drop,
@@ -624,5 +638,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     bonus,
     upgraded: beastLevelUp?.beast ?? null,
     beastLevelUp,
+    companionXp,
+    levelUps,
   };
 }

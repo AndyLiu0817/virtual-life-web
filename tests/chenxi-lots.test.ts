@@ -24,9 +24,12 @@ const city = enterChenxi(
     bloodType: "A",
   }),
 );
-city.chenxi.beast = { species: starters[0], level: 1, xp: 0 };
+city.chenxi.beastSeq = 1;
+city.chenxi.beast = { id: "b1", species: starters[0], level: 1, xp: 0 };
+city.chenxi.party = [city.chenxi.beast];
+const duplicate = { ...city.chenxi.beast, id: "b2" };
 const [tile] = chenxiLot.tiles;
-const reserve = { species: starters[1], level: 5, xp: 17 };
+const reserve = { id: "b3", species: starters[1], level: 5, xp: 17 };
 const lot = { ...reserve, owner: rivalOwner, invested: 6003 };
 const seed = (cash: number, owner = rivalOwner, level = reserve.level) => ({
   ...city,
@@ -94,26 +97,27 @@ describe("靈獸格", () => {
   it("放置排除主力，投資和收回保留等級與經驗", () => {
     const economy = {
       ...city.chenxi.economy,
-      beastHouse: [city.chenxi.beast!, reserve],
+      beastHouse: [duplicate, reserve],
     };
     const save = {
       ...city,
       cash: chenxiLot.investCost,
-      chenxi: { ...city.chenxi, economy },
+      chenxi: { ...city.chenxi, beastSeq: 3, economy },
     };
     expect(placeableBeasts(save).map(({ species }) => species)).toEqual([
+      duplicate.species,
       reserve.species,
     ]);
-    expect(placeBeast(save, tile, 0)).toBe(save);
-    const placed = placeBeast(save, tile, 1);
+    expect(placeBeast(save, tile, city.chenxi.beast!.id)).toBe(save);
+    const placed = placeBeast(save, tile, reserve.id);
     expect(placed.cash).toBe(save.cash - chenxiLot.placeCost);
-    expect(placed.chenxi.economy.beastHouse).toEqual([city.chenxi.beast]);
+    expect(placed.chenxi.economy.beastHouse).toEqual([duplicate]);
     expect(placed.chenxi.economy.lots[tile]).toEqual({
       ...reserve,
       owner: "player",
       invested: 0,
     });
-    expect(placeBeast(placed, tile, 0)).toBe(placed);
+    expect(placeBeast(placed, tile, city.chenxi.beast!.id)).toBe(placed);
     const poor = { ...placed, cash: chenxiLot.investCost - 1 };
     expect(investInLot(poor, tile)).toBe(poor);
     const max = seed(chenxiLot.investCost, "player", chenxiLot.levelCap);
@@ -144,7 +148,8 @@ describe("靈獸格", () => {
   it("除錯只補齊兩隻非主力的起始靈獸", () => {
     const debug = grantDebugBeasts(city);
     expect(debug.chenxi.economy.beastHouse).toEqual(
-      starters.slice(1).map((species) => ({
+      starters.slice(1).map((species, index) => ({
+        id: `b${index + 2}`,
         species,
         level: chenxiLot.debugLevel,
         xp: chenxiLot.debugXp,

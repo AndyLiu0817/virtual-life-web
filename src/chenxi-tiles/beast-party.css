@@ -1,0 +1,143 @@
+.chenxi-a-bag.beast-page[open] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.beast-party-navigation:has(.beast-party-tabs[hidden]) {
+  display: none;
+}
+.chenxi-a-bag.beast-page[open]:has(.beast-party-tabs[hidden]) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.beast-party-navigation .beast-party-status:not(:empty) {
+  margin-top: 0.5rem;
+}
+.beast-party-tabs,
+.beast-card-actions,
+.beast-capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.beast-party-tabs[hidden],
+.beast-party-status:empty {
+  display: none;
+}
+.beast-party-tabs button[aria-selected="true"] {
+  background: #2c614d;
+  color: #fffdf6;
+}
+.beast-page,
+.beast-page .beast-page-content,
+.beast-party-growth,
+.beast-capture {
+  overflow-wrap: anywhere;
+}
+.beast-page .beast-page-content {
+  min-width: 0;
+  overflow: auto;
+}
+.beast-page-content .beast-card {
+  min-width: 0;
+}
+.beast-page-content .beast-card + .beast-card {
+  margin-top: 0.65rem;
+}
+.beast-card-actions,
+.beast-lot-note {
+  grid-column: 1 / -1;
+}
+.beast-card-actions {
+  align-items: center;
+}
+.beast-card-actions button {
+  max-width: 100%;
+  white-space: normal;
+}
+.beast-badge-lead,
+.beast-badge-lot {
+  justify-self: start;
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.5rem;
+  background: #e8f3e9;
+  color: #22533d;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.beast-badge-lot {
+  background: #f4ead5;
+  color: #5e441d;
+}
+.beast-party-growth ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.beast-capture[open] {
+  width: min(calc(100% - 1rem), 28rem);
+  max-height: calc(100dvh - 1rem);
+  display: grid;
+  gap: 0.65rem;
+  overflow: auto;
+  text-align: center;
+}
+.beast-capture-portrait {
+  --base-beast-height: min(25dvh, 170px);
+  position: relative;
+  overflow: hidden;
+  height: min(34dvh, 220px);
+  min-height: 0;
+}
+.beast-capture-portrait > :not(.beast-capture-burst) {
+  position: relative;
+}
+.beast-capture-actions {
+  justify-content: center;
+}
+.beast-capture-actions button {
+  min-height: 44px;
+}
+.beast-capture-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+.beast-capture-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--element) 0%, transparent 62%),
+    repeating-conic-gradient(
+      from 0deg,
+      transparent 0deg 39deg,
+      var(--element) 41deg 44deg,
+      transparent 45deg
+    );
+  mask-image: radial-gradient(circle, #000, transparent 70%);
+  animation: beast-capture-burst 700ms ease-out both;
+}
+.beast-capture-burst[data-result="fail"] {
+  background: radial-gradient(
+    ellipse,
+    #787d83aa 0%,
+    #a4a9ad55 32%,
+    transparent 63%
+  );
+  animation-duration: 400ms;
+}
+@keyframes beast-capture-burst {
+  from {
+    opacity: 0.8;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beast-capture-burst {
+    animation: none;
+    opacity: 0.45;
+  }
+}

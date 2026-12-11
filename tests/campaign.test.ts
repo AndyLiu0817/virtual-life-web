@@ -42,8 +42,8 @@ it("結算按隻數計，較低及同評價分都保留原紀錄", () => {
   const save = qualifiedBossFixture();
   const first = chenxiRating(save);
   save.chenxi.economy.beastHouse = [
-    { species: "qinglv", level: 2, xp: 0 },
-    { species: "qinglv", level: 3, xp: 0 },
+    { id: "b3", species: "qinglv", level: 2, xp: 0 },
+    { id: "b2", species: "qinglv", level: 3, xp: 0 },
   ];
   expect(chenxiRating(save).caught).toBe(3);
   const withRating = recordChenxiRating(save, first);
@@ -60,6 +60,7 @@ it("只將玩家街區及靈獸格資產變現，帶走收藏與旗標", () => {
   const save = qualifiedBossFixture();
   const name = jobByName(save.chenxi.job).name;
   const lot = {
+    id: "b23",
     owner: "player",
     species: "xishu",
     level: 15,
@@ -68,7 +69,7 @@ it("只將玩家街區及靈獸格資產變現，帶走收藏與旗標", () => {
   };
   save.chenxi.economy.lots = {
     "1": lot,
-    "2": { ...lot, owner: "rival", invested: 9999 },
+    "2": { ...lot, id: "b24", owner: "rival", invested: 9999 },
   };
   save.chenxi.districts["3"] = { owner: "rival", level: 1, invested: 9999 };
   save.chenxi.shadow.cash = 999999;
@@ -84,7 +85,10 @@ it("只將玩家街區及靈獸格資產變現，帶走收藏與旗標", () => {
     items: save.chenxi.economy.items,
     gear: save.chenxi.economy.gear,
     spouse: null,
-    beasts: [save.chenxi.beast, { species: "xishu", level: 15, xp: 3 }],
+    beasts: [
+      save.chenxi.beast,
+      { id: lot.id, species: "xishu", level: 15, xp: 3 },
+    ],
     flags: endingFlags(save),
   });
 });

@@ -22,7 +22,7 @@ const ready: Save = {
   chenxi: {
     ...base.chenxi,
     introSeen: true,
-    beast: { species: "shuoxin", level: 1, xp: 0 },
+    beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
     story: { ...base.chenxi.story, shadowIntroSeen: true, awakened: true },
   },
 };
