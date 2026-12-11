@@ -845,6 +845,14 @@
   }
 }
 
+/* The purchase confirmation can show the first autosave notice as the delta fades. */
+[data-board-stage="chenxi"] .hud-bottom #notice {
+  min-height: 1.5em;
+}
+[data-board-stage="chenxi"] .hud-bottom #notice:empty {
+  display: block;
+}
+
 [data-board-stage="chenxi"] .hud-cash {
   position: relative;
 }

@@ -174,12 +174,8 @@ for (const viewport of polishViewports) {
       const save = { ...bossFixture(), cash: 200000 };
       if (width === 360) save.deity = { id: "gold-maiden", remainingTurns: 5 };
       await loadPolishSave(page, save);
-      // Prime the normal save notice so it has the same layout before and after buying.
-      await jumpPolishTile(page, 1);
-      await button(page, "放棄").click();
-      await expect(page.locator(".hud-bottom #notice")).toHaveText(
-        "已自動存檔。",
-      );
+      const notice = page.locator(".hud-bottom #notice");
+      await expect(notice).toBeEmpty();
       await jumpPolishTile(page, 1);
       const buy = button(page, "買下");
       await expect(buy).toBeEnabled();
@@ -239,6 +235,7 @@ for (const viewport of polishViewports) {
       }
       // Close the purchase confirmation for an unobstructed HUD screenshot.
       await button(page.locator(".board-dialog[open]"), "確定").click();
+      await expect(notice).toHaveText("已自動存檔。");
       await capture(page, "cash-delta");
       await delta.evaluate((el) => {
         for (const animation of el.getAnimations()) animation.play();
