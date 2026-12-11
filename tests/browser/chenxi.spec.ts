@@ -400,6 +400,10 @@ test("迷途使減一步並在岔口隨機選路", async ({ page }) => {
   await page.getByRole("button", { name: "自動戰鬥" }).click();
   await expect(page.locator(".board-routes")).toBeHidden();
   await finishBattle(page);
+  await page
+    .getByRole("dialog", { name: "收服靈獸" })
+    .getByRole("button", { name: "放過牠" })
+    .click();
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect((await saved(page)).boardTile).toBe(54);
   expect((await saved(page)).deity).toBeNull();
