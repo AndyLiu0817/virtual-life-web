@@ -2,6 +2,7 @@ import { ratingTable } from "../data/boss-tuning";
 import type { ChenxiRating } from "./boss-schema";
 import { lotValue } from "./chenxi-lots";
 import { mainlineFlags } from "./chenxi-mainline";
+import { stockIds } from "../data/chenxi-stocks";
 import type { Save } from "./saves";
 
 const properties = (save: Save) => ({
@@ -25,12 +26,20 @@ export function endingFlags(save: Save) {
   };
 }
 
+export function stockValue(save: Save) {
+  return stockIds.reduce((value, id) => {
+    const { player, price } = save.chenxi.stocks.market[id];
+    return value + player * price;
+  }, 0);
+}
+
 export function totalAssets(save: Save) {
   const { districts, lots } = properties(save);
   return (
     save.cash +
     districts.reduce((value, { invested }) => value + invested, 0) +
-    lots.reduce((value, lot) => value + lotValue(lot), 0)
+    lots.reduce((value, lot) => value + lotValue(lot), 0) +
+    stockValue(save)
   );
 }
 

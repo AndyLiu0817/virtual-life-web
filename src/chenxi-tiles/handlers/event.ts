@@ -1,12 +1,25 @@
 import { chenxiEvent } from "../../data/chenxi-economy";
-import { openAudioDialog } from "../../audio";
+import { openAudioDialog, playEffect } from "../../audio";
 import { changeText, eventPresentation } from "../../event-view";
 import { drawChenxiEvent } from "../../game/chenxi-events";
+import { drawStockNews } from "../../game/chenxi-stocks";
+import { money } from "../dialog";
 import type { ChenxiTileHandler } from "../registry";
 
 export default {
   kind: "event",
-  async play({ app, getSave, commit }) {
+  async play({ app, getSave, commit, prompt }) {
+    const news = drawStockNews(getSave());
+    if (news) {
+      commit(news.save);
+      playEffect(news.good ? "event_good" : "event_bad");
+      const change = `${news.good ? "＋" : "−"}${Math.abs(news.pct) * 100}%`;
+      await prompt(
+        `股市快訊・${news.name}`,
+        `${news.text}\n股價 ${money(news.before)} → ${money(news.after)}（${change}）`,
+      );
+      return;
+    }
     const { save, outcome, jobBonus } = drawChenxiEvent(getSave());
     commit(save);
     const presentation = await eventPresentation(

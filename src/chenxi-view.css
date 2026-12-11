@@ -135,7 +135,7 @@
   }
 }
 
-.board-dialog:has(.chenxi-intro-portrait) .board-detail {
+[data-board-stage="chenxi"] .board-detail {
   white-space: pre-line;
 }
 

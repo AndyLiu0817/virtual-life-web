@@ -1,0 +1,171 @@
+.chenxi-a-stocks[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "header close" "list list" "summary summary";
+  gap: 0.6rem 0;
+  width: min(calc(100% - 1rem), 1030px);
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
+  overflow: hidden;
+}
+
+.chenxi-a-stocks .chenxi-a-header {
+  grid-area: header;
+  justify-content: flex-start;
+  gap: 0.35rem 1.25rem;
+}
+
+.chenxi-stk-close {
+  grid-area: close;
+  border-bottom: 1px solid #c7d4c3;
+}
+
+.chenxi-a-stocks button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.chenxi-stk-fee,
+.chenxi-stk-net,
+.chenxi-stk-help {
+  color: #425c4d;
+  font-size: 0.85rem;
+}
+
+.chenxi-stk-cash,
+.chenxi-stk-totals {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chenxi-stk-list {
+  grid-area: list;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  overflow: auto;
+  padding: 0.25rem;
+}
+
+.chenxi-stk-list:focus-visible {
+  outline: 2px solid #466c95;
+  outline-offset: -2px;
+}
+
+.chenxi-stk-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.35fr)
+    minmax(0, 1.1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #c7d4c3;
+  border-radius: 12px;
+  background: #fffef6;
+  overflow-wrap: anywhere;
+}
+
+.chenxi-stk-quote {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.chenxi-stk-icon-slot,
+.chenxi-stock-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.chenxi-stk-chart {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+.chenxi-stk-trend,
+.chenxi-stk-change {
+  color: #425c4d;
+}
+
+[data-direction="up"] .chenxi-stk-change,
+.chenxi-stk-trend[data-direction="up"] {
+  color: #9d322e;
+}
+
+[data-direction="down"] .chenxi-stk-change,
+.chenxi-stk-trend[data-direction="down"] {
+  color: #236141;
+}
+
+.chenxi-stk-holdings {
+  font-size: 0.9rem;
+}
+
+.chenxi-stk-majority {
+  display: inline-block;
+  border-radius: 0.5rem;
+  padding: 0 0.35rem;
+  color: #62471a;
+  background: #f5e6b4;
+}
+
+.chenxi-stk-trades {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.chenxi-stk-trades div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  gap: 0.25rem;
+}
+
+.chenxi-stk-trades button {
+  padding-inline: 0.15rem;
+}
+
+.chenxi-stk-summary {
+  grid-area: summary;
+  padding-top: 0.35rem;
+  border-top: 1px solid #c7d4c3;
+}
+
+.chenxi-stk-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .chenxi-a-stocks[open] {
+    grid-template-areas: "header header" "list list" "summary close";
+    gap: 0.5rem;
+  }
+  .chenxi-stk-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.5rem 0.65rem;
+    gap: 0.35rem;
+  }
+  .chenxi-stk-close {
+    align-self: end;
+    border: 0;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 380px) {
+  .chenxi-a-stocks[open] {
+    padding: 0.65rem;
+    gap: 0.35rem;
+  }
+  .chenxi-stk-row {
+    padding: 0.4rem 0.5rem;
+    gap: 0.25rem;
+  }
+}
