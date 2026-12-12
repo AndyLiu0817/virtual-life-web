@@ -1,4 +1,5 @@
 import { playEffect } from "../../audio";
+import { cardThumbnail, removeFailedCardImage } from "../../battle-card-face";
 import { cardSummary } from "../../battle-view";
 import { beastGear, heroGear, shopItems } from "../../data/chenxi-economy";
 import {
@@ -22,7 +23,7 @@ import type { ChenxiTileHandler } from "../registry";
 
 function productInfo(product: Product) {
   if (product.kind === "card")
-    return `<div class="chenxi-a-product">${cardSummary(product.id)}</div>`;
+    return `<div class="chenxi-a-product has-icon" data-card-id="${product.id}">${cardThumbnail(product.id)}${cardSummary(product.id)}</div>`;
   if (product.kind === "heal") {
     const item = shopItems[product.id];
     const detail =
@@ -82,6 +83,7 @@ export default {
     }
     const stock = dialog.querySelector<HTMLElement>(".chenxi-a-stock")!;
     stock.addEventListener("error", removeFailedGearIcon, true);
+    stock.addEventListener("error", removeFailedCardImage, true);
     const sellButton = dialog.querySelector<HTMLButtonElement>("[data-sell]")!;
     const nav = dialog.querySelector("nav")!;
 

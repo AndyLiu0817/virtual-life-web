@@ -125,7 +125,9 @@ for (const [orientation, viewport] of [
       await expect(shop.locator(".has-icon")).toHaveCount(3);
       await shop.getByRole("button", { name: "卡片" }).click();
       await expect(shop.locator(gearIcons)).toHaveCount(0);
-      await expect(shop.locator(".has-icon")).toHaveCount(0);
+      await expect(shop.locator(".has-icon:not([data-card-id])")).toHaveCount(
+        0,
+      );
       await shop.getByRole("button", { name: "裝備" }).click();
       await expectIcons(shop.locator("article"), gearStock.length);
       for (const name of ["武器", "防具", "爪套", "護甲", "羽鈴"]) {

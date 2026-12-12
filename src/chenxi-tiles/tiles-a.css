@@ -213,8 +213,19 @@
   column-gap: 0.65rem;
   align-items: center;
 }
-.chenxi-a-product.has-icon .chenxi-gear-icon {
+.chenxi-a-product.has-icon > :is(.chenxi-gear-icon, .battle-card-thumbnail) {
   grid-row: 1 / span 2;
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .chenxi-a-shop article:has(.chenxi-a-product[data-card-id]) {
+    align-items: center;
+  }
+  .chenxi-a-shop .chenxi-a-product[data-card-id] {
+    grid-column: 1 / -1;
+  }
+  .chenxi-a-shop article:has(.chenxi-a-product[data-card-id]) button {
+    grid-area: 2 / 2;
+  }
 }
 .chenxi-a-bag article.has-icon {
   grid-template-columns: 48px minmax(0, 1fr) auto;

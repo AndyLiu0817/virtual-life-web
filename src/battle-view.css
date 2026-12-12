@@ -126,6 +126,16 @@
 .battle-collection li {
   padding: 6px;
 }
+.battle-collection li[data-card-id] {
+  grid-template-columns: 48px minmax(0, 1fr);
+  justify-items: start;
+  column-gap: 0.65rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.battle-collection .battle-card-thumbnail {
+  grid-row: 1 / span 2;
+}
 @media (max-width: 500px) {
   .battle-starters {
     grid-template-columns: 1fr;

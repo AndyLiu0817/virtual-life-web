@@ -85,6 +85,18 @@
   height: auto;
   inset: 0 auto auto 0;
 }
+.battle-card-thumbnail {
+  box-sizing: border-box;
+  align-self: center;
+  width: 48px;
+  aspect-ratio: 1;
+  border-width: 2px;
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--card-rim) 24%, #ead9b9);
+}
+.battle-card-thumbnail .battle-card-element {
+  width: 20px;
+}
 .battle-card-markers {
   z-index: 2;
   inset: auto 1px 1px auto;

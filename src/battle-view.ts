@@ -37,7 +37,13 @@ import {
   evaluateSelection,
   normalCardRestrictions,
 } from "./game/battle-hand";
-import { cardFace, cardRim, shortEffects } from "./battle-card-face";
+import {
+  cardFace,
+  cardRim,
+  cardThumbnail,
+  removeFailedCardImage,
+  shortEffects,
+} from "./battle-card-face";
 import { battleTimerEnabled } from "./battle-settings";
 import "./battle-view.css";
 import "./battle-motion.css";
@@ -54,18 +60,7 @@ function modal(parent: HTMLElement, label: string, required = false) {
   const dialog = document.createElement("dialog");
   dialog.className = "battle-view";
   dialog.setAttribute("aria-label", label);
-  dialog.addEventListener(
-    "error",
-    (event) => {
-      const image = event.target;
-      if (
-        image instanceof HTMLImageElement &&
-        image.matches(".battle-card-art, .battle-card-element")
-      )
-        image.remove();
-    },
-    true,
-  );
+  dialog.addEventListener("error", removeFailedCardImage, true);
   if (required)
     dialog.addEventListener("cancel", (event) => event.preventDefault());
   parent.append(dialog);
@@ -105,7 +100,10 @@ export function showHand(parent: HTMLElement, hand: string[]) {
   dialog.innerHTML = `<main class="battle-panel"><h2>戰鬥卡</h2><ul class="battle-collection">${
     hand
       .filter(isCardId)
-      .map((id) => `<li>${cardSummary(id)}</li>`)
+      .map(
+        (id) =>
+          `<li data-card-id="${id}">${cardThumbnail(id)}${cardSummary(id)}</li>`,
+      )
       .join("") || "<li>目前沒有戰鬥卡。</li>"
   }</ul><form method="dialog"><button autofocus>關閉</button></form></main>`;
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
