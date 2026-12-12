@@ -1,0 +1,210 @@
+{
+ "note": "Chenxi career art. Game job key = name (Chinese). Files: art/jobs/<id>/{boy,girl}-{portrait(256x256),stand(h1024 full body),pawn(232x394 board pawn)}.webp",
+ "jobs": [
+  {
+   "id": "assistant",
+   "name": "助理",
+   "tier": 1
+  },
+  {
+   "id": "chef",
+   "name": "廚師",
+   "tier": 1
+  },
+  {
+   "id": "clerk",
+   "name": "門市",
+   "tier": 1
+  },
+  {
+   "id": "engineer_asst",
+   "name": "工程助理",
+   "tier": 1
+  },
+  {
+   "id": "flight_attendant",
+   "name": "空服員",
+   "tier": 1
+  },
+  {
+   "id": "guard",
+   "name": "保全",
+   "tier": 1
+  },
+  {
+   "id": "nurse",
+   "name": "護理師",
+   "tier": 1
+  },
+  {
+   "id": "warehouse",
+   "name": "倉管",
+   "tier": 1
+  },
+  {
+   "id": "accountant",
+   "name": "會計",
+   "tier": 2
+  },
+  {
+   "id": "beautician",
+   "name": "美容師",
+   "tier": 2
+  },
+  {
+   "id": "detective",
+   "name": "徵信偵探",
+   "tier": 2
+  },
+  {
+   "id": "engineer",
+   "name": "工程師",
+   "tier": 2
+  },
+  {
+   "id": "firefighter",
+   "name": "消防員",
+   "tier": 2
+  },
+  {
+   "id": "mechanic",
+   "name": "修護技工",
+   "tier": 2
+  },
+  {
+   "id": "photographer",
+   "name": "攝影師",
+   "tier": 2
+  },
+  {
+   "id": "programmer",
+   "name": "程式設計師",
+   "tier": 2
+  },
+  {
+   "id": "researcher",
+   "name": "研究員",
+   "tier": 2
+  },
+  {
+   "id": "sales",
+   "name": "業務",
+   "tier": 2
+  },
+  {
+   "id": "social_worker",
+   "name": "社工",
+   "tier": 2
+  },
+  {
+   "id": "teacher",
+   "name": "老師",
+   "tier": 2
+  },
+  {
+   "id": "athlete",
+   "name": "職業運動員",
+   "tier": 3
+  },
+  {
+   "id": "cpa",
+   "name": "會計師",
+   "tier": 3
+  },
+  {
+   "id": "doctor",
+   "name": "醫師",
+   "tier": 3
+  },
+  {
+   "id": "entrepreneur",
+   "name": "創業家",
+   "tier": 3
+  },
+  {
+   "id": "esports",
+   "name": "電競選手",
+   "tier": 3
+  },
+  {
+   "id": "idol",
+   "name": "偶像",
+   "tier": 3
+  },
+  {
+   "id": "lawyer",
+   "name": "律師",
+   "tier": 3
+  },
+  {
+   "id": "psychologist",
+   "name": "心理師",
+   "tier": 3
+  },
+  {
+   "id": "realtor",
+   "name": "房仲",
+   "tier": 3
+  },
+  {
+   "id": "reporter",
+   "name": "記者",
+   "tier": 3
+  },
+  {
+   "id": "stylist",
+   "name": "造型師",
+   "tier": 3
+  },
+  {
+   "id": "swat",
+   "name": "特勤警察",
+   "tier": 3
+  },
+  {
+   "id": "beastmaster",
+   "name": "馭獸師",
+   "tier": 4
+  },
+  {
+   "id": "seer",
+   "name": "預知者",
+   "tier": 4
+  },
+  {
+   "id": "shadowweaver",
+   "name": "織影者",
+   "tier": 4
+  },
+  {
+   "id": "sinwarden",
+   "name": "鎮罪使",
+   "tier": 4
+  },
+  {
+   "id": "spirithealer",
+   "name": "靈醫",
+   "tier": 4
+  },
+  {
+   "id": "spiritknight",
+   "name": "靈甲戰士",
+   "tier": 4
+  },
+  {
+   "id": "spiritwarden",
+   "name": "靈域守",
+   "tier": 4
+  },
+  {
+   "id": "timewalker",
+   "name": "時空行者",
+   "tier": 4
+  },
+  {
+   "id": "lingzun",
+   "name": "靈尊",
+   "tier": 5
+  }
+ ]
+}
