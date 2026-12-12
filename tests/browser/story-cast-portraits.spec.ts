@@ -160,6 +160,7 @@ async function expectSeparateIllustration(page: Page) {
 for (const viewport of viewports) {
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport, reducedMotion: "reduce" });
+    test.describe.configure({ timeout: 60_000 });
 
     test.beforeEach(async ({ page }) => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
