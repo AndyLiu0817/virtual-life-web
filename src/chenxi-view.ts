@@ -1,3 +1,4 @@
+import { jobArt, preloadJobArt } from "./chenxi-job-art";
 import {
   offerCapture,
   offerGuardianChallenge,
@@ -169,6 +170,7 @@ export function bindChenxiTurns(
   app.querySelector(".stage")!.append(tree);
   app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () => {
     const save = getSave();
+    const fallback = jobArt("", save.gender, "portrait").url;
     const tiers = ["起始", "第一層", "第二層", "第三層", "靈能", "最終職業"];
     tree.innerHTML = `<form method="dialog"><header><h2 id="chenxi-tree-title">晨曦市轉職樹</h2>
       <button autofocus class="action">關閉</button></header>
@@ -185,19 +187,120 @@ export function bindChenxiTurns(
                   job.name === save.chenxi.job
                     ? "現職"
                     : restriction || "已解鎖";
-                return `<li><strong>${job.name}</strong> <span>${status}</span>
+                const portrait = jobArt(job.name, save.gender, "portrait");
+                return `<li data-restricted="${Boolean(restriction) && job.name !== save.chenxi.job}">
+        <img class="chenxi-tree-portrait" data-src="${portrait.url}" ${portrait.fallback ? "" : `data-fallback="${fallback}"`} width="44" height="44" loading="lazy" decoding="async" alt="">
+        <div><strong>${job.name}</strong> <span>${status}</span>
         ${job.tier === 4 && save.ending === "universityExamFail" && job.examLocked ? "<span>聯考未錄取，前置職業受限</span>" : ""}
-        ${requirements(job) ? `<small>${requirements(job)}</small>` : ""}</li>`;
+        ${requirements(job) ? `<small>${requirements(job)}</small>` : ""}</div></li>`;
               })
               .join("")}</ul></section>`,
         )
         .join("")}</div></form>`;
     openAudioDialog(tree);
+    const listeners = new AbortController();
+    tree.addEventListener(
+      "error",
+      ({ target }) => {
+        if (!(target instanceof HTMLImageElement)) return;
+        const fallback = target.dataset.fallback;
+        if (!fallback) return;
+        delete target.dataset.fallback;
+        target.src = fallback;
+      },
+      { capture: true, signal: listeners.signal },
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting || !(target instanceof HTMLImageElement))
+            continue;
+          target.src = target.dataset.src!;
+          observer.unobserve(target);
+        }
+      },
+      { root: tree.querySelector(".chenxi-tree-list") },
+    );
+    tree
+      .querySelectorAll(".chenxi-tree-portrait")
+      .forEach((image) => observer.observe(image));
+    tree.addEventListener(
+      "close",
+      () => {
+        observer.disconnect();
+        listeners.abort();
+      },
+      { once: true },
+    );
   };
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
   app.querySelector<HTMLButtonElement>("#chenxi-stocks")!.onclick = () =>
     void run(() => showStocks(app, getSave, commit), false);
+
+  const promptHeading = app.querySelector("#board-prompt")!;
+  function promptPortrait() {
+    const img = document.createElement("img");
+    img.className = "chenxi-job-prompt-portrait";
+    img.width = img.height = 256;
+    img.alt = "";
+    img.decoding = "async";
+    promptHeading.before(img);
+    return img;
+  }
+
+  async function chooseJob(available: ChenxiJob[], gender: Save["gender"]) {
+    const selection = () =>
+      prompt(
+        "選擇新職業",
+        available.length ? "轉職後從第 1 級開始。" : "目前沒有符合條件的職業。",
+        [...available.map(({ name }) => name), "返回升遷"],
+      );
+    if (!available.length) return selection();
+    const img = promptPortrait();
+    const dialog = promptHeading.closest("dialog")!;
+    dialog.classList.add("chenxi-job-choices");
+    const listeners = new AbortController();
+    let preview: ChenxiJob | undefined;
+    async function showPreview(job: ChenxiJob | undefined) {
+      if (job === preview) return;
+      preview = job;
+      if (!job) {
+        img.removeAttribute("src");
+        return;
+      }
+      await preloadJobArt(job.name, gender, "portrait");
+      if (job === preview && img.isConnected)
+        img.src = jobArt(job.name, gender, "portrait").url;
+    }
+    const updatePreview = (event: Event) => {
+      if (event.target instanceof HTMLButtonElement)
+        void showPreview(available[Number(event.target.value)]);
+    };
+    dialog.addEventListener("focusin", updatePreview, {
+      signal: listeners.signal,
+    });
+    dialog.addEventListener("pointerover", updatePreview, {
+      signal: listeners.signal,
+    });
+    try {
+      return await selection();
+    } finally {
+      listeners.abort();
+      dialog.classList.remove("chenxi-job-choices");
+      img.remove();
+    }
+  }
+
+  async function jobNotice(save: Save, heading: string) {
+    const img = promptPortrait();
+    img.src = jobArt(save.chenxi.job, save.gender, "portrait").url;
+    try {
+      await prompt(heading);
+    } finally {
+      img.remove();
+    }
+  }
 
   async function work() {
     const before = getSave();
@@ -215,16 +318,16 @@ export function bindChenxiTurns(
       ["轉職", "不轉職、看升遷"],
     );
     if (choice === 0) {
-      const index = await prompt(
-        "選擇新職業",
-        available.length ? "轉職後從第 1 級開始。" : "目前沒有符合條件的職業。",
-        [...available.map(({ name }) => name), "返回升遷"],
-      );
+      const index = await chooseJob(available, before.gender);
       if (available[index]) {
         const next = changeJob(getSave(), available[index]);
         const changed = withEconomy(next, next.chenxi.economy);
+        await Promise.all([
+          preloadJobArt(changed.chenxi.job, changed.gender, "pawn"),
+          preloadJobArt(changed.chenxi.job, changed.gender, "portrait"),
+        ]);
         commit(changed);
-        await prompt(`轉職成功・${title(changed)}`);
+        await jobNotice(changed, `轉職成功・${title(changed)}`);
         return;
       }
     }
@@ -236,8 +339,13 @@ export function bindChenxiTurns(
       same: "職級維持",
       bonus: "績優獎金",
     };
+    const heading = `${labels[result.result]}・${title(result.save)}`;
+    if (result.result === "up" || result.result === "down") {
+      await jobNotice(result.save, heading);
+      return;
+    }
     await prompt(
-      `${labels[result.result]}・${title(result.save)}`,
+      heading,
       "bonus" in result && result.bonus
         ? `獎金 ${money(result.bonus.gross)}，入帳 ${money(result.bonus.received)}。`
         : "",

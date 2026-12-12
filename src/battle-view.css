@@ -354,6 +354,9 @@
   height: var(--actor-height);
   max-width: none;
 }
+.battle-hero[data-job-art] .battle-actor-visual {
+  grid-template-columns: minmax(0, 1fr);
+}
 .battle-actor[data-sprite] {
   --sprite-display-height: calc(var(--beast-base-height) * var(--sprite-scale));
   width: calc(var(--sprite-display-height) * var(--sprite-aspect));

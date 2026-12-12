@@ -5,8 +5,7 @@ import { shopItems } from "./data/chenxi-economy";
 import { battleItemIds } from "./game/chenxi-items";
 import { cityChoice } from "./chenxi-tiles/dialog";
 import { itemIcon } from "./chenxi-tiles/gear-icon";
-import boy from "./board-art/university/boy-stand.webp";
-import girl from "./board-art/university/girl-stand.webp";
+import { jobArt, preloadJobArt } from "./chenxi-job-art";
 import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
 import { openAudioDialog, playEffect } from "./audio";
 import { battleCards, isCardId, type CardId } from "./data/battle-cards";
@@ -169,6 +168,27 @@ export function playBattle(
   automatic: boolean,
   settle: () => Settlement,
 ) {
+  const { gender, chenxi } = battle.save;
+  const art = jobArt(chenxi.job, gender, "stand");
+  if (art.fallback) return renderBattle(parent, battle, automatic, settle, art);
+  return preloadJobArt(chenxi.job, gender, "stand").then(() =>
+    renderBattle(
+      parent,
+      battle,
+      automatic,
+      settle,
+      jobArt(chenxi.job, gender, "stand"),
+    ),
+  );
+}
+
+function renderBattle(
+  parent: HTMLElement,
+  battle: Battle,
+  automatic: boolean,
+  settle: () => Settlement,
+  heroArt: ReturnType<typeof jobArt>,
+) {
   const ally = battle.ally;
   const allySprite = ally && beastSprite(ally.name);
   const hunterArsenal: Record<string, string> = {
@@ -182,7 +202,7 @@ export function playBattle(
   const enemySprite = beastSprite(
     hunterArsenal[battle.enemy.name] ?? battle.enemy.name,
   );
-  const heroFrames = actionFrames(battle.save.gender);
+  const heroFrames = heroArt.fallback ? actionFrames(battle.save.gender) : "";
   const allyFrames = allySprite ? actionFrames(allySprite.name) : "";
   const enemyName = enemySprite?.name ?? battle.enemy.name;
   const owner = enemyName === battle.enemy.name ? "" : battle.enemy.name;
@@ -329,7 +349,7 @@ export function playBattle(
               <small>${enemyName}</small><div class="battle-hits"></div>
             </div>
             ${ally ? `<div class="battle-actor battle-ally" ${allySprite ? spriteSizing(allySprite) : ""}><div class="battle-actor-visual">${allySprite ? spriteMarkup(allySprite, "ally", allyFrames) : icon(ally.element)}</div><small>${ally.name}</small><strong data-assist>${ally.name} 助攻</strong></div>` : ""}
-            <div class="battle-actor battle-hero"><div class="battle-actor-visual"><img class="battle-hero-stand" src="${battle.save.gender === "girl" ? girl : boy}" alt="">${heroFrames}</div><div class="battle-hits"></div></div>
+            <div class="battle-actor battle-hero"${heroArt.fallback ? "" : " data-job-art"}><div class="battle-actor-visual"><img class="battle-hero-stand" src="${heroArt.url}" alt="">${heroFrames}</div><div class="battle-hits"></div></div>
           </div>
           <div class="battle-spotlight" aria-live="polite">
             ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}

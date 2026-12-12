@@ -207,6 +207,17 @@
   animation: commute-blink 180ms steps(2, end) infinite alternate;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .commute-token.player[data-job-art][data-stunned="false"] img {
+    animation: commute-job-stride 240ms ease-in-out infinite;
+  }
+}
+@keyframes commute-job-stride {
+  50% {
+    translate: 0 -3%;
+  }
+}
+
 @keyframes commute-blink {
   to {
     opacity: 0.42;
