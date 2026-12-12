@@ -1,42 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chenxiStory } from "../../src/data/chenxi-story";
-import { enterChenxi } from "../../src/game/chenxi";
-import { createSave, type Save } from "../../src/game/saves";
+import type { Save } from "../../src/game/saves";
+import { jump, load, ready, script, skip, slot } from "./chenxi-story-fixtures";
 import {
   clueCgRequests,
   expectFatherClueCg,
   scriptBackground,
 } from "./father-clue-fixtures";
 
-const slot = "virtual-life-web:v3:slot:0";
-const city = enterChenxi({
-  ...createSave({
-    name: "林小晴",
-    gender: "girl",
-    birthday: { month: 5, day: 13 },
-    bloodType: "A",
-  }),
-  stage: "graduated",
-  education: "university",
-  ending: "universityGraduate",
-  cash: 100000,
-  stats: { fitness: 950, morality: 10, intellect: 500, charm: 10 },
-});
-const ready: Save = {
-  ...city,
-  turn: 14,
-  chenxi: {
-    ...city.chenxi,
-    introSeen: true,
-    beast: { id: "b1", species: "shuoxin", level: 30, xp: 0 },
-    story: {
-      ...city.chenxi.story,
-      shadowIntroSeen: true,
-      awakened: true,
-      gangChoice: "refuse",
-    },
-  },
-};
 const clues = [
   { id: "clue1", background: "library", portrait: "caibo", line: 1 },
   { id: "clue2", background: "riverside", portrait: "ayuan", line: 2 },
@@ -49,43 +20,7 @@ const variants = [
 const portraitPosition = ["38% 50%", "69% 50%", "35% 50%"];
 const landscapePosition = ["50% 50%", "90% 50%", "35% 50%"];
 
-const script = (page: Page) => page.locator(".chenxi-script[open]");
 const next = (page: Page) => script(page).locator(".chenxi-script-next");
-const skip = (page: Page) =>
-  script(page).getByRole("button", { name: "跳過", exact: true }).click();
-
-async function load(page: Page, save: Save) {
-  if (page.url() === "about:blank") {
-    await page.addInitScript(
-      ({ slot, save }) => {
-        if (!localStorage.getItem(slot))
-          localStorage.setItem(slot, JSON.stringify(save));
-        Math.random = () => 0;
-      },
-      { slot, save },
-    );
-    await page.goto("/?debug=chenxi");
-  } else {
-    await page.evaluate(
-      ({ slot, save }) => localStorage.setItem(slot, JSON.stringify(save)),
-      { slot, save },
-    );
-    await page.reload();
-  }
-  await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();
-  await page.locator("#use-0").click();
-  await expect(page.locator("#roll")).toBeEnabled();
-}
-
-async function jump(page: Page, tile: number) {
-  await expect(page.locator("#roll")).toBeEnabled();
-  await page.evaluate((tile) => {
-    const debug = window as unknown as {
-      __chenxiJump(tile: number): Promise<void>;
-    };
-    void debug.__chenxiJump(tile);
-  }, tile);
-}
 
 async function showScene(page: Page, id: string, text?: string) {
   await expect(script(page)).toHaveAttribute("data-scene", id);
@@ -350,7 +285,7 @@ test.describe("載入與動畫", () => {
     expect(errors).toEqual([]);
   });
 
-  test("夢境維持原取景，無性別分支時線索使用原背景", async ({ page }) => {
+  test("夢境使用直式專屬 CG，無性別分支時線索使用原背景", async ({ page }) => {
     await load(page, {
       ...ready,
       chenxi: {
@@ -360,7 +295,11 @@ test.describe("載入與動畫", () => {
     });
     await jump(page, chenxiStory.tiles[0]);
     await showScene(page, "dream1");
-    await expectBackdrop(page, "gate_dusk");
+    await expect(scriptBackground(script(page))).toHaveAttribute(
+      "src",
+      /cg_dream1_female_portrait(?:-[\w-]+)?\.jpg(?:\?.*)?$/,
+    );
+    await expect(script(page)).toHaveAttribute("data-cg", "true");
     await skip(page);
     await expect(page.locator("#roll")).toBeEnabled();
     await page.evaluate(async () => {
