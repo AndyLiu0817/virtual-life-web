@@ -153,6 +153,9 @@
 .hud-avatar .hud-hero {
   scale: 0.78;
 }
+.hud-avatar[data-job-art] .hud-hero {
+  scale: 0.9;
+}
 .hud-avatar-compact,
 .hud-avatar-mobile {
   display: none;

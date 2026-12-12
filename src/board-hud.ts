@@ -1,3 +1,4 @@
+import { jobArt } from "./chenxi-job-art";
 import { openAudioSettings } from "./audio-settings";
 import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
@@ -339,7 +340,13 @@ export function boardHud(root: HTMLElement, turns: number) {
     }
     avatars.forEach((element) => {
       const hero = element.querySelector<HTMLImageElement>(".hud-hero")!;
-      hero.src = sprite(`avatar-${save.gender}-${art}-${hero.dataset.size}`);
+      const size = hero.dataset.size === "128" ? 128 : 256;
+      const career = city
+        ? jobArt(save.chenxi.job, save.gender, "portrait", size)
+        : undefined;
+      const url = career?.url ?? sprite(`avatar-${save.gender}-${art}-${size}`);
+      element.toggleAttribute("data-job-art", career?.fallback === false);
+      if (hero.getAttribute("src") !== url) hero.src = url;
     });
 
     for (const [key, row] of statRows) {

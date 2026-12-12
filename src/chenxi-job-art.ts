@@ -1,0 +1,70 @@
+import manifest from "../art/jobs/jobs-manifest.json";
+
+type Gender = "boy" | "girl";
+type JobArtKind = "portrait" | "stand" | "pawn";
+type PortraitSize = 128 | 256;
+
+const urls = import.meta.glob<string>(
+  "../art/jobs/*/{boy,girl}-{portrait,stand,pawn}.webp",
+  { eager: true, import: "default", query: "?url&no-inline" },
+);
+const universityPawns = import.meta.glob<string>(
+  "./board-art/university/{boy,girl}-stand.webp",
+  { eager: true, import: "default", query: "?url" },
+);
+const universityPortraits = import.meta.glob<string>(
+  "../art/hud/avatar-{boy,girl}-uni-{128,256}.webp",
+  { eager: true, import: "default", query: "?url" },
+);
+const jobIds = new Map(manifest.jobs.map(({ name, id }) => [name, id]));
+const failedUrls = new Set<string>();
+const pending = new Map<string, Promise<void>>();
+
+export function jobArtId(jobName: string): string | undefined {
+  return jobIds.get(jobName);
+}
+
+export function jobArt(
+  jobName: string,
+  gender: Gender,
+  kind: JobArtKind,
+  portraitSize: PortraitSize = 256,
+): { url: string; fallback: boolean } {
+  const url = urls[`../art/jobs/${jobArtId(jobName)}/${gender}-${kind}.webp`];
+  if (url && !failedUrls.has(url)) return { url, fallback: false };
+  // The board keeps the original university win and walk poses for this fallback.
+  return {
+    url:
+      kind === "portrait"
+        ? universityPortraits[
+            `../art/hud/avatar-${gender}-uni-${portraitSize}.webp`
+          ]
+        : universityPawns[`./board-art/university/${gender}-stand.webp`],
+    fallback: true,
+  };
+}
+
+export async function preloadJobArt(
+  jobName: string,
+  gender: Gender,
+  kind: JobArtKind,
+) {
+  const art = jobArt(jobName, gender, kind);
+  if (art.fallback) return;
+  if (!pending.has(art.url)) {
+    const image = new Image();
+    image.src = art.url;
+    pending.set(
+      art.url,
+      image
+        .decode()
+        .catch(() => {
+          failedUrls.add(art.url);
+        })
+        .finally(() => {
+          pending.delete(art.url);
+        }),
+    );
+  }
+  await pending.get(art.url);
+}

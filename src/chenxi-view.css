@@ -44,10 +44,33 @@
 }
 
 .chenxi-tree li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.45rem;
   padding: 0.5rem;
   background: #f5e8d6;
   color: #33291e;
   border-radius: 0.6rem;
+}
+
+.chenxi-tree-portrait {
+  object-fit: contain;
+}
+.chenxi-tree li[data-restricted="true"] .chenxi-tree-portrait {
+  filter: brightness(0.75);
+}
+.chenxi-tree-portrait:not([src]),
+.chenxi-job-prompt-portrait:not([src]) {
+  visibility: hidden;
+}
+.chenxi-job-prompt-portrait {
+  display: block;
+  width: clamp(52px, 12dvh, 96px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  margin: 0 auto 0.25rem;
 }
 
 .chenxi-tree small,

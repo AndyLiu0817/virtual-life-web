@@ -1,3 +1,4 @@
+import { jobArt } from "./chenxi-job-art";
 import { confirmReplayChenxi } from "./boss-result-view";
 import { preloadFatherClueCgs } from "./chenxi-tiles/clue-art";
 import { preloadHunterCgs } from "./chenxi-tiles/hunter-art";
@@ -71,6 +72,18 @@ import { resultScene, scoreText, showAssessment } from "./exam-view";
 import "./style.css";
 
 const app = document.querySelector<HTMLElement>("#app")!;
+app.addEventListener(
+  "error",
+  ({ target }) => {
+    if (!(target instanceof HTMLImageElement)) return;
+    const fallback = target.dataset.portraitFallback;
+    if (fallback) {
+      delete target.dataset.portraitFallback;
+      target.src = fallback;
+    }
+  },
+  true,
+);
 const debugSlots = saveStorage({
   getItem: (key) => localStorage.getItem(`${key}:debug-chenxi`),
   setItem: (key, value) => localStorage.setItem(`${key}:debug-chenxi`, value),
@@ -212,8 +225,14 @@ const options = (values: readonly (string | number)[], suffix = "") =>
     .join("");
 const numbers = (length: number) =>
   Array.from({ length }, (_, index) => index + 1);
-const portrait = (gender: Profile["gender"]) =>
-  `<span class="portrait"><img src="${assets.heroes.junior[gender]}" alt=""></span>`;
+const portrait = (gender: Profile["gender"], careerUrl?: string) =>
+  `<span class="portrait"><img src="${careerUrl ?? assets.heroes.junior[gender]}" ${careerUrl ? `data-portrait-fallback="${assets.heroes.junior[gender]}"` : ""} alt=""></span>`;
+
+function careerPortrait(save: Save) {
+  if (save.stage !== "chenxi") return undefined;
+  const art = jobArt(save.chenxi.job, save.gender, "portrait");
+  return art.fallback ? undefined : art.url;
+}
 
 function setup(profile = initialProfile) {
   panel(
@@ -288,7 +307,7 @@ function setup(profile = initialProfile) {
 }
 
 function character(save: Save) {
-  return `<div class="character">${portrait(save.gender)}<div>
+  return `<div class="character">${portrait(save.gender, careerPortrait(save))}<div>
       <h2 id="character-name"></h2>
       <p>${save.gender === "boy" ? "男主角" : "女主角"} · ${save.birthday.month} 月 ${save.birthday.day} 日</p>
       <p>${save.zodiac}座 · ${save.bloodType} 型 · ${save.season}</p>
@@ -409,10 +428,16 @@ async function loadChenxi(
   );
   const progress = element<HTMLProgressElement>("#chenxi-progress");
   try {
-    await preloadSchool(chenxiBoard, save.gender, (done, total) => {
-      progress.max = total;
-      progress.value = done;
-    });
+    await preloadSchool(
+      chenxiBoard,
+      save.gender,
+      (done, total) => {
+        progress.max = total;
+        progress.value = done;
+      },
+      undefined,
+      save.chenxi.job,
+    );
   } catch {
     panel(
       "晨曦市素材載入失敗",
@@ -786,13 +811,13 @@ function selectSlot(mode: SlotMode, pending?: Save) {
     heading,
     `${mode === "import" ? '<p id="import-name"></p>' : ""}
     <ul class="slot-list">${available
-      .map(
-        ({ label, index, save }) =>
-          `<li><div><strong>${label}</strong><p id="slot-${index}"></p></div><div class="actions">
+      .map(({ label, index, save }) => {
+        const careerUrl = save && careerPortrait(save);
+        return `<li><div class="slot-identity">${save && careerUrl ? portrait(save.gender, careerUrl) : ""}<div><strong>${label}</strong><p id="slot-${index}"></p></div></div><div class="actions">
         ${mode !== "load" || save ? button("use-" + index, mode === "load" ? "讀取" : mode === "write" ? "儲存" : mode === "replay" ? "重玩" : "匯入") : ""}
         ${mode === "load" && save ? button("export-" + index, "匯出") : ""}
-      </div></li>`,
-      )
+      </div></li>`;
+      })
       .join("")}</ul>
     <div class="actions">${button("cancel", "返回")}</div>`,
   );

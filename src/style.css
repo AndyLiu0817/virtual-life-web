@@ -310,6 +310,15 @@ form > .actions {
   background: #e4f1ee;
   overflow-wrap: anywhere;
 }
+.slot-identity:has(.portrait) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.slot-identity .portrait {
+  flex: none;
+  width: 42px;
+}
 .slot-list .actions {
   flex-wrap: nowrap;
 }

@@ -1,3 +1,4 @@
+import { jobArt, preloadJobArt } from "./chenxi-job-art";
 import { beastStats, elementColors, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
 import { districtOwnerName } from "./game/chenxi";
@@ -82,6 +83,7 @@ export async function preloadSchool(
   gender: "boy" | "girl",
   progress: (done: number, total: number) => void,
   intro?: string,
+  jobName?: string,
 ) {
   const keys = [
     `${board.pawnFolder}${gender}-stand`,
@@ -103,16 +105,27 @@ export async function preloadSchool(
       : []),
     ...(intro ? [intro] : []),
   ];
+  const careerArts = (["pawn", "portrait"] as const).filter(
+    (kind) =>
+      board.stage === "chenxi" &&
+      jobName &&
+      !jobArt(jobName, gender, kind).fallback,
+  );
+  const total = urls.length + careerArts.length;
   let done = 0;
-  progress(done, urls.length);
-  const results = await Promise.allSettled(
-    urls.map(async (url) => {
+  progress(done, total);
+  const results = await Promise.allSettled([
+    ...urls.map(async (url) => {
       const image = new Image();
       image.src = url;
       await image.decode();
-      progress(++done, urls.length);
+      progress(++done, total);
     }),
-  );
+    ...careerArts.map(async (kind) => {
+      await preloadJobArt(jobName!, gender, kind);
+      progress(++done, total);
+    }),
+  ]);
   if (results.some(({ status }) => status === "rejected"))
     throw new Error("部分素材載入失敗。");
 }
@@ -302,6 +315,18 @@ export function boardView(
         <feFlood flood-color="#d3f4fa" flood-opacity=".46" result="ink"/>
         <feComposite in="ink" in2="soft-alpha" operator="in"/>
       </filter>
+      ${
+        city
+          ? `<filter id="pawn-job-silhouette-ink" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="130%">
+        <feComponentTransfer in="SourceAlpha">
+          <feFuncA type="linear" slope="5" intercept="-3"/>
+        </feComponentTransfer>
+        <feGaussianBlur stdDeviation=".36" result="opaque-alpha"/>
+        <feFlood flood-color="#d3f4fa" flood-opacity=".46" result="ink"/>
+        <feComposite in="ink" in2="opaque-alpha" operator="in"/>
+      </filter>`
+          : ""
+      }
       ${pawnMasks("pawn")}
       ${city ? pawnMasks("rival") : ""}
     </defs>
@@ -366,7 +391,13 @@ export function boardView(
     let previousY: number | undefined;
     let visible: SVGImageElement | undefined;
 
-    function draw({ x, y }: Point, pose: Pose, facing: number) {
+    function draw(
+      { x, y }: Point,
+      pose: Pose,
+      facing: number,
+      lift = 0,
+      tilt = 0,
+    ) {
       const requested = poses.get(pose);
       const idle = poses.get("stand");
       const image = requested?.hasAttribute("href")
@@ -394,13 +425,15 @@ export function boardView(
       }
       previousY = y;
       silhouette.setAttribute("transform", transform);
-      const flip = `scale(${facing} 1)`;
+      const flip = lift
+        ? `translate(0 ${-lift}) rotate(${tilt}) scale(${facing} 1)`
+        : `scale(${facing} 1)`;
       if (image && image.getAttribute("transform") !== flip)
         image.setAttribute("transform", flip);
       shadow.setAttribute("visibility", image ? "visible" : "hidden");
     }
 
-    return { layer, group, poses, draw };
+    return { layer, group, poses, draw, silhouette };
   }
 
   const player = bindPawn("pawn");
@@ -410,6 +443,36 @@ export function boardView(
   let rivalMotion: { from: number; to: number; progress: number } | undefined;
   let rivalPose: StillPose = "stand";
   const pawn = player.group;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let playerJobUrl: string | undefined;
+
+  function setPlayerJob(job: string) {
+    if (!city) return;
+    const art = jobArt(job, gender, "pawn");
+    const url = art.fallback ? undefined : art.url;
+    if (url === playerJobUrl) return;
+    playerJobUrl = url;
+    player.silhouette.setAttribute(
+      "filter",
+      url ? "url(#pawn-job-silhouette-ink)" : "url(#pawn-silhouette-ink)",
+    );
+    for (const [pose, image] of player.poses) {
+      if (pose === "stand" || pose === "win") {
+        image.setAttribute("href", url ?? playerUrls[pose]!);
+      } else {
+        const [direction, frame] = pose!.split("-") as [WalkSet, string];
+        const href = url ?? playerUrls.walk[direction][Number(frame) - 1];
+        if (href) image.setAttribute("href", href);
+        else image.removeAttribute("href");
+        const width = url ? pawnWidth : walkWidth;
+        const height = url ? layout.pawnHeight : walkHeight;
+        image.setAttribute("x", String(-width / 2));
+        image.setAttribute("y", String(-height));
+        image.setAttribute("width", String(width));
+        image.setAttribute("height", String(height));
+      }
+    }
+  }
 
   function rivalPosition(id: number) {
     const center = centers[id];
@@ -465,8 +528,16 @@ export function boardView(
       placeRival(Number(rival.group.dataset.tile), rivalPose);
   }
 
-  function draw(point: Point, pose: Pose, facing: number) {
-    player.draw(point, pose, facing);
+  function draw(point: Point, pose: Pose, facing: number, progress = 0) {
+    const stride =
+      playerJobUrl && !reducedMotion.matches ? Math.sin(Math.PI * progress) : 0;
+    player.draw(
+      point,
+      pose,
+      facing,
+      stride * layout.pawnHeight * 0.03,
+      stride * Math.sin(2 * Math.PI * progress) * facing * 2,
+    );
     follow({ x: point.x / layout.width, y: point.y / layout.height });
   }
 
@@ -506,6 +577,7 @@ export function boardView(
         )
       : [];
   return {
+    setPlayerJob,
     setDistricts(districts: Save["chenxi"]["districts"]) {
       for (const { tile, id, top, side } of districtTiles) {
         const property = districts[id];
@@ -583,7 +655,7 @@ export function boardView(
     },
     step(from: number, to: number, progress: number) {
       const step = pawnStep(centers[from], centers[to], progress);
-      draw(step.point, step.pose, step.walkFacing);
+      draw(step.point, step.pose, step.walkFacing, progress);
       return step.facing;
     },
   };

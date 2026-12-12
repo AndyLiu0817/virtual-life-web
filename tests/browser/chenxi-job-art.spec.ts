@@ -1,0 +1,400 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
+import { freshman } from "../../src/data/chenxi-jobs";
+import { enterChenxi } from "../../src/game/chenxi";
+import { createSave, type Save } from "../../src/game/saves";
+import { jumpPolishTile, loadPolishSave } from "./polish-fixtures";
+
+const genders = ["boy", "girl"] as const;
+const samples = [
+  "guard",
+  "nurse",
+  "accountant",
+  "firefighter",
+  "idol",
+  "cpa",
+  "timewalker",
+  "spiritknight",
+  "lingzun",
+].map((id) => manifest.jobs.find((job) => job.id === id)!);
+const viewports = [
+  { width: 1280, height: 720 },
+  { width: 390, height: 844 },
+];
+const pawn = (page: Page) =>
+  page.locator('.board-pawn image[visibility="visible"]');
+const hud = (page: Page) => page.locator(".hud-avatar:visible .hud-hero");
+const hero = (page: Page) => page.locator(".battle-hero-stand");
+const prompt = (page: Page) =>
+  page.locator("dialog[aria-labelledby=board-prompt]");
+
+function city(gender: Save["gender"], job: string, walking = false) {
+  const initial = enterChenxi({
+    ...createSave({
+      name: gender === "girl" ? "小晴" : "小宇",
+      gender,
+      birthday: { month: 5, day: 13 },
+      bloodType: "A",
+    }),
+    stage: "graduated",
+    education: "university",
+    ending: "universityGraduate",
+    cash: 70000,
+  });
+  return {
+    ...initial,
+    deity: walking ? { id: "lost-envoy", remainingTurns: 3 } : null,
+    chenxi: {
+      ...initial.chenxi,
+      job,
+      introSeen: true,
+      beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
+      beastSeq: 1,
+      hand: ["power", "firstaid", "allheal", "combo", "dodge"],
+    },
+  } satisfies Save;
+}
+
+async function menu(page: Page, label: string) {
+  await page.locator("[aria-controls=hud-menu]:visible").first().click();
+  await page.getByRole("button", { name: label, exact: true }).click();
+}
+
+async function fight(page: Page) {
+  await jumpPolishTile(page, 8);
+  await page.getByRole("button", { name: "親自戰鬥", exact: true }).click();
+}
+
+async function decoded(img: Locator, url: string) {
+  await expect(img).toHaveAttribute("src", url);
+  await expect
+    .poll(() =>
+      img.evaluate(
+        (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+}
+
+async function clearance(img: Locator, selectors: string) {
+  await expect(img).toBeInViewport({ ratio: 0.999 });
+  expect(
+    await img.evaluate((image, selector) => {
+      const box = image.getBoundingClientRect();
+      return [...document.querySelectorAll(selector)]
+        .filter((element) => {
+          const other = element.getBoundingClientRect();
+          return (
+            other.width > 0 &&
+            other.height > 0 &&
+            Math.min(box.right, other.right) - Math.max(box.left, other.left) >
+              1 &&
+            Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) >
+              1
+          );
+        })
+        .map((element) => element.id || element.className);
+    }, selectors),
+  ).toEqual([]);
+}
+
+async function capture(page: Page, scene: string) {
+  const folder = process.env.JOB_ART_SCREENSHOTS;
+  if (!folder) return;
+  const { width, height } = page.viewportSize()!;
+  await page.screenshot({
+    path: `${folder}/${width}x${height}-${scene}.jpg`,
+    quality: 90,
+    animations: "disabled",
+  });
+}
+
+test("246 張素材皆可解碼，尺寸符合三種用途", async ({ page }) => {
+  await page.goto("/");
+  const results = await page.evaluate(
+    async ({ jobs, genders }) => {
+      const module = "/src/chenxi-job-art.ts";
+      const { jobArt } = await import(module);
+      const files = jobs.flatMap(({ name }) =>
+        genders.flatMap((gender) =>
+          ["portrait", "pawn", "stand"].map((kind) => ({
+            ...jobArt(name, gender, kind),
+            kind,
+          })),
+        ),
+      );
+      const invalid: string[] = [];
+      for (let offset = 0; offset < files.length; offset += 12) {
+        await Promise.all(
+          files
+            .slice(offset, offset + 12)
+            .map(async ({ url, fallback, kind }) => {
+              const image = new Image();
+              image.src = url;
+              await image.decode();
+              const { complete, naturalWidth: w, naturalHeight: h } = image;
+              const dimensions =
+                kind === "portrait"
+                  ? w === 256 && h === 256
+                  : kind === "pawn"
+                    ? w === 232 && h === 394
+                    : h === 1024;
+              if (!complete || !w || fallback || !dimensions) invalid.push(url);
+            }),
+        );
+      }
+      return { count: new Set(files.map(({ url }) => url)).size, invalid };
+    },
+    { jobs: manifest.jobs, genders },
+  );
+  expect(results).toEqual({ count: 246, invalid: [] });
+});
+
+for (const [viewportIndex, viewport] of viewports.entries()) {
+  test.describe(`${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    for (const [index, { id, name }] of samples.entries()) {
+      const gender = genders[(index + viewportIndex) % genders.length];
+      test(`${name} ${gender} 的存檔、棋盤、HUD 與戰鬥`, async ({ page }) => {
+        const root = `/art/jobs/${id}/${gender}`;
+        await loadPolishSave(page, city(gender, name, true));
+        await expect(page.locator("#roll")).toBeEnabled();
+        await expect(pawn(page)).toHaveAttribute(
+          "href",
+          `${root}-pawn.webp?no-inline`,
+        );
+        await expect(pawn(page)).toBeVisible();
+        const poses = page.locator(".board-pawn image");
+        await expect(poses).toHaveCount(18);
+        const geometry = await poses.evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            href: node.getAttribute("href"),
+            x: Number(node.getAttribute("x")),
+            soleY:
+              Number(node.getAttribute("y")) +
+              Number(node.getAttribute("height")) * 0.98,
+            height: Number(node.getAttribute("height")),
+          })),
+        );
+        const height = viewport.width > viewport.height ? 90 : 76;
+        for (const pose of geometry) {
+          expect(pose.href).toBe(`${root}-pawn.webp?no-inline`);
+          expect(pose.height).toBe(height);
+          expect(pose.x).toBeCloseTo((-height * 116) / 197 / 2);
+          expect(Math.abs(pose.soleY - (-height * 3) / 197)).toBeLessThan(1);
+        }
+        const ready = await pawn(page).evaluate(async (node) => {
+          const image = new Image();
+          image.src = node.getAttribute("href")!;
+          await image.decode();
+          return image.complete && image.naturalWidth === 232;
+        });
+        expect(ready).toBe(true);
+        const expectedHud = viewport.width > viewport.height ? 1 : 2;
+        await expect(hud(page)).toHaveCount(expectedHud);
+        for (const img of await hud(page).all()) {
+          await decoded(img, `${root}-portrait.webp?no-inline`);
+          await clearance(img, "#roll, .hud-menu-trigger");
+        }
+        // Two ones with 迷途使者 reduce this turn to a single square.
+        await page.locator("#roll").click();
+        await expect(page.locator(".board-pawn")).toHaveAttribute(
+          "data-tile",
+          "1",
+        );
+        await expect(pawn(page)).toBeVisible();
+        await expect(pawn(page)).toHaveAttribute(
+          "href",
+          `${root}-pawn.webp?no-inline`,
+        );
+        await prompt(page)
+          .getByRole("button", { name: "放棄", exact: true })
+          .click();
+        await expect(page.locator("#roll")).toBeEnabled();
+        await capture(page, `board-${id}-${gender}`);
+
+        await fight(page);
+        await decoded(hero(page), `${root}-stand.webp?no-inline`);
+        await expect(page.locator(".battle-hero [data-frame]")).toHaveCount(0);
+        await clearance(hero(page), ".battle-hud, .battle-controls button");
+        await capture(page, `battle-${id}-${gender}`);
+      });
+    }
+
+    test("轉職樹逐批載入，切換職業會在原棋盤立即更新", async ({ page }) => {
+      const gender = genders[viewportIndex];
+      await loadPolishSave(page, city(gender, "保全"));
+      await menu(page, "轉職樹");
+      const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
+      await expect(tree.locator("img")).toHaveCount(42);
+      const careers = tree.locator('img[data-src^="/art/jobs/"]');
+      await expect(careers).toHaveCount(41);
+      expect(await careers.and(tree.locator("img[src]")).count()).toBeLessThan(
+        41,
+      );
+      await decoded(
+        tree.locator('img[data-src*="/guard/"]'),
+        `/art/jobs/guard/${gender}-portrait.webp?no-inline`,
+      );
+      await capture(page, `tree-${gender}`);
+      // Scroll less than one viewport each time, waiting for visible images
+      // before advancing so the observer sees every row.
+      const list = tree.locator(".chenxi-tree-list");
+      await list.evaluate(async (node) => {
+        const visible = () => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return [...node.querySelectorAll<HTMLImageElement>("img")].filter(
+            (image) => {
+              const box = image.getBoundingClientRect();
+              return box.bottom > top && box.top < bottom;
+            },
+          );
+        };
+        const jump = Math.round(node.clientHeight * 0.8);
+        const end = node.scrollHeight - node.clientHeight;
+        for (let offset = 0; ; offset += jump) {
+          node.scrollTop = Math.min(offset, end);
+          const images = visible();
+          while (images.some((image) => !image.src))
+            await new Promise(requestAnimationFrame);
+          await Promise.all(images.map((image) => image.decode()));
+          if (offset >= end) break;
+        }
+      });
+      const loaded = await careers.evaluateAll((images: HTMLImageElement[]) =>
+        images.map((image) => [
+          image.getAttribute("src"),
+          image.complete,
+          image.naturalWidth,
+        ]),
+      );
+      expect(loaded).toEqual(
+        expect.arrayContaining(
+          manifest.jobs.map(({ id }) => [
+            `/art/jobs/${id}/${gender}-portrait.webp?no-inline`,
+            true,
+            256,
+          ]),
+        ),
+      );
+      await tree.getByRole("button", { name: "關閉", exact: true }).click();
+
+      const track = page.locator(".board-track");
+      await track.evaluate((node) =>
+        node.firstElementChild!.setAttribute("data-kept", ""),
+      );
+      await jumpPolishTile(page, 2);
+      await prompt(page)
+        .getByRole("button", { name: "轉職", exact: true })
+        .click();
+      const chef = prompt(page).getByRole("button", {
+        name: "廚師",
+        exact: true,
+      });
+      await chef.focus();
+      const img = prompt(page).locator(".chenxi-job-prompt-portrait");
+      await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+      await capture(page, `choice-${gender}`);
+      await chef.click();
+      await expect(prompt(page)).toContainText("轉職成功");
+      await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+      await expect(pawn(page)).toHaveAttribute(
+        "href",
+        `/art/jobs/chef/${gender}-pawn.webp?no-inline`,
+      );
+      for (const img of await hud(page).all())
+        await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+      await expect(track.locator("[data-kept]")).toHaveCount(1);
+      await capture(page, `changed-${gender}`);
+      await prompt(page)
+        .getByRole("button", { name: "確定", exact: true })
+        .click();
+      await expect(img).toHaveCount(0);
+    });
+
+    test("社會新鮮人保留原棋子尺寸、HUD 與戰鬥影格", async ({ page }) => {
+      const gender = genders[viewportIndex];
+      await loadPolishSave(page, city(gender, freshman));
+      const url = `/src/board-art/university/${gender}-stand.webp`;
+      await expect(pawn(page)).toHaveAttribute("href", url);
+      await expect(
+        page.locator(".board-pawn image[data-pose=front-1]"),
+      ).toHaveAttribute(
+        "href",
+        `/src/board-art/university/walk/${gender}-front-1.webp`,
+      );
+      for (const img of await hud(page).all()) {
+        const size = await img.getAttribute("data-size");
+        await decoded(img, `/art/hud/avatar-${gender}-uni-${size}.webp`);
+      }
+      await fight(page);
+      await decoded(hero(page), url);
+      await expect(page.locator(".battle-hero [data-frame]")).toHaveCount(3);
+    });
+
+    test("專屬立繪在蓄力、出招與受擊時保留動畫", async ({ page }) => {
+      const gender = genders[1 - viewportIndex];
+      await loadPolishSave(page, city(gender, "靈尊", true), { motion: true });
+      const track = page.locator(".board-track");
+      await track.evaluate((svg) => {
+        const player = svg.querySelector(".board-pawn")!;
+        new MutationObserver((records) => {
+          if (
+            records.some(
+              ({ target }) =>
+                target instanceof SVGImageElement &&
+                target.getAttribute("transform")?.includes("rotate("),
+            )
+          )
+            svg.setAttribute("data-bounced", "");
+        }).observe(player, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["transform"],
+        });
+      });
+      await page.locator("#roll").click();
+      await expect(track).toHaveAttribute("data-bounced", "");
+      await prompt(page)
+        .getByRole("button", { name: "放棄", exact: true })
+        .click();
+      await fight(page);
+      await decoded(
+        hero(page),
+        `/art/jobs/lingzun/${gender}-stand.webp?no-inline`,
+      );
+      const actor = page.locator(".battle-hero");
+      await actor.evaluate((node) => {
+        const dialog = node.closest("dialog")!;
+        new MutationObserver((records) => {
+          for (const { target } of records) {
+            if (
+              !(target instanceof HTMLElement) ||
+              !target.matches(".battle-hero")
+            )
+              continue;
+            const pose = target.dataset.pose;
+            const animations = target
+              .querySelector(".battle-actor-visual")!
+              .getAnimations();
+            if (pose && animations.length) dialog.dataset[pose] = "animated";
+          }
+        }).observe(dialog, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-pose"],
+        });
+      });
+      for (const id of ["firstaid", "allheal"])
+        await page.locator(`.battle-hand button[data-card-id="${id}"]`).click();
+      await page.getByRole("button", { name: "出牌", exact: true }).click();
+      for (const pose of ["charge", "attack", "hit"])
+        await expect(page.locator(".battle-session")).toHaveAttribute(
+          `data-${pose}`,
+          "animated",
+        );
+      await expect(actor.locator("[data-frame]")).toHaveCount(0);
+    });
+  });
+}
