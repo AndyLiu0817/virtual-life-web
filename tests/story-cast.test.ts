@@ -63,7 +63,7 @@ describe("晨曦市劇情立繪", () => {
       partner: true,
     });
     expect(line("影", "", { partner: "影" })).not.toHaveProperty("partner");
-    for (const partnerId of [undefined, "unknown"]) {
+    for (const partnerId of [undefined, "unknown", "hero-boy"]) {
       expect(
         storyPortrait(partner, { partnerId, branches: ["male"] }, undefined)
           .url,

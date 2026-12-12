@@ -1,5 +1,6 @@
 import grandpa from "../../art/story/grandpa_uni.webp?url";
 import { jobArt } from "../chenxi-job-art";
+import { currentPartner } from "../data/love-partners";
 import type { expandScript, ScriptVars } from "../game/chenxi-story";
 import { loveCutout } from "../love-art";
 import { npcPortrait } from "./npc-art";
@@ -18,13 +19,15 @@ export function storyPortrait(
   onStage: StoryPortrait | undefined,
 ): StoryPortrait {
   const gender = vars.branches?.includes("female") ? "girl" : "boy";
-  if (line.partner)
+  if (line.partner) {
+    const id = currentPartner(vars.partnerId ?? null)?.id;
     return {
       url:
-        loveCutout(vars.partnerId ?? "") ??
+        (id && loveCutout(id)) ??
         loveCutout(gender === "boy" ? "hero-girl" : "hero-boy"),
       kind: "cutout",
     };
+  }
   if (!line.protagonist) {
     if (line.who === "旁白" && line.text.includes("阿公"))
       return { url: grandpa, kind: "cutout" };
