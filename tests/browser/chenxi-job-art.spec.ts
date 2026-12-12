@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
+import { chenxiBoard } from "../../src/data/chenxi-board";
 import { freshman } from "../../src/data/chenxi-jobs";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
@@ -156,7 +157,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
 
     for (const [index, { id, name }] of samples.entries()) {
       const gender = genders[(index + viewportIndex) % genders.length];
-      test(`${name} ${gender} 的存檔、棋盤、HUD 與戰鬥`, async ({ page }) => {
+      test(`${name} ${gender} 的棋盤、HUD 與戰鬥`, async ({ page }) => {
         const root = `/art/jobs/${id}/${gender}`;
         await loadPolishSave(page, city(gender, name, true));
         await expect(page.locator("#roll")).toBeEnabled();
@@ -219,6 +220,14 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         await expect(page.locator(".battle-hero [data-frame]")).toHaveCount(0);
         await clearance(hero(page), ".battle-hud, .battle-controls button");
         await capture(page, `battle-${id}-${gender}`);
+        if (id === "lingzun") {
+          await page.setViewportSize(
+            viewportIndex === 0
+              ? { width: 1920, height: 1080 }
+              : { width: 360, height: 780 },
+          );
+          await clearance(hero(page), ".battle-hud, .battle-controls button");
+        }
       });
     }
 
@@ -288,23 +297,32 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await prompt(page)
         .getByRole("button", { name: "轉職", exact: true })
         .click();
-      const chef = prompt(page).getByRole("button", {
-        name: "廚師",
+      const firefighter = prompt(page).getByRole("button", {
+        name: "消防員",
         exact: true,
       });
-      await chef.focus();
+      await firefighter.focus();
       const img = prompt(page).locator(".chenxi-job-prompt-portrait");
-      await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+      await decoded(
+        img,
+        `/art/jobs/firefighter/${gender}-portrait.webp?no-inline`,
+      );
       await capture(page, `choice-${gender}`);
-      await chef.click();
+      await firefighter.click();
       await expect(prompt(page)).toContainText("轉職成功");
-      await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+      await decoded(
+        img,
+        `/art/jobs/firefighter/${gender}-portrait.webp?no-inline`,
+      );
       await expect(pawn(page)).toHaveAttribute(
         "href",
-        `/art/jobs/chef/${gender}-pawn.webp?no-inline`,
+        `/art/jobs/firefighter/${gender}-pawn.webp?no-inline`,
       );
       for (const img of await hud(page).all())
-        await decoded(img, `/art/jobs/chef/${gender}-portrait.webp?no-inline`);
+        await decoded(
+          img,
+          `/art/jobs/firefighter/${gender}-portrait.webp?no-inline`,
+        );
       await expect(track.locator("[data-kept]")).toHaveCount(1);
       await capture(page, `changed-${gender}`);
       await prompt(page)
@@ -398,3 +416,49 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
     });
   });
 }
+
+test("存檔預覽、告白與打卡衝刺使用目前職業", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const save = city("girl", "靈尊");
+  await page.addInitScript(
+    (initial) => {
+      const key = "virtual-life-web:v3:slot:0";
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify(initial));
+    },
+    {
+      ...save,
+      partner: "chen_boyu",
+      affection: 60,
+      stats: { ...save.stats, charm: 600 },
+    },
+  );
+  await page.goto("/?debug=chenxi");
+  await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();
+  const portrait = "/art/jobs/lingzun/girl-portrait.webp?no-inline";
+  await decoded(page.locator(".slot-identity .portrait img"), portrait);
+  await page.locator("#use-0").click();
+  for (const img of await hud(page).all()) {
+    await decoded(img, portrait);
+    await clearance(img, "#roll, .hud-menu-trigger");
+  }
+  await jumpPolishTile(
+    page,
+    chenxiBoard.tiles.findIndex(({ kind }) => kind === "love"),
+  );
+  const love = page.locator(".love-dialog");
+  await love.getByRole("button", { name: "約會", exact: true }).click();
+  await decoded(love.getByRole("img", { name: "主角" }), portrait);
+  await love.getByRole("button", { name: "確定", exact: true }).click();
+  await jumpPolishTile(
+    page,
+    chenxiBoard.tiles.findIndex(({ kind }) => kind === "game"),
+  );
+  const commute = page.locator(".chenxi-commute");
+  await commute.getByRole("button", { name: "開始", exact: true }).click();
+  await decoded(
+    commute.locator(".commute-token.player img"),
+    "/art/jobs/lingzun/girl-pawn.webp?no-inline",
+  );
+});

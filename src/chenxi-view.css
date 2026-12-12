@@ -73,6 +73,12 @@
   margin: 0 auto 0.25rem;
 }
 
+.chenxi-job-choices .actions {
+  max-height: min(46dvh, calc(var(--board-dialog-height, 100dvh) - 10rem));
+  overflow-y: auto;
+  padding: 3px;
+}
+
 .chenxi-tree small,
 .chenxi-tree li span {
   display: block;

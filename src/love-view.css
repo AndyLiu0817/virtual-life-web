@@ -155,6 +155,10 @@
   filter: drop-shadow(0 5px 10px #25163380);
 }
 
+.love-couple .love-career-portrait {
+  object-position: center;
+}
+
 .hud-love {
   display: flex;
   gap: 10px;

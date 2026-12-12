@@ -5,6 +5,7 @@ import type { ChenxiTileContext, ChenxiTileHandler } from "../registry";
 
 export const chenxiMinigames = [
   async ({ app, getSave, commit }: ChenxiTileContext, random: () => number) => {
+    const { gender, chenxi } = getSave();
     await playCommute(
       app,
       ({ tier }) => {
@@ -21,7 +22,8 @@ export const chenxiMinigames = [
         return rewards.length ? rewards : ["沒有獎勵"];
       },
       random,
-      getSave().gender,
+      gender,
+      chenxi.job,
     );
   },
 ];

@@ -68,6 +68,7 @@ function place(node: HTMLElement, { x, y }: Point, height: number) {
 export function createCommuteScene(
   dialog: HTMLDialogElement,
   gender: Save["gender"],
+  careerPawn?: string,
 ) {
   const landscape = matchMedia("(orientation: landscape)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -106,7 +107,9 @@ export function createCommuteScene(
   };
   preloadScenery();
   landscape.addEventListener("change", preloadScenery);
-  for (const pose of ["run_a", "run_b", "stun"]) preload(runner(gender, pose));
+  if (!careerPawn)
+    for (const pose of ["run_a", "run_b", "stun"])
+      preload(runner(gender, pose));
   for (const variant of Object.values(obstacles).flat())
     preload(`npc/commute_${variant}.webp`);
   for (const name of [
@@ -129,10 +132,12 @@ export function createCommuteScene(
     layers.append(streetImage, gateImage);
     const actors = document.createElement("div");
     actors.className = "commute-actors";
-    const player =
-      gender === "boy"
+    const player = careerPawn
+      ? createToken("player", 386, 394)
+      : gender === "boy"
         ? createToken("player", 568, 580)
         : createToken("player", 590, 602);
+    player.node.toggleAttribute("data-job-art", !!careerPawn);
     const tokens = new Map<number, Token>();
     const fx = document.createElement("div");
     fx.className = "commute-fx";
@@ -175,10 +180,10 @@ export function createCommuteScene(
       token: Token,
       lane: number,
       position: number,
-      file: string,
+      imageUrl: string | undefined,
       heightFactor = 1,
     ) {
-      const url = artRoad ? ready(file) : undefined;
+      const url = artRoad ? imageUrl : undefined;
       const { width, height, playerHeight } = projection;
       const point = projection.point(lane, position);
       place(
@@ -241,7 +246,7 @@ export function createCommuteScene(
           token,
           lane,
           position,
-          commuteObstacleArt(type, lane, tick),
+          ready(commuteObstacleArt(type, lane, tick)),
           type === "walker" ? 0.93 : 0.9,
         );
       }
@@ -291,7 +296,8 @@ export function createCommuteScene(
         player,
         run.lane,
         rules.playerPosition,
-        runner(gender, stunned ? "stun" : runPose(run.elapsed)),
+        careerPawn ??
+          ready(runner(gender, stunned ? "stun" : runPose(run.elapsed))),
       );
       const size = projection.playerHeight;
       showEffect(
@@ -373,7 +379,7 @@ export function createCommuteScene(
         player,
         run.lane,
         rules.playerPosition,
-        runner(gender, runPose(elapsed)),
+        careerPawn ?? ready(runner(gender, runPose(elapsed))),
       );
       place(player.node, point, projection.playerHeight * point.scale);
       const arrived = travel >= 1;

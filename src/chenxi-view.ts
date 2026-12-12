@@ -170,6 +170,7 @@ export function bindChenxiTurns(
   app.querySelector(".stage")!.append(tree);
   app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () => {
     const save = getSave();
+    const fallback = jobArt("", save.gender, "portrait").url;
     const tiers = ["起始", "第一層", "第二層", "第三層", "靈能", "最終職業"];
     tree.innerHTML = `<form method="dialog"><header><h2 id="chenxi-tree-title">晨曦市轉職樹</h2>
       <button autofocus class="action">關閉</button></header>
@@ -187,7 +188,6 @@ export function bindChenxiTurns(
                     ? "現職"
                     : restriction || "已解鎖";
                 const portrait = jobArt(job.name, save.gender, "portrait");
-                const fallback = jobArt("", save.gender, "portrait").url;
                 return `<li data-restricted="${Boolean(restriction) && job.name !== save.chenxi.job}">
         <img class="chenxi-tree-portrait" data-src="${portrait.url}" ${portrait.fallback ? "" : `data-fallback="${fallback}"`} width="44" height="44" loading="lazy" decoding="async" alt="">
         <div><strong>${job.name}</strong> <span>${status}</span>
@@ -239,9 +239,9 @@ export function bindChenxiTurns(
     void run(() => showStocks(app, getSave, commit), false);
 
   const promptHeading = app.querySelector("#board-prompt")!;
-  function promptPortrait(className: string) {
+  function promptPortrait() {
     const img = document.createElement("img");
-    img.className = className;
+    img.className = "chenxi-job-prompt-portrait";
     img.width = img.height = 256;
     img.alt = "";
     img.decoding = "async";
@@ -257,8 +257,9 @@ export function bindChenxiTurns(
         [...available.map(({ name }) => name), "返回升遷"],
       );
     if (!available.length) return selection();
-    const img = promptPortrait("chenxi-job-prompt-portrait");
+    const img = promptPortrait();
     const dialog = promptHeading.closest("dialog")!;
+    dialog.classList.add("chenxi-job-choices");
     const listeners = new AbortController();
     let preview: ChenxiJob | undefined;
     async function showPreview(job: ChenxiJob | undefined) {
@@ -286,12 +287,13 @@ export function bindChenxiTurns(
       return await selection();
     } finally {
       listeners.abort();
+      dialog.classList.remove("chenxi-job-choices");
       img.remove();
     }
   }
 
   async function jobNotice(save: Save, heading: string) {
-    const img = promptPortrait("chenxi-job-prompt-portrait");
+    const img = promptPortrait();
     img.src = jobArt(save.chenxi.job, save.gender, "portrait").url;
     try {
       await prompt(heading);

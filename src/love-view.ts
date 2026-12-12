@@ -1,3 +1,4 @@
+import { jobArt } from "./chenxi-job-art";
 import { openAudioDialog, playEffect } from "./audio";
 import confessionBg from "../art/cg_confession_bg_final.jpg";
 import { currentPartner } from "./data/love-partners";
@@ -296,6 +297,13 @@ export async function playLoveTile(
     const outcome = confess(initial);
     if (!outcome) return initial;
     playEffect(outcome.success ? "event_good" : "loss");
+    const career = inCity
+      ? jobArt(initial.chenxi.job, initial.gender, "portrait")
+      : undefined;
+    const player =
+      career && !career.fallback
+        ? career.url
+        : loveCutout(`hero-${initial.gender}`);
     await screen({
       title: outcome.success ? "告白成功" : "告白失敗",
       label: `向${partner.name}告白`,
@@ -305,7 +313,7 @@ export async function playLoveTile(
         : "愛情度 −10 ・ 目前 50 ／ 60",
       art: `<img class="love-confession-bg" src="${confessionBg}" alt="">
         <div class="love-couple">
-          <img src="${loveCutout(`hero-${initial.gender}`)}" alt="主角">
+          <img src="${player}" alt="主角"${career?.fallback === false ? ' class="love-career-portrait"' : ""}>
           <img src="${loveCutout(partner.id)}" alt="${partner.name}">
         </div>`,
       actions: button("確定"),
