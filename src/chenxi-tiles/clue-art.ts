@@ -1,25 +1,53 @@
 import type { Save } from "../game/saves";
 import { preloadHunterImage } from "./hunter-art";
 
-const cgs = import.meta.glob<string>(
-  "../../art/story/cg_father_clue{1,2,3}_{male,female}_1280.jpg",
+const cgs: Partial<Record<string, string>> = import.meta.glob<string>(
+  "../../art/story/cg_{father_clue*,dream*}_{male,female}_{1280,portrait}.jpg",
   { eager: true, query: "?url&no-inline", import: "default" },
 );
 
-const clueScenes = ["clue1", "clue2", "clue3"] as const;
+const clueScenes = {
+  clue1: "father_clue1",
+  clue2: "father_clue2",
+  clue3: "father_clue3",
+};
+const dreamScenes = {
+  dream1: "dream1",
+  dream2: "dream2",
+  dream3: "dream3",
+};
+const storyScenes: Readonly<Record<string, string>> = {
+  ...clueScenes,
+  ...dreamScenes,
+};
+type CgGender = "male" | "female";
 
-export function fatherClueCg(
-  sceneId: string,
-  gender: "male" | "female",
-): string | undefined {
-  if (!clueScenes.some((id) => id === sceneId)) return undefined;
-  return cgs[`../../art/story/cg_father_${sceneId}_${gender}_1280.jpg`];
+export function storyCgVariants(sceneId: string, gender: CgGender) {
+  if (!Object.hasOwn(storyScenes, sceneId)) return undefined;
+  const prefix = `../../art/story/cg_${storyScenes[sceneId]}_${gender}_`;
+  const landscape = cgs[`${prefix}1280.jpg`];
+  if (!landscape) return undefined;
+  return {
+    landscape,
+    portrait: cgs[`${prefix}portrait.jpg`],
+  };
 }
 
-export function preloadFatherClueCgs(gender: Save["gender"]) {
+export function storyCgOrientation() {
+  return window.matchMedia("(orientation: portrait)");
+}
+
+export function fatherClueCg(sceneId: string, gender: CgGender) {
+  if (Object.hasOwn(clueScenes, sceneId))
+    return storyCgVariants(sceneId, gender)?.landscape;
+}
+
+export function preloadStoryCgs(gender: Save["gender"]) {
   const variant = gender === "boy" ? "male" : "female";
-  for (const sceneId of clueScenes) {
-    const url = fatherClueCg(sceneId, variant);
+  const portrait = storyCgOrientation().matches;
+  for (const sceneId of Object.keys(storyScenes)) {
+    const urls = storyCgVariants(sceneId, variant);
+    const url = (portrait && urls?.portrait) || urls?.landscape;
     if (url) preloadHunterImage(url);
   }
 }

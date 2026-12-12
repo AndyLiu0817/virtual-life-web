@@ -1,6 +1,6 @@
 import { jobArt } from "./chenxi-job-art";
 import { confirmReplayChenxi } from "./boss-result-view";
-import { preloadFatherClueCgs } from "./chenxi-tiles/clue-art";
+import { preloadStoryCgs } from "./chenxi-tiles/clue-art";
 import { preloadHunterCgs } from "./chenxi-tiles/hunter-art";
 import { canReplayChenxi, restartChenxi } from "./game/boss-flow";
 import { chenxiBoard } from "./data/chenxi-board";
@@ -421,7 +421,7 @@ async function loadChenxi(
 ) {
   // Preload the story CGs beside the existing board loading, outside its gate.
   preloadHunterCgs(save.gender);
-  preloadFatherClueCgs(save.gender);
+  preloadStoryCgs(save.gender);
   panel(
     "正在載入晨曦市",
     '<progress id="chenxi-progress" aria-label="晨曦市素材載入進度"></progress>',

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { fatherClueCg } from "../src/chenxi-tiles/clue-art";
+import { fatherClueCg, storyCgVariants } from "../src/chenxi-tiles/clue-art";
 import { scriptVars } from "../src/game/chenxi-story";
 import { createSave } from "../src/game/saves";
 import { transparentWebpSize } from "./fixtures/webp";
@@ -13,6 +13,18 @@ eaab57d7117639dc5a09f729c76742a0  art/story/cg_father_clue2_female_1280.jpg
 fc8a22312a9cc84121fd56838536d296  art/story/cg_father_clue2_male_1280.jpg
 01ac8a9e475170a947f06088e7982805  art/story/cg_father_clue3_female_1280.jpg
 1b085bedb3345d775705eda5859c916b  art/story/cg_father_clue3_male_1280.jpg
+6bf7f3765d8ffaaba49f0292f6593593  art/story/cg_dream1_female_1280.jpg
+e776b7407465ef5caf14e32d286c2d15  art/story/cg_dream1_female_portrait.jpg
+37f23ac2770d6d638b41a6220a0f7677  art/story/cg_dream1_male_1280.jpg
+5ccae26a6f4f379312a38cbf0ee3d27f  art/story/cg_dream1_male_portrait.jpg
+904d4f722c8a25417fe47fe540e02f83  art/story/cg_dream2_female_1280.jpg
+07764a22c2e4ccc02a71b8271d2fde11  art/story/cg_dream2_female_portrait.jpg
+dbd3182922bb357283651bcd639d9d40  art/story/cg_dream2_male_1280.jpg
+5811abee046719c6374a6a771827eb07  art/story/cg_dream2_male_portrait.jpg
+74daaeb3c285dd6f4d6700e4977d4a4b  art/story/cg_dream3_female_1280.jpg
+80bb71d4827e75c63972a58936c7b99d  art/story/cg_dream3_female_portrait.jpg
+7a0cd097d89ec6dc3983f0c5d8c43076  art/story/cg_dream3_male_1280.jpg
+8ab2cecc68334f6dd133788b0b0804b9  art/story/cg_dream3_male_portrait.jpg
 04a3e0f366913e2218d3bcf40519f46e  src/chenxi-tiles/npc-art/ayuan.webp
 `.trim();
 
@@ -28,14 +40,17 @@ function jpegSize(bytes: Buffer) {
 }
 
 test("核可素材的 MD5、影像格式、尺寸與透明度符合規格", () => {
-  expect(manifest.split("\n")).toHaveLength(7);
+  expect(manifest.split("\n")).toHaveLength(19);
   for (const row of manifest.split("\n")) {
     const [md5, file] = row.split("  ");
     const bytes = readFileSync(new URL(`../${file}`, import.meta.url));
     expect(createHash("md5").update(bytes).digest("hex"), file).toBe(md5);
     if (file.endsWith(".webp"))
       expect(transparentWebpSize(bytes, "VP8L"), file).toEqual([256, 492]);
-    else expect(jpegSize(bytes), file).toEqual([1280, 720]);
+    else
+      expect(jpegSize(bytes), file).toEqual(
+        file.endsWith("_portrait.jpg") ? [720, 1280] : [1280, 720],
+      );
   }
 });
 
@@ -64,4 +79,20 @@ test.each([
     (entry) => entry === "male" || entry === "female",
   );
   expect(genderBranches).toEqual([branch]);
+});
+
+test("夢境依性別提供橫式與直式 CG，線索維持橫式", () => {
+  for (const gender of ["male", "female"] as const) {
+    for (const id of ["dream1", "dream2", "dream3"]) {
+      const cg = storyCgVariants(id, gender);
+      expect(cg?.landscape).toContain(`cg_${id}_${gender}_1280.jpg`);
+      expect(cg?.portrait).toContain(`cg_${id}_${gender}_portrait.jpg`);
+    }
+    for (const id of ["clue1", "clue2", "clue3"]) {
+      const cg = storyCgVariants(id, gender);
+      expect(cg?.landscape).toBe(fatherClueCg(id, gender));
+      expect(cg?.portrait).toBeUndefined();
+    }
+    expect(storyCgVariants("unknown", gender)).toBeUndefined();
+  }
 });

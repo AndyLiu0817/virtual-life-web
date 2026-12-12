@@ -7,7 +7,7 @@ import {
   preloadHunterBody,
 } from "../hunter-body-art";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
-import { fatherClueCg } from "./clue-art";
+import { storyCgOrientation, storyCgVariants } from "./clue-art";
 import {
   hunterArrival,
   hunterExpression,
@@ -48,12 +48,15 @@ export async function playScript(
   const gender = vars.branches?.find(
     (branch) => branch === "male" || branch === "female",
   );
-  const clueUrl = gender && fatherClueCg(scene.id, gender);
-  const clue = clueUrl ? preloadHunterImage(clueUrl) : undefined;
-  const clueBackground =
-    clue?.status === "ready" ||
-    (clue?.status === "pending" && (await waitForHunterCg(clue)))
-      ? clueUrl
+  const storyCgs = gender ? storyCgVariants(scene.id, gender) : undefined;
+  const orientation = storyCgs?.portrait ? storyCgOrientation() : undefined;
+  const storyCgUrl = () =>
+    (orientation?.matches && storyCgs?.portrait) || storyCgs?.landscape;
+  let requestedStoryCg = storyCgUrl();
+  let displayedStoryCg =
+    requestedStoryCg &&
+    (await waitForHunterCg(preloadHunterImage(requestedStoryCg)))
+      ? requestedStoryCg
       : undefined;
   // Intro plays on the arena while its CG preloads in the background.
   const startsWithCg =
@@ -61,14 +64,14 @@ export async function playScript(
     (cg?.status === "ready" ||
       (cg?.status === "pending" && (await waitForHunterCg(cg))));
   const background =
-    clueBackground ??
+    displayedStoryCg ??
     (startsWithCg || !vars.hunterCg ? vars.background : vars.hunterCg.fallback);
 
   const dialog = document.createElement("dialog");
   dialog.className = "chenxi-script";
   dialog.dataset.scene = scene.id;
   dialog.dataset.mood = scene.mood ?? "";
-  if (startsWithCg || clueBackground) dialog.dataset.cg = "true";
+  if (startsWithCg || displayedStoryCg) dialog.dataset.cg = "true";
   dialog.setAttribute("aria-label", "劇情對話");
   dialog.innerHTML = `
     <div class="chenxi-script-art"></div>
@@ -86,22 +89,48 @@ export async function playScript(
     img.src = url;
     return img;
   }
-  function fallBackFromClue() {
-    if (dialog.dataset.cg !== "true") return;
+  function fallBackFromStoryCg() {
+    displayedStoryCg = undefined;
     delete dialog.dataset.cg;
     art.innerHTML = sceneArt(scene.scene);
     if (dialog.open && index < lines.length) showCast();
   }
-  if (background) {
-    const img = backgroundImage(background);
+  function showBackground(url: string, storyCg: boolean) {
+    const img = backgroundImage(url);
     const backdrop = img.cloneNode() as HTMLImageElement;
     backdrop.className = "chenxi-script-backdrop";
     backdrop.onerror = () => backdrop.remove();
-    if (clueBackground) img.onerror = backdrop.onerror = fallBackFromClue;
-    art.append(backdrop, img);
-  } else {
-    art.innerHTML = sceneArt(scene.scene);
+    if (storyCg) {
+      img.onerror = backdrop.onerror = () => {
+        if (img.parentElement === art) fallBackFromStoryCg();
+      };
+    }
+    art.replaceChildren(backdrop, img);
   }
+
+  let storyCgRequest = 0;
+  async function updateStoryCg() {
+    const url = storyCgUrl();
+    if (!url || url === requestedStoryCg) return;
+    requestedStoryCg = url;
+    const request = ++storyCgRequest;
+    if (url === displayedStoryCg) return;
+    // The dialogue is already interactive while the next version decodes.
+    const preload = preloadHunterImage(url);
+    await preload.done;
+    if (request !== storyCgRequest || !dialog.open || !dialog.isConnected)
+      return;
+    if (preload.status !== "ready") {
+      fallBackFromStoryCg();
+      return;
+    }
+    displayedStoryCg = url;
+    dialog.dataset.cg = "true";
+    showBackground(url, true);
+  }
+
+  if (background) showBackground(background, !!displayedStoryCg);
+  else art.innerHTML = sceneArt(scene.scene);
   if (vars.illustration) {
     const picture = document.createElement("img");
     picture.className = "chenxi-script-illustration";
@@ -284,6 +313,7 @@ export async function playScript(
     );
   }
 
+  let removalObserver: MutationObserver | undefined;
   app.append(dialog);
   try {
     await new Promise<void>((resolve) => {
@@ -339,6 +369,18 @@ export async function playScript(
       else dialog.showModal();
       fitCopy();
       window.addEventListener("resize", fitCopy);
+      if (orientation) {
+        dialog.addEventListener("close", () => resolve(), { once: true });
+        removalObserver = new MutationObserver(() => {
+          if (!dialog.isConnected) resolve();
+        });
+        removalObserver.observe(app.ownerDocument, {
+          childList: true,
+          subtree: true,
+        });
+        orientation.addEventListener("change", updateStoryCg);
+        void updateStoryCg();
+      }
       next.focus();
       if (isVictory && !defeatedHunter)
         void hunterBodyReady("defeat").then(() => {
@@ -352,6 +394,8 @@ export async function playScript(
       }
     });
   } finally {
+    orientation?.removeEventListener("change", updateStoryCg);
+    removalObserver?.disconnect();
     window.removeEventListener("resize", fitCopy);
     dialog.close();
     dialog.remove();
