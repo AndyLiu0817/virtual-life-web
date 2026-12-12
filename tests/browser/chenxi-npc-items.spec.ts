@@ -194,7 +194,7 @@ for (const viewport of [
       test(
         missing
           ? "NPC 圖片 404 時對話仍可讀及推進"
-          : "三位 NPC 使用同一插槽，主角與旁白時隱藏",
+          : "三位 NPC 與主角共用立繪位置，旁白保留目前角色",
         async ({ page }) => {
           const errors: Error[] = [];
           const failed = new Set<string>();
@@ -222,6 +222,7 @@ for (const viewport of [
             name: "跳過",
             exact: true,
           });
+          const hero = /\/love-art\/hero-girl\.webp$/;
 
           async function checkPortrait(name: string, id: string, line: string) {
             await expect(speaker).toHaveText(name);
@@ -244,7 +245,10 @@ for (const viewport of [
           await expect(dialog).toHaveAttribute("data-scene", "clue1");
           await expect(dialog).not.toHaveAttribute("data-cg", "true");
           await expect(text).toContainText("蔡伯像是算準你會來");
-          await expect(dialog.locator(visiblePortrait)).toHaveCount(0);
+          await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
+            "src",
+            hero,
+          );
           await next.click();
           await checkPortrait("蔡伯", "caibo", "今天不是來學打架的");
           if (!missing) await capture(dialog, "01-caibo");
@@ -269,17 +273,31 @@ for (const viewport of [
           await expect(dialog).not.toHaveAttribute("data-cg", "true");
           await next.click();
           await expect(text).toContainText("蔡伯給你的地址");
-          await expect(dialog.locator(visiblePortrait)).toHaveCount(0);
+          await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
+            "src",
+            hero,
+          );
           await next.click();
           await checkPortrait("阿源伯", "ayuan", "你是明誠的孩子");
           if (!missing) await capture(dialog, "03-ayuan");
           for (let i = 0; i < 3; i++) await next.click();
           await expect(speaker).toHaveText("蔡伯");
           await expect(text).toContainText("五歲那年那一晚");
-          await expect(dialog.locator(visiblePortrait)).toHaveCount(0);
+          await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
+            "src",
+            hero,
+          );
           if (!missing) await capture(dialog, "04-after-npc");
           await next.click();
           await checkPortrait("阿源伯", "ayuan", "在港口做貨櫃調度");
+          if (!missing) {
+            for (let i = 0; i < 10; i++) await next.click();
+            await expect(text).toContainText("阿源伯停下來");
+            await expectImage(
+              dialog.locator(visiblePortrait),
+              /\/npc-art\/ayuan\.webp$/,
+            );
+          }
           await skip.click();
           await expect(dialog).toHaveCount(0);
           expect(errors).toEqual([]);

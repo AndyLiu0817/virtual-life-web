@@ -91,6 +91,17 @@
   visibility: visible;
 }
 
+@media (max-width: 480px) and (orientation: portrait) {
+  .chenxi-script-portrait[data-cutout="true"] {
+    max-width: 70%;
+  }
+}
+
+.chenxi-script:has(> .chenxi-script-illustration)
+  > .chenxi-script-portrait[data-cutout="true"] {
+  max-width: 42%;
+}
+
 .chenxi-script-next {
   position: absolute;
   inset: auto max(1rem, calc((100% - 960px) / 2))
@@ -260,6 +271,12 @@
   height: 49%;
   object-fit: contain;
   pointer-events: none;
+}
+
+@media (max-width: 480px) and (orientation: portrait) {
+  .chenxi-script-illustration {
+    width: 38%;
+  }
 }
 
 /* Placeholder for missing Hunter art. */

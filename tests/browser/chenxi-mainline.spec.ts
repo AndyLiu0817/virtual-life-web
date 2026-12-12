@@ -164,8 +164,9 @@ for (const [orientation, viewport] of [
       await expectPortrait(page, "mock");
       await shadowCapture(page, "07-mock");
       await next(page);
-      await expect(portrait(page)).toBeHidden();
-      await shadowCapture(page, "09-portrait-hidden");
+      await expect(script(page)).toContainText("你回頭。人已經走遠了。");
+      await expectPortrait(page, "mock");
+      await shadowCapture(page, "09-portrait-retained");
       for (let i = 0; i < 3; i++) await next(page);
       await expect(page.locator(".board-rival")).toHaveAttribute(
         "data-tile",
