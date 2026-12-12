@@ -794,7 +794,7 @@
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: clamp(1rem, 5.8vw, 1.64rem);
+    font-size: clamp(1rem, 6.75vw, 1.64rem);
     padding-inline: 2px;
     border-width: 8px;
     border-image-width: 8px;

@@ -54,6 +54,18 @@ function modal(parent: HTMLElement, label: string, required = false) {
   const dialog = document.createElement("dialog");
   dialog.className = "battle-view";
   dialog.setAttribute("aria-label", label);
+  dialog.addEventListener(
+    "error",
+    (event) => {
+      const image = event.target;
+      if (
+        image instanceof HTMLImageElement &&
+        image.matches(".battle-card-art, .battle-card-element")
+      )
+        image.remove();
+    },
+    true,
+  );
   if (required)
     dialog.addEventListener("cancel", (event) => event.preventDefault());
   parent.append(dialog);

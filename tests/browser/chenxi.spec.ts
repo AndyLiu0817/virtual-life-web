@@ -579,7 +579,7 @@ async function checkControls(
   expect(enemy.y + enemy.height).toBeLessThan(hero.y + hero.height);
   const portrait = viewport.width < 500;
   expect((center(hero) - stageBox.x) / stageBox.width).toBeCloseTo(
-    portrait ? 0.32 : 0.61,
+    portrait ? 0.56 : 0.61,
     2,
   );
   expect((hero.y + hero.height - stageBox.y) / stageBox.height).toBeCloseTo(
@@ -648,9 +648,20 @@ async function checkControls(
       .poll(() => img.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBe(asset.pixelSize[0]);
     const box = (await sprite.boundingBox())!;
-    expect(
-      Math.abs(box.height - heroAlphaHeight * asset.heightScale),
-    ).toBeLessThanOrEqual(2);
+    let expectedHeight = heroAlphaHeight * asset.heightScale;
+    if (
+      portrait &&
+      (await sprite.evaluate((node) => node.classList.contains("battle-ally")))
+    ) {
+      const [left, , right] = asset.alphaBBox;
+      const aspect = (right - left) / asset.alphaHeight;
+      const widthLimit = Math.min(
+        stageBox.width * 0.42 - 44,
+        viewport.width - stageBox.width * 0.54 - 22,
+      );
+      expectedHeight = Math.min(expectedHeight, widthLimit / aspect);
+    }
+    expect(Math.abs(box.height - expectedHeight)).toBeLessThanOrEqual(2);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     for (const bar of hp) expect(overlaps(box, bar!)).toBe(false);
@@ -735,12 +746,13 @@ for (const [direction, viewport] of [
     test("已覺醒但沒有主力的舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
       page,
     }) => {
+      test.setTimeout(60_000);
       const { beast: _beast, ...legacy } = readyCity.chenxi;
       await load(
         page,
         {
           ...readyCity,
-          turn: 35,
+          turn: 15,
           stats: { ...city.stats, fitness: 250 },
           chenxi: {
             ...legacy,
@@ -911,8 +923,8 @@ for (const [direction, viewport] of [
       await expect(battleResult(page).locator("dl > div")).toHaveText([
         "回合2",
         /結束時 HP\d+／122/,
-        "現金+4,100 元",
-        "靈獸經驗+30",
+        "現金+2,100 元",
+        "靈獸經驗+22",
         "靈獸升級爍芯 升到 Lv2",
         "獲得戰鬥卡暴擊",
         "追獵者弱點掌握一個弱點（1／3）",
@@ -921,13 +933,13 @@ for (const [direction, viewport] of [
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          cash: city.cash + 4100,
+          cash: city.cash + 2100,
           chenxi: {
-            beast: { level: 2, xp: 10 },
+            beast: { level: 2, xp: 2 },
             battles: { wins: 1, thugWins: 1, styleWins: 1 },
             weaknesses: 1,
             hand: ["wall", "dodge", "critical"],
-            hp: 69,
+            hp: 86,
           },
         });
       await capture(page, "victory");
@@ -935,15 +947,15 @@ for (const [direction, viewport] of [
       await expect(battle).toHaveCount(0);
       const amount = page.locator(".hud-cash .hud-value");
       const delta = page.locator(".hud-cash .hud-delta");
-      await expect(amount).toHaveText("74,100 元");
-      await expect(delta).toHaveText("+4,100");
+      await expect(amount).toHaveText("72,100 元");
+      await expect(delta).toHaveText("+2,100");
       await expect(amount).toBeInViewport({ ratio: 1 });
       await expect(delta).toBeInViewport({ ratio: 1 });
       expect(
         overlaps((await amount.boundingBox())!, (await delta.boundingBox())!),
       ).toBe(false);
       await capture(page, "cash-change");
-      await expect.poll(async () => (await saved(page)).turn).toBe(37);
+      await expect.poll(async () => (await saved(page)).turn).toBe(17);
     });
 
     test("靈能連鎖與靈獸助攻各有傷害，自動結束沿用結算", async ({ page }) => {

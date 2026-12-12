@@ -104,6 +104,30 @@ test("16 張插圖與 5 張徽章在一般戰鬥手牌、抽卡對話框載入",
   );
 });
 
+test("插圖或圖示載入失敗時顯示屬性圖形", async ({ page }) => {
+  await page.route(/\/(?:cards\/power|elements\/fire)\.webp/, (route) =>
+    route.request().resourceType() === "image"
+      ? route.abort()
+      : route.continue(),
+  );
+  await openBattle(page, ["power", "critical"]);
+  for (const id of ["power", "critical"]) {
+    const symbol = room(page).locator(
+      `[data-card-id="${id}"] .battle-card-symbol`,
+    );
+    await expect(symbol.locator(".battle-card-element")).toHaveCount(0);
+    await expect(symbol.locator(".battle-card-art")).toHaveCount(
+      id === "power" ? 0 : 1,
+    );
+    expect(
+      await symbol.evaluate(
+        (node) => getComputedStyle(node, "::after").clipPath,
+      ),
+    ).toMatch(/^polygon/);
+    await expect(symbol).toBeVisible();
+  }
+});
+
 test("魔王戰沿用卡牌美術，直式兩個角色都有空間", async ({ page }) => {
   await page.setViewportSize(positions[0]);
   const save = bossFixture(14, "mingzhu");

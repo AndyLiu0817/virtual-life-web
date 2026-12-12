@@ -726,8 +726,10 @@
     width: 82px;
   }
   .battle-ally[data-sprite] {
+    /* Leave room between the ally, the hero's face and the viewport edge. */
     --sprite-display-height: min(
       var(--beast-base-height) * var(--sprite-scale),
+      (42cqw - 44px) / var(--sprite-aspect),
       (100vw - 54cqw - 22px) / var(--sprite-aspect)
     );
   }
