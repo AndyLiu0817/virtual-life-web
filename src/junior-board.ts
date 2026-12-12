@@ -181,6 +181,7 @@ function showBoard(
     camera.follow,
   );
   if (city) {
+    view.setPlayerJob(save.chenxi.job);
     view.setDistricts(save.chenxi.districts);
     view.setBeastLots(save.chenxi.economy.lots);
   }
@@ -210,6 +211,7 @@ function showBoard(
       camera.follow,
     );
     if (city) {
+      view.setPlayerJob(save.chenxi.job);
       view.setDistricts(save.chenxi.districts);
       view.setBeastLots(save.chenxi.economy.lots);
       view.setRivalAwake(save.chenxi.story.awakened);
@@ -728,6 +730,7 @@ function showBoard(
         const lotsChanged =
           save.chenxi.economy.lots !== updated.chenxi.economy.lots;
         save = updated;
+        view.setPlayerJob(save.chenxi.job);
         view.setRivalAwake(save.chenxi.story.awakened);
         if (lotsChanged) view.setBeastLots(save.chenxi.economy.lots);
         if (districtsChanged) view.setDistricts(save.chenxi.districts);

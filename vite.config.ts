@@ -5,6 +5,20 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   base: "./",
+  build: {
+    rollupOptions: {
+      output: {
+        assetFileNames({ originalFileNames }) {
+          const job = originalFileNames
+            .map((name) => /^art\/jobs\/([^/]+)\//.exec(name))
+            .find(Boolean);
+          return job
+            ? `art/jobs/${job[1]}/[name]-[hash][extname]`
+            : "assets/[name]-[hash][extname]";
+        },
+      },
+    },
+  },
   plugins: [
     {
       name: "chenxi-tile-urls",

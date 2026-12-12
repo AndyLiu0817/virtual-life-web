@@ -1,3 +1,4 @@
+import { jobArt, preloadJobArt } from "../chenxi-job-art";
 import { commuteRewards, commuteRush as rules } from "../data/chenxi-story";
 import {
   createRun,
@@ -16,14 +17,21 @@ export async function playCommute(
   app: HTMLElement,
   settle: (result: Result) => string[],
   random = Math.random,
-  gender: Save["gender"] = "boy",
+  gender: Save["gender"],
+  job: string,
 ) {
+  await preloadJobArt(job, gender, "pawn");
+  const art = jobArt(job, gender, "pawn");
   const dialog = document.createElement("dialog");
   dialog.className = "chenxi-commute";
   dialog.setAttribute("aria-labelledby", "commute-title");
   dialog.oncancel = (event) => event.preventDefault();
   app.append(dialog);
-  const scene = createCommuteScene(dialog, gender);
+  const scene = createCommuteScene(
+    dialog,
+    gender,
+    art.fallback ? undefined : art.url,
+  );
   let frame = 0;
   try {
     dialog.innerHTML = `
