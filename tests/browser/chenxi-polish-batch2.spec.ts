@@ -172,6 +172,7 @@ for (const viewport of polishViewports) {
 
     test("購地現金變動期間和結束後 HUD、地圖及控制列固定", async ({ page }) => {
       const save = { ...bossFixture(), cash: 200000 };
+      save.chenxi.clearedGuardians = [1];
       if (width === 360) save.deity = { id: "gold-maiden", remainingTurns: 5 };
       await loadPolishSave(page, save);
       const notice = page.locator(".hud-bottom #notice");

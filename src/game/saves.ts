@@ -194,6 +194,7 @@ const saveFields = z.object({
           }),
         )
         .default({}),
+      clearedGuardians: z.array(count).default([]),
       debt: count.default(0),
       clues: count.default(0),
       story: storySchema.default(() => storyDefaults()),

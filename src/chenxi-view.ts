@@ -1,6 +1,15 @@
-import { offerCapture } from "./chenxi-tiles/capture-view";
+import {
+  offerCapture,
+  offerGuardianChallenge,
+  showGuardianCapture,
+} from "./chenxi-tiles/capture-view";
 import { isWildCapturable } from "./game/beast-capture";
-import { mintBeast, replaceBeast, withParty } from "./game/beast-party";
+import {
+  getParty,
+  mintBeast,
+  replaceBeast,
+  withParty,
+} from "./game/beast-party";
 import { bossTuning } from "./data/boss-tuning";
 import { bindBoss } from "./chenxi-tiles/boss";
 import {
@@ -33,6 +42,13 @@ import { withEconomy } from "./game/chenxi-gear";
 import { playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds, drawBattleCard } from "./data/battle-cards";
 import { Battle, settleBattle } from "./game/battle";
+import {
+  captureGuardian,
+  guardianChallengeDue,
+  guardianEnemy,
+  rollGuardian,
+  type GuardianSpec,
+} from "./game/chenxi-guardians";
 import heroBoy from "./board-art/university/boy-intro.webp";
 import heroGirl from "./board-art/university/girl-intro.webp";
 import { openAudioDialog, playEffect } from "./audio";
@@ -350,6 +366,27 @@ export function bindChenxiTurns(
   let nextWild: { species: BeastId; level: number } | null = null;
   let captureRolls: number[] = [];
 
+  let nextGuardian: GuardianSpec | null = null;
+
+  async function runBattle(
+    battle: Battle,
+    settle = () => settleBattle(battle),
+  ) {
+    const mode = await prompt(
+      `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
+      "",
+      ["親自戰鬥", "自動戰鬥"],
+    );
+    await playBattle(app, battle, mode === 1, () => {
+      const result = settle();
+      if (result.save.chenxi.weaknesses > battle.save.chenxi.weaknesses)
+        playEffect(bossTuning.audio.weakness);
+      update(result.save, false);
+      persist(false);
+      return result;
+    });
+  }
+
   async function normalBattle(save: Save) {
     if (!save.chenxi.beast) {
       await prompt(chenxiMainline.detour);
@@ -361,19 +398,7 @@ export function bindChenxiTurns(
       ? { ...beastStats(wild.species, wild.level), ...wild }
       : undefined;
     const battle = new Battle(save, enemy);
-    const mode = await prompt(
-      `${battle.enemy.name} Lv${battle.enemy.level} 擋住去路`,
-      "",
-      ["親自戰鬥", "自動戰鬥"],
-    );
-    await playBattle(app, battle, mode === 1, () => {
-      const result = settleBattle(battle);
-      if (result.save.chenxi.weaknesses > save.chenxi.weaknesses)
-        playEffect(bossTuning.audio.weakness);
-      update(result.save, false);
-      persist(false);
-      return result;
-    });
+    await runBattle(battle);
     const { species, level } = battle.enemy;
     if (battle.outcome === "win" && species && isWildCapturable(species))
       await offerCapture(
@@ -384,6 +409,38 @@ export function bindChenxiTurns(
         commit,
         () => captureRolls.shift() ?? Math.random(),
       );
+  }
+
+  async function guardianBattle(save: Save, tile: number) {
+    const district = districtAt(tile)!;
+    const guardian = nextGuardian
+      ? guardianEnemy(nextGuardian)
+      : rollGuardian(save, tile)!;
+    nextGuardian = null;
+    if (
+      !(await offerGuardianChallenge(
+        app,
+        districtLabel(tile),
+        district.price,
+        guardian,
+      ))
+    )
+      return;
+
+    const ready = save.chenxi.beast
+      ? save
+      : withParty(save, getParty(save.chenxi));
+    const battle = new Battle(ready, guardian);
+    let capture: ReturnType<typeof captureGuardian> | undefined;
+    await runBattle(battle, () => {
+      const result = settleBattle(battle);
+      capture = captureGuardian(result.save, tile, guardian, battle.outcome);
+      return capture ? { ...result, save: capture.save } : result;
+    });
+    if (capture) {
+      await showGuardianCapture(app, guardian, capture);
+      await property();
+    }
   }
 
   async function landing(duelTurn = getSave().turn) {
@@ -404,6 +461,8 @@ export function bindChenxiTurns(
     if (kind === "district") {
       const owner = save.chenxi.districts[tile]?.owner;
       if (owner && owner !== "player") await rivalDistrict(tile, owner);
+      else if (guardianChallengeDue(save, tile))
+        await guardianBattle(save, tile);
       else await property();
     }
     if (kind === "metro") {
@@ -657,6 +716,9 @@ export function bindChenxiTurns(
           },
           setWild(spec: typeof nextWild) {
             nextWild = spec;
+          },
+          setGuardian(spec: GuardianSpec | null) {
+            nextGuardian = spec;
           },
           setCaptureRandom(values: number[]) {
             captureRolls = [...values];
