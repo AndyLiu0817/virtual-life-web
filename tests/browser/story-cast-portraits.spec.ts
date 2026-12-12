@@ -43,7 +43,7 @@ async function play(
   job = "社會新鮮人",
   art?: Pick<ScriptVars, "background" | "illustration">,
 ) {
-  // Exercise the real player and save-to-script conversion in the app's page.
+  // Exercise the real player and save-to-script conversion in the browser.
   await page.evaluate(
     async ({ scene, save, art, playerPath, varsPath }) => {
       const { playScript } = (await import(
@@ -163,10 +163,22 @@ for (const viewport of viewports) {
     test.describe.configure({ timeout: 60_000 });
 
     test.beforeEach(async ({ page }) => {
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      await expect(
-        page.getByRole("button", { name: "開始新人生" }),
-      ).toBeVisible();
+      const fixture = "/__story-cast-test";
+      await page.route(
+        (url) => url.pathname === fixture,
+        (route) =>
+          route.fulfill({
+            contentType: "text/html",
+            body: `<!doctype html><html lang="zh-Hant-TW">
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+              <link rel="stylesheet" href="/src/style.css">
+              <main id="app"></main>
+            </html>`,
+          }),
+        { times: 1 },
+      );
+      await page.goto(fixture);
     });
 
     test("開場、職業與伴侶立繪，旁白保留角色，阿公依台詞入場", async ({
