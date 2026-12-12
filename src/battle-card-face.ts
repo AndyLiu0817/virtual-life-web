@@ -38,6 +38,25 @@ function artImage(src: string, className: string) {
     : "";
 }
 
+function cardImages(id: CardId, element: Element) {
+  return `${artImage(cardArt(id), "battle-card-art")}
+    ${artImage(elementIcon(element), "battle-card-element")}`;
+}
+
+export function cardThumbnail(id: CardId) {
+  const { element } = battleCards[id];
+  return `<span class="battle-card-symbol battle-card-thumbnail" data-element="${element}" style="--card-rim:${cardRim[element]}" aria-hidden="true">${cardImages(id, element)}</span>`;
+}
+
+export function removeFailedCardImage(event: Event) {
+  const image = event.target;
+  if (
+    image instanceof HTMLImageElement &&
+    image.matches(".battle-card-art, .battle-card-element")
+  )
+    image.remove();
+}
+
 export function cardFace(
   id: CardId,
   borrowed = false,
@@ -47,8 +66,7 @@ export function cardFace(
   const { name, element } = battleCards[id];
   return `<span class="battle-card-heading"><i>${element}</i><strong>${name}</strong></span>
     <span class="battle-card-symbol" data-element="${element}" aria-hidden="true">
-      ${artImage(cardArt(id), "battle-card-art")}
-      ${artImage(elementIcon(element), "battle-card-element")}
+      ${cardImages(id, element)}
       <span class="battle-card-markers">
         ${borrowed ? '<span class="battle-card-loan">借</span>' : ""}
         ${pressed ? '<span class="battle-card-check"></span>' : ""}
