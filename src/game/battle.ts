@@ -118,6 +118,19 @@ const thugVariants = [
 const scaled = ([base, perLevel]: readonly [number, number], level: number) =>
   base + perLevel * level;
 
+export function wildBeastLevel(turn: number, random = Math.random) {
+  const baseLevel = 1 + Math.floor(turn / tuning.turnsPerEnemyLevel);
+  return Math.min(
+    tuning.maxBeastLevel,
+    Math.max(
+      1,
+      baseLevel +
+        Math.floor(random() * (2 * tuning.wildLevelSpread + 1)) -
+        tuning.wildLevelSpread,
+    ),
+  );
+}
+
 export function encounter(save: Save, random = Math.random): Enemy {
   const baseLevel = 1 + Math.floor(save.turn / tuning.turnsPerEnemyLevel);
   if (random() < tuning.thugChance) {
@@ -131,15 +144,7 @@ export function encounter(save: Save, random = Math.random): Enemy {
       speed: scaled(tuning.thugSpeed, baseLevel) + form.speed,
     };
   }
-  const level = Math.min(
-    tuning.maxBeastLevel,
-    Math.max(
-      1,
-      baseLevel +
-        Math.floor(random() * (2 * tuning.wildLevelSpread + 1)) -
-        tuning.wildLevelSpread,
-    ),
-  );
+  const level = wildBeastLevel(save.turn, random);
   const pool = (habitats[save.boardTile] ?? wildPool).flatMap((id) =>
     uncommon.has(id) ? [id] : [id, id],
   );

@@ -51,6 +51,7 @@ export function enterChenxi(save: Save): Save {
       jobLevel: 1 as const,
       history: {},
       districts: {},
+      clearedGuardians: [],
       debt: 0,
       clues: 0,
       story: storyDefaults(),
