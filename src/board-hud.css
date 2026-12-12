@@ -782,12 +782,36 @@
       ),
       560px
     );
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, auto) max-content minmax(
+        min(26vw, 100px),
+        1fr
+      );
+  }
+  .hud-avatar-mobile {
+    max-width: 100%;
   }
   .board-roll {
     grid-column: 3;
     grid-row: 1;
-    justify-content: end;
+    justify-self: end;
+    width: min(100%, 144px);
+    flex-direction: column;
+    align-items: center;
+  }
+  .hud-roll-result {
+    width: 100%;
+    /* Reserve space for the dice and a two-line summary on an empty turn. */
+    grid-template-rows: minmax(21px, auto) minmax(2lh, auto);
+    align-items: start;
+    line-height: 1.3;
+  }
+  .hud-roll-result .dice {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  #dice-total {
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .hud-menu-trigger {
     grid-column: 2;
@@ -804,7 +828,7 @@
     white-space: nowrap;
   }
   #roll {
-    width: clamp(60px, min(13dvh, 26vw), 104px);
+    width: min(100%, clamp(60px, 21vw, 88px));
   }
   .hud-menu {
     inset: auto -14px calc(100% + 12px);
