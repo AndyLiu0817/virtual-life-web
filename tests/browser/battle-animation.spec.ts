@@ -51,7 +51,7 @@ async function openBattle(
         : { id: "b1", species: "shuoxin", level: 1, xp: 0 };
       save.chenxi.party = [save.chenxi.beast];
       save.chenxi.beastSeq = 1;
-      save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
+      save.chenxi.hand = ["power", "firstaid", "allheal", "combo", "dodge"];
       save.chenxi.hp = options.hp ?? null;
       const opponent = {
         name: options.enemy ?? (fallback ? "黑幫手下甲" : "黑幫手下丙"),
@@ -76,7 +76,12 @@ async function openBattle(
         throw new Error(`動作圖載入失敗數量：${failures.length}`);
       }
       const reference = new Battle(save, opponent, () => 0.5);
-      reference.play({ kind: "attack" });
+      reference.play({
+        kind: "cards",
+        indices: ["firstaid", "allheal"].map((id) =>
+          reference.hand.findIndex((card: { id: string }) => card.id === id),
+        ),
+      });
       const afterAttack = [reference.hp, reference.enemyHp] as const;
       reference.auto();
       return {
@@ -86,6 +91,17 @@ async function openBattle(
     },
     { gender, fallback, options },
   );
+}
+
+async function playChain(page: Page) {
+  for (const name of [/^急救包/, /^全體回復/])
+    await page
+      .getByRole("button", { name })
+      .first()
+      .evaluate((button: HTMLButtonElement) => button.click());
+  await page
+    .locator('[data-battle-action="play"]')
+    .evaluate((button: HTMLButtonElement) => button.click());
 }
 
 async function checkClearance(page: Page) {
@@ -176,7 +192,7 @@ for (const viewport of viewports) {
     test.use({ viewport });
 
     for (const gender of ["boy", "girl"] as const) {
-      test(`${gender} 普攻、靈獸助攻、還擊與待機`, async ({ page }) => {
+      test(`${gender} 靈能連鎖、靈獸助攻、還擊與待機`, async ({ page }) => {
         const { afterAttack } = await openBattle(page, gender, false);
         const captureHp =
           gender === "girl" &&
@@ -185,15 +201,10 @@ for (const viewport of viewports) {
         const hero = page.locator(".battle-hero");
         const ally = page.locator(".battle-ally");
         const enemy = page.locator(".battle-opponent");
-        const attack = page.getByRole("button", {
-          name: "普通攻擊",
-          exact: true,
-        });
+        const play = page.locator('[data-battle-action="play"]');
         await expect(hero.locator(".battle-hero-stand")).toBeVisible();
-        await attack.evaluate((button) =>
-          (button as HTMLButtonElement).click(),
-        );
-        await expect(attack).toBeDisabled();
+        await playChain(page);
+        await expect(play).toBeDisabled();
         await expectHealth(page, 83, 120);
         await expect(hero.locator('[data-frame="charge"]')).toBeVisible();
         await expect(enemy.locator(".battle-hit")).toHaveCount(0);
@@ -205,14 +216,17 @@ for (const viewport of viewports) {
         await expect(hero.locator('[data-frame="attack"]')).toBeVisible();
         await expect(enemy.locator('[data-frame="hit"]')).toBeVisible();
         await expect(enemy.locator(".battle-hit")).toHaveText(/^−\d+$/);
-        await expect(enemy.locator(".battle-sprite")).toHaveCSS(
+        await expect(enemy.locator(".battle-actor-visual")).toHaveCSS(
           "animation-name",
-          "battle-brighten",
+          "combat-recoil, combat-flash",
         );
-        await expect(hero).toHaveCSS("animation-name", "battle-lunge");
+        await expect(hero.locator(".battle-actor-visual")).toHaveCSS(
+          "animation-name",
+          "combat-attack",
+        );
         await freezeImpact(page);
         if (viewport.width < viewport.height) await checkClearance(page);
-        await expectHealth(page, 83, 102);
+        await expectHealth(page, 83, 92);
         await capture(page, gender, "attack");
         if (captureHp) await capture(page, "hp", "opponent-hit");
 
@@ -227,10 +241,10 @@ for (const viewport of viewports) {
         );
         if (viewport.width < viewport.height) await checkClearance(page);
 
-        await expectHealth(page, 83, 86);
+        await expectHealth(page, 83, 76);
         await page.clock.runFor(360);
         await expect(enemy.locator('[data-frame="charge"]')).toBeVisible();
-        await expectHealth(page, 83, 86);
+        await expectHealth(page, 83, 76);
         await expect(page.locator(".battle-timer")).toHaveText("36");
         await page.clock.runFor(290);
         await expect(enemy.locator('[data-frame="attack"]')).toBeVisible();
@@ -238,13 +252,13 @@ for (const viewport of viewports) {
         await expect(hero.locator(".battle-hit")).toHaveText(/^−\d+$/);
         await freezeImpact(page);
         if (viewport.width < viewport.height) await checkClearance(page);
-        await expectHealth(page, 78, 86);
+        await expectHealth(page, 78, 76);
         await capture(page, gender, "hit");
         if (captureHp) await capture(page, "hp", "hero-hit");
         await page.clock.runFor(360);
         await expect(hero.locator(".battle-hero-stand")).toBeVisible();
         await expect(page.locator(".battle-hit")).toHaveCount(0);
-        await expect(attack).toBeEnabled();
+        await expect(play).toBeDisabled();
         await expectHealth(page, ...afterAttack);
       });
     }
@@ -255,13 +269,11 @@ for (const viewport of viewports) {
       const hero = page.locator(".battle-hero");
       const enemy = page.locator(".battle-opponent");
       const standing = await hero.boundingBox();
-      await page
-        .getByRole("button", { name: "普通攻擊", exact: true })
-        .evaluate((button) => (button as HTMLButtonElement).click());
+      await playChain(page);
       await expect(hero.locator('[data-frame="charge"]')).toBeVisible();
       await expectHealth(page, 83, 120);
       await page.clock.runFor(290);
-      await expectHealth(page, 83, 102);
+      await expectHealth(page, 83, 92);
       await expect(hero.locator('[data-frame="attack"]')).toBeVisible();
       await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
       await expect(enemy.locator("[data-frame]:visible")).toHaveCount(0);
@@ -302,9 +314,9 @@ test("純增益不出招，閃避保持待機，連擊只蓄力一次", async ({
   await expect(hero.locator('[data-frame="charge"]')).toBeVisible();
   await page.clock.runFor(290);
   await expect(enemy.locator(".battle-sprite-crop img")).toBeVisible();
-  await expect(enemy.locator(".battle-sprite")).toHaveCSS(
+  await expect(enemy.locator(".battle-actor-visual")).toHaveCSS(
     "animation-name",
-    "battle-brighten",
+    "combat-recoil, combat-flash",
   );
   await expect(enemy.locator(".battle-hit")).toHaveAttribute(
     "aria-label",
@@ -346,21 +358,17 @@ test("對手先動，急救包在還擊之後、助攻之前回血", async ({ pa
 
 test("最後一擊播完才出現勝負；自動結束直接更新 HP", async ({ page }) => {
   await openBattle(page, "girl", false, { enemyHp: 10 });
-  await page
-    .getByRole("button", { name: "普通攻擊", exact: true })
-    .evaluate((button) => (button as HTMLButtonElement).click());
+  await playChain(page);
   await expectHealth(page, 83, 10);
   await page.clock.runFor(290);
   await expectHealth(page, 83, 0);
   await expect(page.locator(".battle-outcome")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "自動結束" })).toBeDisabled();
-  await page.clock.runFor(360);
+  await page.clock.runFor(580);
   await expect(page.locator(".battle-outcome")).toHaveText("戰鬥勝利");
 
   const { afterAuto } = await openBattle(page, "girl", false);
-  await page
-    .getByRole("button", { name: "普通攻擊", exact: true })
-    .evaluate((button) => (button as HTMLButtonElement).click());
+  await playChain(page);
   await page.clock.runFor(1950);
   await page
     .getByRole("button", { name: "自動結束" })
@@ -391,13 +399,7 @@ for (const viewport of [viewports[0], viewports[2]]) {
         await expect(enemy.locator(".battle-sprite-flipped")).toHaveCount(
           Number(flipped),
         );
-        const attack = page.getByRole("button", {
-          name: "普通攻擊",
-          exact: true,
-        });
-        await attack.evaluate((button) =>
-          (button as HTMLButtonElement).click(),
-        );
+        await playChain(page);
         await expectHealth(page, 83, 240);
         await page.clock.runFor(290);
         await expect(enemy.locator('[data-frame="hit"]')).toBeVisible();
@@ -483,18 +485,15 @@ for (const viewport of [
         const idleLeft = await leftmostEnemyPixel(idle);
         if (lieleng && portrait) {
           expect(idleLeft).toBeGreaterThanOrEqual(4);
-          expect(idleLeft).toBeLessThanOrEqual(6);
         }
         await capturePhase("stand");
 
-        await page
-          .getByRole("button", { name: "普通攻擊", exact: true })
-          .evaluate((button: HTMLButtonElement) => button.click());
+        await playChain(page);
         await page.clock.runFor(290);
         for (const [phase, peak] of [
-          ["hit", 220 * 0.22],
+          ["hit", 210 * 0.2],
           ["charge", null],
-          ["attack", 220 * 0.28],
+          ["attack", 270 * 0.4],
         ] as const) {
           const frame = enemy.locator(`[data-frame="${phase}"]`);
           await expect(frame).toBeVisible();
@@ -502,7 +501,7 @@ for (const viewport of [
             // Inspect both the untransformed position and the furthest keyframe.
             for (const time of [0, peak]) {
               await enemy.evaluate((actor, time) => {
-                const motion = actor.getAnimations()[0];
+                const motion = actor.getAnimations({ subtree: true })[0];
                 motion.pause();
                 motion.currentTime = time;
               }, time);

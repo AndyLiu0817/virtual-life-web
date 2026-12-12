@@ -1,8 +1,8 @@
 import type { CardId } from "./battle-cards";
 
 export const bossTuning = {
-  hpScale: 1.5,
-  attackScale: 1.48,
+  hpScale: 2.0,
+  attackScale: 1.8,
   retryTurns: 5,
   chatterEvery: 4,
   skillCooldown: 1,

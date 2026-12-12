@@ -104,7 +104,7 @@ async function attack(page: Page, useCards = false) {
     const elements = await cards.evaluateAll((buttons) =>
       buttons.map((button) => ({
         id: (button as HTMLButtonElement).dataset.cardId!,
-        type: button.querySelector("small")!.textContent!.charAt(0),
+        type: (button as HTMLElement).dataset.element!,
       })),
     );
     const wild = elements.findIndex(({ id }) => id === "charge");

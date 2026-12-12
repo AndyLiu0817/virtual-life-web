@@ -1,7 +1,7 @@
-import { beastStats, type BeastId } from "../data/beasts";
+import { type BeastId } from "../data/beasts";
 import { districtAt } from "../data/chenxi-board";
 import { districtGuardians } from "../data/chenxi-guardians";
-import { wildBeastLevel, type Outcome } from "./battle";
+import { wildBeastEnemy, wildBeastLevel, type Outcome } from "./battle";
 import { getParty, grantBeast } from "./beast-party";
 import type { Save } from "./saves";
 
@@ -19,7 +19,7 @@ export function guardianChallengeDue(save: Save, tile: number) {
 export type GuardianSpec = { species: BeastId; level: number };
 
 export function guardianEnemy({ species, level }: GuardianSpec) {
-  return { ...beastStats(species, level), species, level };
+  return wildBeastEnemy(species, level, true);
 }
 
 export function rollGuardian(save: Save, tile: number, random = Math.random) {

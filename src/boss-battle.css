@@ -177,6 +177,19 @@
   display: grid;
   place-items: center;
 }
+.hunter-combatant::before {
+  content: "";
+  position: absolute;
+  inset: auto 25% 0;
+  height: 10px;
+  border-radius: 50%;
+  background: #33241975;
+  filter: blur(5px);
+  z-index: -1;
+}
+.hunter-ally::before {
+  bottom: 40px;
+}
 .hunter-sprite {
   width: 100%;
   height: 100%;
@@ -262,19 +275,6 @@
   opacity: 0.58;
   cursor: default;
 }
-.hunter-hand button {
-  border-top: 3px solid var(--card-element);
-  display: grid;
-  align-content: center;
-  gap: 2px;
-  min-height: 70px;
-}
-.hunter-hand small {
-  font-size: 0.74rem;
-}
-.hunter-restriction {
-  color: #ffe1bc;
-}
 .hunter-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -286,11 +286,7 @@
 
 @media (orientation: portrait), (max-width: 700px) {
   .hunter-hand {
-    grid-template-columns: repeat(4, minmax(min-content, 1fr));
-  }
-  .hunter-hand button {
-    min-height: 65px;
-    font-size: 0.82rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .hunter-opponent {
     left: 4%;
@@ -316,99 +312,9 @@
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hunter-battle[data-impact="ally"] .hunter-ally,
-  .hunter-battle[data-impact="both"] .hunter-ally,
-  .hunter-battle:is([data-impact="opponent"], [data-impact="both"])
-    .hunter-opponent:where(:not(:has(.hunter-body-poses))) {
-    --hunter-strike-x: 8px;
-    animation: hunter-lunge 360ms ease-out;
-  }
-  .hunter-battle[data-impact] .hunter-ally {
-    --hunter-strike-x: -8px;
-  }
-
-  :is(
-      [data-impact="ally"] .hunter-ally,
-      [data-impact="opponent"] .hunter-opponent,
-      [data-impact="both"] .hunter-combatant
-    )
-    [data-frame="charge"] {
-    display: block;
-    animation: hunter-charge 360ms steps(1) both;
-  }
-  :is(
-      [data-impact="ally"] .hunter-ally,
-      [data-impact="opponent"] .hunter-opponent,
-      [data-impact="both"] .hunter-combatant
-    )
-    [data-frame="attack"] {
-    display: block;
-    animation: hunter-attack 360ms steps(1) both;
-  }
-  :is(
-      [data-impact="opponent"] .hunter-ally,
-      [data-impact="ally"] .hunter-opponent,
-      [data-impact="both"] .hunter-combatant
-    )
-    [data-frame="hit"] {
-    display: block;
-    animation: hunter-hit 360ms steps(1) both;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(
-      [data-impact="opponent"] .hunter-ally,
-      [data-impact="ally"] .hunter-opponent,
-      [data-impact="both"] .hunter-combatant
-    )
-    .hunter-sprite {
-    animation: hunter-dim 200ms ease-out;
-  }
-}
-
-@keyframes hunter-lunge {
-  55% {
-    transform: translateX(var(--hunter-strike-x));
-  }
-}
-@keyframes hunter-dim {
-  40% {
-    opacity: 0.6;
-  }
-}
-@keyframes hunter-charge {
-  0% {
-    visibility: visible;
-  }
-  25%,
-  100% {
-    visibility: hidden;
-  }
-}
-@keyframes hunter-attack {
-  0%,
-  60%,
-  100% {
-    visibility: hidden;
-  }
-  25% {
-    visibility: visible;
-  }
-}
-@keyframes hunter-hit {
-  0%,
-  100% {
-    visibility: hidden;
-  }
-  60% {
-    visibility: visible;
-  }
-}
-
 .hunter-hand .hunter-restriction {
   word-break: keep-all;
+  font-size: 8px;
 }
 
 .hunter-restriction-phrase {
@@ -422,9 +328,6 @@
 @media (orientation: portrait), (max-width: 700px) {
   .hunter-hand button:has(.hunter-restriction) {
     padding-inline: 2px;
-  }
-  .hunter-hand .hunter-restriction {
-    font-size: 0.625rem;
   }
 }
 

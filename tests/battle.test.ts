@@ -16,16 +16,22 @@ import {
   intellectBonus,
   matchup,
   settleBattle,
+  wildBeastLevel,
   type Enemy,
   type BattleAction,
 } from "../src/game/battle";
-import { dealHand, evaluateSelection } from "../src/game/battle-hand";
+import {
+  bestSelection,
+  dealHand,
+  evaluateSelection,
+} from "../src/game/battle-hand";
 import {
   changeJob,
   chenxiStep,
   enterChenxi,
   finishChenxiTurn,
 } from "../src/game/chenxi";
+import { guardianEnemy, rollGuardian } from "../src/game/chenxi-guardians";
 import { createSave, importSave, type Save } from "../src/game/saves";
 import jobFixture from "./fixtures/battle-a-jobs.json";
 
@@ -69,7 +75,6 @@ const battleWith = (
     { ...target, ...enemy },
     half,
   );
-const attack = (battle: Battle) => battle.play({ kind: "attack" });
 const cards = (battle: Battle, ...indices: number[]) =>
   battle.play({ kind: "cards", indices });
 const fuel: CardId[] = ["critical", "critical", "critical"];
@@ -184,11 +189,11 @@ describe("遭遇與掉落", () => {
   it("分界、等級、區域與可遇到主力同種", () => {
     expect(encounter({ ...city, turn: 12 }, () => 0.499)).toMatchObject({
       name: "黑幫手下乙",
-      level: 4,
+      level: 5,
     });
     expect(encounter({ ...city, turn: 12 }, half)).toMatchObject({
       species: "nixin",
-      level: 4,
+      level: 5,
     });
     const sequence =
       (...draws: number[]) =>
@@ -215,6 +220,38 @@ describe("遭遇與掉落", () => {
       hp: 53,
       attack: 29,
     });
+  });
+
+  it("敵方倍率只套在遭遇與守護靈獸，玩家靈獸維持原值", () => {
+    for (const turn of [4, 15, 30, 60]) {
+      const level = 1 + Math.floor(turn / 3);
+      const save = { ...city, turn, boardTile: 8 };
+      const base = beastStats("nixin", level);
+      expect(wildBeastLevel(turn, half)).toBe(level);
+      expect(encounter(save, zero)).toMatchObject({
+        level,
+        hp: Math.round((24 + 5 * level) * 2.99),
+        attack: Math.round(Math.round((8 + 2 * level) * 1.2) * 1.84),
+      });
+      expect(encounter(save, half)).toMatchObject({
+        species: "nixin",
+        level,
+        hp: Math.round(base.hp * 2.99),
+        attack: Math.round(base.attack * 1.84),
+      });
+      const guardian = rollGuardian(save, 1, half)!;
+      const guardianBase = beastStats(guardian.species, level);
+      expect(guardian).toMatchObject({
+        level,
+        hp: Math.round(guardianBase.hp * 2.99 * 1.25),
+        attack: Math.round(guardianBase.attack * 1.84 * 1.15),
+      });
+      expect(guardianEnemy(guardian)).toEqual(guardian);
+    }
+    expect(wildBeastLevel(200, half)).toBe(30);
+    expect(new Battle(city, undefined, half).ally).toMatchObject(
+      beastStats("shuoxin", 1),
+    );
   });
 
   it("抽卡稀有度分界只包含指定 16 張", () => {
@@ -345,6 +382,42 @@ describe("戰鬥卡", () => {
     expect(select(6)).toMatchObject({ kind: "effects", element: "土" });
   });
 
+  it("自動選牌優先必殺與連鎖，遵守萬用卡與雷上限，排除逃脫和換手", () => {
+    const makeHand = (...ids: CardId[]) =>
+      ids.map((id) => ({ id, borrowed: false }));
+    const hand = makeHand(
+      "escape",
+      "swap",
+      "combo",
+      "charge",
+      "charge",
+      "seal",
+      "scan",
+      "dodge",
+    );
+    expect(bestSelection(hand)).toEqual([2, 3, 7]);
+    expect(bestSelection(hand, { combo: "停用" })).toEqual([3, 5, 7]);
+    expect(evaluateSelection(hand, [2, 3, 4])).toEqual({
+      kind: "invalid",
+      reason: "萬用卡最多 1 張",
+    });
+    expect(evaluateSelection(hand, [3, 5, 6])).toEqual({
+      kind: "invalid",
+      reason: "雷輔助最多 2 張",
+    });
+    expect(
+      bestSelection(makeHand("escape", "charge", "combo", "scan", "seal")),
+    ).toEqual([1, 2]);
+    expect(bestSelection(makeHand("escape", "power", "combo"))).toEqual([2]);
+    expect(bestSelection(makeHand("escape", "firstaid"))).toEqual([1]);
+    expect(bestSelection(makeHand("escape", "swap", "charge"))).toEqual([]);
+    const battle = battleWith(Array<CardId>(8).fill("escape"));
+    expect(battle.hand).toHaveLength(8);
+    expect(cards(battle)).toBe(false);
+    expect(battle.round).toBe(0);
+    expect(battle.hand[bestSelection(battle.hand)[0]].borrowed).toBe(true);
+  });
+
   it("力量加倍、狂化、暴擊與鐵壁，同卡不疊加", () => {
     const battle = battleWith([
       "power",
@@ -366,8 +439,8 @@ describe("戰鬥卡", () => {
     expect(battle.currentDefense).toBeCloseTo(15.4);
     playIds(battle, "power");
     expect(battle.currentAttack).toBe(63);
-    attack(battle);
-    expect(battle.log.at(-2)).toBe("普通攻擊 −58");
+    playIds(battle, "combo");
+    expect(battle.log).toContain("連擊 −58");
   });
 
   it("急救包、全體回復與吸血", () => {
@@ -378,8 +451,8 @@ describe("戰鬥卡", () => {
     playIds(all, "allheal");
     expect(all.hp).toBe(38);
     playIds(all, "drain");
-    attack(all);
-    expect(all.hp).toBe(3);
+    playIds(all, "combo");
+    expect(all.hp).toBe(8);
     const drain = battleWith(
       ["drain", "drain"],
       { hp: 20 },
@@ -387,8 +460,8 @@ describe("戰鬥卡", () => {
     );
     playIds(drain, "drain");
     playIds(drain, "drain");
-    attack(drain);
-    expect(drain.hp).toBe(24);
+    playIds(drain, "combo");
+    expect(drain.hp).toBe(31);
   });
 
   it("先手、防守與傷害卡先後結算，連擊與共鳴各自生效", () => {
@@ -414,12 +487,21 @@ describe("戰鬥卡", () => {
 
   it("雷輔助照常結算，雷彼此不連鎖，主屬性連鎖吃相剋且記打得漂亮", () => {
     const battle = battleWith(
-      ["seal", "scan", "charge", "dodge", "wall", "wall"],
+      [
+        "seal",
+        "scan",
+        "charge",
+        "dodge",
+        "wall",
+        "wall",
+        "firstaid",
+        "allheal",
+      ],
       {},
       { element: "雷", hp: 150 },
     );
-    attack(battle);
-    attack(battle);
+    playIds(battle, "firstaid");
+    playIds(battle, "allheal");
     playIds(battle, "seal", "scan");
     expect(battle.chain).toBeUndefined();
     expect(battle.log.at(-1)).toBe("黑幫手下甲・普通攻擊 −15");
@@ -429,7 +511,7 @@ describe("戰鬥卡", () => {
     playIds(battle, "wall", "wall");
     expect(battle.chain).toBe("土");
     expect(battle.log).toContain("靈能連鎖・土 −45・效果絕佳");
-    while (!battle.outcome) attack(battle);
+    while (!battle.outcome) cards(battle, ...bestSelection(battle.hand));
     expect(settleBattle(battle).save.chenxi.battles.styleWins).toBe(1);
   });
 
@@ -437,14 +519,14 @@ describe("戰鬥卡", () => {
     const battle = battleWith(["swap", "escape", "wall"]);
     expect(playIds(battle, "swap")).toBe(false);
     expect(playIds(battle, "escape", "wall")).toBe(false);
-    attack(battle);
+    playIds(battle, "wall");
     playIds(battle, "escape");
     expect(settleBattle(battle)).toMatchObject({
       save: {
         cash: city.cash,
         chenxi: {
-          hp: 95,
-          hand: ["swap", "wall"],
+          hp: 101,
+          hand: ["swap"],
           battles: city.chenxi.battles,
         },
       },
@@ -559,10 +641,11 @@ describe("必殺技", () => {
     special(priority);
     expect(priority.log[0]).toContain("時間遲滯");
     expect(priority.log.at(-1)).toContain("黑幫手下甲");
-    attack(priority);
-    expect(priority.log.at(-2)).toContain("普通攻擊 −");
-    attack(priority);
-    expect(priority.log.at(-2)).toContain("黑幫手下甲");
+    playIds(priority, "combo");
+    expect(priority.log.at(-3)).toContain("連擊 −");
+    const start = priority.log.length;
+    playIds(priority, "combo");
+    expect(priority.log[start]).toContain("黑幫手下甲");
   });
 
   it("保命一次、吸取實際傷害、靈獸追擊兩次", () => {
@@ -615,7 +698,7 @@ describe("戰後結算與地圖技", () => {
       { ...target, hp: 1 },
       half,
     );
-    attack(manual);
+    playIds(manual, "combo");
     expect(settleBattle(manual, () => 0.199)).toMatchObject({
       cash: 1000,
       xp: 12,
@@ -662,11 +745,11 @@ describe("戰後結算與地圖技", () => {
     expect(lose("社工").penalty).toBe(0);
     expect(lose("業務")).toMatchObject({ bonus: 1000, save: { cash: 1903 } });
     const photo = battleWith([], { job: "攝影師", beast }, { hp: 1 });
-    attack(photo);
+    playIds(photo, "combo");
     expect(settleBattle(photo).xp).toBe(18);
     expect(battleWith([], { job: "特勤警察", hp: 50 }).hp).toBe(72);
     const psychologist = battleWith([], { job: "心理師" });
-    attack(psychologist);
+    playIds(psychologist, "combo");
     expect(psychologist.hp).toBe(103);
   });
 });

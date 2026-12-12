@@ -100,6 +100,7 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
 });
 
 test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {

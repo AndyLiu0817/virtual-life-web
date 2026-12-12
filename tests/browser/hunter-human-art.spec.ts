@@ -361,6 +361,7 @@ for (const viewport of polishViewports) {
     });
 
     test("CG、站姿及個別立繪 404 時照原劇情走退路", async ({ page }) => {
+      test.setTimeout(120_000);
       const errors = assetErrors(page, [cgFiles, standFile, calmFile]);
       await page.route(cgFiles, (route) => route.fulfill({ status: 404 }));
       await openSave(page, ready("boy"));

@@ -64,9 +64,7 @@ for (const viewport of polishViewports) {
         const deck = el.closest(".battle-deck")!.getBoundingClientRect();
         const buttons = el
           .closest(".battle-controls")!
-          .querySelectorAll(
-            '[data-battle-action="attack"], [data-battle-action="play"]',
-          );
+          .querySelectorAll('[data-battle-action="play"]');
         return {
           inDeck: box.left >= deck.left - 1 && box.right <= deck.right + 1,
           overlaps: Array.from(buttons).some((button) => {

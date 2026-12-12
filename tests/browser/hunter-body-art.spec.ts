@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { bossFixture } from "../boss-fixtures";
 import { BossBattle } from "../../src/game/boss-battle";
 import { withBoss } from "../../src/game/boss-flow";
@@ -144,6 +144,15 @@ async function freezeClock(page: Page) {
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
 }
 
+async function layoutBox(pose: Locator) {
+  return pose.evaluate((img: HTMLImageElement) => ({
+    left: img.offsetLeft,
+    top: img.offsetTop,
+    width: img.offsetWidth,
+    height: img.offsetHeight,
+  }));
+}
+
 async function snapshot(page: Page, size: string, name: string) {
   if (!process.env.HUNTER_BODY_SCREENSHOTS) return;
   await page.screenshot({
@@ -191,6 +200,7 @@ for (const viewport of [
       await expect(battle(page).locator(".hunter-enemy-hp")).toBeVisible();
       await expect(battle(page).locator(".hunter-weaknesses")).toBeVisible();
       const idleBox = (await idle.boundingBox())!;
+      const restingLayout = await layoutBox(idle);
       const opponentBox = (await opponent.boundingBox())!;
       expect(idleBox.width / opponentBox.width).toBeGreaterThanOrEqual(1.45);
       expect(idleBox.width / opponentBox.width).toBeLessThanOrEqual(1.55);
@@ -231,7 +241,7 @@ for (const viewport of [
           await expect(frame).toHaveCSS("animation-duration", "0.36s");
         }
         await expect.poll(() => visiblePoses(page)).toEqual([name]);
-        expect(await frame.boundingBox()).toEqual(idleBox);
+        expect(await layoutBox(frame)).toEqual(restingLayout);
         const arena = (await battle(page)
           .locator(".hunter-arena")
           .boundingBox())!;
@@ -259,7 +269,7 @@ for (const viewport of [
         key,
       );
       expect(persisted.chenxi.boss.phase).toBe("cleared");
-      expect(await pose(page, "defeat").boundingBox()).toEqual(idleBox);
+      expect(await layoutBox(pose(page, "defeat"))).toEqual(restingLayout);
       await snapshot(page, size, "defeat");
       await page.clock.runFor(899);
       await expect(pose(page, "defeat")).toBeVisible();

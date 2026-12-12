@@ -20,7 +20,12 @@ import { jobByName } from "../data/chenxi-jobs";
 import type { EffectKind } from "../data/specials";
 import type { Save } from "./saves";
 
-import { dealHand, evaluateSelection, type HandCard } from "./battle-hand";
+import {
+  bestSelection,
+  dealHand,
+  evaluateSelection,
+  type HandCard,
+} from "./battle-hand";
 import { applyBeastXp } from "./beast-growth";
 export { gainBeastXp, type ActiveBeast } from "./beast-growth";
 type Stats = { hp: number; attack: number; defense: number; speed: number };
@@ -32,9 +37,7 @@ export type Enemy = Stats & {
   element?: Element;
 };
 export type BattleAction =
-  | { kind: "attack" }
-  | { kind: "cards"; indices: number[] }
-  | { kind: "item"; id: BattleItem };
+  { kind: "cards"; indices: number[] } | { kind: "item"; id: BattleItem };
 export type BattleHealth = { hp: number; enemyHp: number };
 export type Outcome = "win" | "loss" | "escape";
 
@@ -118,8 +121,36 @@ const thugVariants = [
 const scaled = ([base, perLevel]: readonly [number, number], level: number) =>
   base + perLevel * level;
 
+const enemyLevel = (turn: number) =>
+  1 + Math.floor(turn / tuning.turnsPerEnemyLevel);
+
+function scaleEnemy<T extends Stats>(stats: T, guardian = false): T {
+  return {
+    ...stats,
+    hp: Math.round(
+      stats.hp * tuning.enemyHpScale * (guardian ? tuning.guardianHpScale : 1),
+    ),
+    attack: Math.round(
+      stats.attack *
+        tuning.enemyAttackScale *
+        (guardian ? tuning.guardianAttackScale : 1),
+    ),
+  };
+}
+
+export function wildBeastEnemy(
+  species: BeastId,
+  level: number,
+  guardian = false,
+) {
+  return scaleEnemy(
+    { ...beastStats(species, level), species, level },
+    guardian,
+  );
+}
+
 export function wildBeastLevel(turn: number, random = Math.random) {
-  const baseLevel = 1 + Math.floor(turn / tuning.turnsPerEnemyLevel);
+  const baseLevel = enemyLevel(turn);
   return Math.min(
     tuning.maxBeastLevel,
     Math.max(
@@ -132,24 +163,24 @@ export function wildBeastLevel(turn: number, random = Math.random) {
 }
 
 export function encounter(save: Save, random = Math.random): Enemy {
-  const baseLevel = 1 + Math.floor(save.turn / tuning.turnsPerEnemyLevel);
+  const baseLevel = enemyLevel(save.turn);
   if (random() < tuning.thugChance) {
     const form = thugVariants[Math.floor(random() * thugVariants.length)];
-    return {
+    return scaleEnemy({
       level: baseLevel,
       name: form.name,
       hp: Math.round(scaled(tuning.thugHp, baseLevel) * form.hp),
       attack: Math.round(scaled(tuning.thugAttack, baseLevel) * form.attack),
       defense: Math.round(scaled(tuning.thugDefense, baseLevel) * form.defense),
       speed: scaled(tuning.thugSpeed, baseLevel) + form.speed,
-    };
+    });
   }
   const level = wildBeastLevel(save.turn, random);
   const pool = (habitats[save.boardTile] ?? wildPool).flatMap((id) =>
     uncommon.has(id) ? [id] : [id, id],
   );
   const species = pool[Math.floor(random() * pool.length)];
-  return { ...beastStats(species, level), species, level };
+  return wildBeastEnemy(species, level);
 }
 
 const damagingCards = new Set<CardId>(["combo", "resonance"]);
@@ -488,7 +519,7 @@ export class Battle {
   }
 
   play(action: BattleAction) {
-    if (this.outcome || !["attack", "cards", "item"].includes(action.kind))
+    if (this.outcome || (action.kind !== "cards" && action.kind !== "item"))
       return false;
     if (action.kind === "item" && !this.canUseItem(action.id)) return false;
     const selection =
@@ -545,7 +576,7 @@ export class Battle {
         this.items![action.id]--;
         this.log.push(`使用${shopItems[action.id].name}`);
         this.heal(this.hero.hp * shopItems[action.id].heal);
-      } else this.strike("普通攻擊", this.hero.attack, 1);
+      }
       if (this.round === 1 && action.kind !== "item") this.assist();
     }
     if (first && this.hp && this.enemyHp) this.opponent();
@@ -557,7 +588,13 @@ export class Battle {
 
   auto() {
     this.automatic = true;
-    while (!this.outcome) this.play({ kind: "attack" });
+    while (!this.outcome) {
+      const indices = bestSelection(this.hand);
+      if (!this.play({ kind: "cards", indices })) {
+        this.automatic = false;
+        return;
+      }
+    }
   }
 }
 

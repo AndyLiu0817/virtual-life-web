@@ -330,7 +330,7 @@
 .hud-close {
   display: grid;
   place-items: center;
-  width: clamp(60px, 13dvh, 104px);
+  width: clamp(60px, min(13dvh, 26vw), 104px);
   min-height: 44px;
   aspect-ratio: 1;
   padding: 0;
@@ -770,7 +770,7 @@
     grid-area: bottom;
     position: relative;
     z-index: 2;
-    column-gap: 4px;
+    column-gap: 8px;
     margin: 6px 0 max(8px, env(safe-area-inset-bottom));
     width: min(
       calc(
@@ -779,7 +779,7 @@
       ),
       560px
     );
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .board-roll {
     grid-column: 3;
@@ -790,14 +790,18 @@
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
-    font-size: 1.64rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(1rem, 6.75vw, 1.64rem);
     padding-inline: 2px;
     border-width: 8px;
     border-image-width: 8px;
     white-space: nowrap;
   }
   #roll {
-    width: clamp(63px, 13dvh, 122px);
+    width: clamp(60px, min(13dvh, 26vw), 104px);
   }
   .hud-menu {
     inset: auto -14px calc(100% + 12px);
@@ -813,7 +817,7 @@
 }
 @media (orientation: portrait) and (max-width: 365px) {
   .hud-bottom {
-    column-gap: 3px;
+    column-gap: 8px;
   }
   .hud-menu-trigger {
     padding-inline: 2px;

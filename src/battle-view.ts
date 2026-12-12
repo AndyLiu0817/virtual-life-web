@@ -32,9 +32,15 @@ import {
   type Actor,
   type Pose,
 } from "./battle-animation";
-import { evaluateSelection, normalCardRestrictions } from "./game/battle-hand";
+import {
+  bestSelection,
+  evaluateSelection,
+  normalCardRestrictions,
+} from "./game/battle-hand";
+import { cardFace, cardRim, shortEffects } from "./battle-card-face";
 import { battleTimerEnabled } from "./battle-settings";
 import "./battle-view.css";
+import "./battle-motion.css";
 import { battleFx } from "./battle-fx";
 
 const color = (element?: Element) =>
@@ -48,6 +54,18 @@ function modal(parent: HTMLElement, label: string, required = false) {
   const dialog = document.createElement("dialog");
   dialog.className = "battle-view";
   dialog.setAttribute("aria-label", label);
+  dialog.addEventListener(
+    "error",
+    (event) => {
+      const image = event.target;
+      if (
+        image instanceof HTMLImageElement &&
+        image.matches(".battle-card-art, .battle-card-element")
+      )
+        image.remove();
+    },
+    true,
+  );
   if (required)
     dialog.addEventListener("cancel", (event) => event.preventDefault());
   parent.append(dialog);
@@ -77,7 +95,7 @@ export function chooseBeast(parent: HTMLElement) {
   });
 }
 
-export function cardFace(id: CardId) {
+export function cardSummary(id: CardId) {
   const card = battleCards[id];
   return `<strong style="--element:${color(card.element)}">${card.name}・${card.element}・${card.rarity}</strong><span>${card.description}</span>`;
 }
@@ -87,7 +105,7 @@ export function showHand(parent: HTMLElement, hand: string[]) {
   dialog.innerHTML = `<main class="battle-panel"><h2>戰鬥卡</h2><ul class="battle-collection">${
     hand
       .filter(isCardId)
-      .map((id) => `<li>${cardFace(id)}</li>`)
+      .map((id) => `<li>${cardSummary(id)}</li>`)
       .join("") || "<li>目前沒有戰鬥卡。</li>"
   }</ul><form method="dialog"><button autofocus>關閉</button></form></main>`;
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
@@ -96,7 +114,7 @@ export function showHand(parent: HTMLElement, hand: string[]) {
 
 export function showCardDraw(parent: HTMLElement, id: CardId) {
   const dialog = modal(parent, "抽到戰鬥卡");
-  dialog.innerHTML = `<main class="battle-panel"><h2>抽到戰鬥卡</h2><div class="battle-card-face">${cardFace(id)}</div><form method="dialog"><button autofocus>確定</button></form></main>`;
+  dialog.innerHTML = `<main class="battle-panel"><h2>抽到戰鬥卡</h2><div class="battle-drawn-card battle-card-face" data-card-id="${id}" data-element="${battleCards[id].element}" style="--card-rim:${cardRim[battleCards[id].element]}">${cardFace(id)}</div><p>${battleCards[id].description}</p><form method="dialog"><button autofocus>確定</button></form></main>`;
   return new Promise<void>((resolve) => {
     dialog.addEventListener(
       "close",
@@ -114,26 +132,6 @@ const hpBar = (label: string, hp: number, max: number) =>
   `<div class="battle-hp"><span aria-hidden="true">HP</span><div class="battle-hp-track">
     <progress aria-label="${label} HP" value="${hp}" max="${max}"></progress>
     <strong>${hp}／${max}</strong></div></div>`;
-
-// Card faces use short labels; the selected-card bubble keeps the full effect.
-const shortEffects: Record<CardId, string> = {
-  power: "攻×2",
-  berserk: "攻+50%",
-  critical: "攻×1.5",
-  firstaid: "回50%",
-  allheal: "回30%",
-  drain: "吸30%",
-  initiative: "先出手",
-  dodge: "躲一次",
-  combo: "攻兩次",
-  resonance: "靈獸合擊",
-  seal: "封印一次",
-  charge: "萬用屬性",
-  scan: "敵防減半",
-  wall: "防×2",
-  escape: "撤退",
-  swap: "魔王戰限定",
-};
 
 type Settlement = ReturnType<typeof settleBattle>;
 const outcomes = { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤退" };
@@ -248,13 +246,7 @@ export function playBattle(
       }
       if (left <= 0) {
         itemChoice?.abort();
-        const indices = [...selected];
-        const selection = evaluateSelection(battle.hand, indices);
-        submit(
-          "cards" in selection
-            ? { kind: "cards", indices }
-            : { kind: "attack" },
-        );
+        submit({ kind: "cards", indices: bestSelection(battle.hand) });
       } else {
         clockTimer = window.setTimeout(
           tickClock,
@@ -335,11 +327,11 @@ export function playBattle(
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
             <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
-              ${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames, shadowArt) : icon(enemy.element)}
+              <div class="battle-actor-visual">${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames, shadowArt) : icon(enemy.element)}</div>
               <small>${enemyName}</small><div class="battle-hits"></div>
             </div>
-            ${ally ? `<div class="battle-actor battle-ally" ${allySprite ? spriteSizing(allySprite) : ""}>${allySprite ? spriteMarkup(allySprite, "ally", allyFrames) : icon(ally.element)}<small>${ally.name}</small><strong data-assist>${ally.name} 助攻</strong></div>` : ""}
-            <div class="battle-actor battle-hero"><img class="battle-hero-stand" src="${battle.save.gender === "girl" ? girl : boy}" alt="">${heroFrames}<div class="battle-hits"></div></div>
+            ${ally ? `<div class="battle-actor battle-ally" ${allySprite ? spriteSizing(allySprite) : ""}><div class="battle-actor-visual">${allySprite ? spriteMarkup(allySprite, "ally", allyFrames) : icon(ally.element)}</div><small>${ally.name}</small><strong data-assist>${ally.name} 助攻</strong></div>` : ""}
+            <div class="battle-actor battle-hero"><div class="battle-actor-visual"><img class="battle-hero-stand" src="${battle.save.gender === "girl" ? girl : boy}" alt="">${heroFrames}</div><div class="battle-hits"></div></div>
           </div>
           <div class="battle-spotlight" aria-live="polite">
             ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}
@@ -370,23 +362,13 @@ export function playBattle(
                 const slot = index % 4;
                 return `<div class="battle-card-slot">
                 ${!specialReady && pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" data-column="${slot}">${hint}</span>` : ""}
-                <button type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" style="--element:${color(card.element)}">
-                  <span class="battle-card-heading">
-                    <i>${card.element}</i>
-                    <span class="battle-card-markers" aria-hidden="true">
-                      ${borrowed ? '<span class="battle-card-loan">借</span>' : ""}
-                      ${pressed ? '<span class="battle-card-check"></span>' : ""}
-                    </span>
-                  </span>
-                  <strong>${card.name}</strong>
-                  <span class="battle-card-symbol" data-element="${card.element}" aria-hidden="true"></span>
-                  <b>${shortEffects[id]}</b>
+                <button class="battle-card-face" type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" data-card-id="${id}" style="--card-rim:${cardRim[card.element]}">
+                  ${cardFace(id, borrowed, pressed)}
                 </button></div>`;
               })
               .join("")}</div>
           </section>
           <div class="battle-actions">
-            ${button("普通攻擊", "attack", locked)}
             <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : '<span class="battle-card-play-icon" aria-hidden="true"></span>出牌'}</button>
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
             <div class="battle-combo" aria-live="polite" aria-atomic="true" ${twoCardChain ? "data-chain" : ""} ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${!specialReady && !twoCardChain && blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
@@ -408,7 +390,7 @@ export function playBattle(
       (
         focusTarget ??
         dialog.querySelector<HTMLButtonElement>(
-          '[data-battle-action="attack"]:not(:disabled)',
+          '[data-battle-action^="card-"]:not(:disabled)',
         )
       )?.focus({ preventScroll: true });
     }
@@ -417,6 +399,7 @@ export function playBattle(
       focus: string,
       start: number,
       before: BattleHealth,
+      glow?: Element,
     ) {
       const steps = roundAnimation(
         roundLog,
@@ -485,7 +468,10 @@ export function playBattle(
         fx?.clear();
         fx = undefined;
         for (const actor of Object.values(actors)) {
-          if (actor) delete actor.dataset.pose;
+          if (actor) {
+            delete actor.dataset.pose;
+            delete actor.dataset.glow;
+          }
           actor?.querySelector(".battle-hits")?.replaceChildren();
         }
       };
@@ -509,6 +495,18 @@ export function playBattle(
         const { actor, hits, reflected } = step;
         const target = actor === "opponent" ? "hero" : "opponent";
         pose(actor, "charge");
+        if (
+          glow &&
+          actor === "hero" &&
+          hits.some(
+            ({ text }) =>
+              text.startsWith("靈能連鎖・") ||
+              text.startsWith(`${battle.special.name} −`),
+          )
+        ) {
+          actors.hero.style.setProperty("--element", color(glow));
+          actors.hero.dataset.glow = "";
+        }
         if (
           step.skill &&
           actor !== "hero" &&
@@ -588,7 +586,7 @@ export function playBattle(
       pauseClock();
       selected.clear();
       battle.auto();
-      roundLog = [];
+      roundLog = battle.log.slice(-4);
       cues = [];
       finishRound();
     }
@@ -648,13 +646,16 @@ export function playBattle(
       }
       if (action === "play")
         submit({ kind: "cards", indices: [...selected] }, action);
-      else if (action === "attack") submit({ kind: "attack" }, action);
     };
 
-    function submit(move: BattleAction, focus = "attack") {
+    function submit(move: BattleAction, focus = "play") {
       if (animating || battle.outcome) return;
       const start = battle.log.length;
       const before = { hp: battle.hp, enemyHp: battle.enemyHp };
+      const selection =
+        move.kind === "cards"
+          ? evaluateSelection(battle.hand, move.indices)
+          : undefined;
       if (!battle.play(move)) return;
       pauseClock();
       roundLog = battle.log.slice(start);
@@ -675,7 +676,14 @@ export function playBattle(
         });
       selected.clear();
       playEffect("turn");
-      void animateRound(focus, start, before);
+      void animateRound(
+        focus,
+        start,
+        before,
+        selection?.kind === "chain" || selection?.kind === "special"
+          ? selection.element
+          : undefined,
+      );
     }
 
     if (timed) {
@@ -689,13 +697,15 @@ export function playBattle(
         { once: true },
       );
     }
-    render("attack");
+    render("card-0");
     openAudioDialog(dialog);
     if (automatic && !battle.outcome) auto();
     else if (battle.outcome) finishRound();
     else {
       dialog
-        .querySelector<HTMLButtonElement>('[data-battle-action="attack"]')
+        .querySelector<HTMLButtonElement>(
+          '[data-battle-action^="card-"]:not(:disabled)',
+        )
         ?.focus();
       resumeClock();
     }
