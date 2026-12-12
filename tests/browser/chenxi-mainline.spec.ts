@@ -793,8 +793,8 @@ for (const viewport of [
 
     for (const [turn, level, name, id] of [
       [0, 2, "閃稜", "shanleng"],
-      [32, 10, "雷環", "leihuan"],
-      [72, 20, "霆冕", "tingmian"],
+      [32, 12, "雷環", "leihuan"],
+      [72, 26, "霆冕", "tingmian"],
     ] as const) {
       test(`Lv${level} ${name}・影使用墨環待機與三個動作`, async ({ page }) => {
         await page.setViewportSize(viewport);
@@ -805,10 +805,11 @@ for (const viewport of [
           chenxi: {
             ...ready.chenxi,
             beast: { id: "b1", species: "shanleng", level, xp: 0 },
+            hand: ["seal"],
           },
         };
         await load(page, save);
-        if (level === 20) {
+        if (turn > 60) {
           // Loaded saves cap the board at 60 turns. Render the same production
           // opponent and battle view with the extended-turn fixture.
           await page.evaluate(async (save) => {
@@ -865,9 +866,13 @@ for (const viewport of [
 
         await page.clock.install();
         await page.clock.pauseAt(new Date(Date.now() + 1000));
-        await choice(page, "普通攻擊").evaluate((button: HTMLButtonElement) =>
-          button.click(),
-        );
+        await page
+          .locator('[data-card-id="seal"]')
+          .first()
+          .evaluate((button: HTMLButtonElement) => button.click());
+        await page
+          .locator('[data-battle-action="play"]')
+          .evaluate((button: HTMLButtonElement) => button.click());
         for (
           let i = 0;
           i < 3 && (await opponent.getAttribute("data-pose")) !== "charge";

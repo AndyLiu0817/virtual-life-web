@@ -62,6 +62,20 @@ it("普通與屬性行動看速度，速度相同及先手卡優先", () => {
   expect(tied.log[0]).toMatch(/^芯光一擊/);
 });
 
+it("魔王攻擊倍率只套在敵方招式", () => {
+  const battle = setup([], 8, "zhiyuan");
+  battle.submitCards([]);
+  battle.act("basic");
+  const expected = damage(
+    hunter.lieleng.attack * 1.8,
+    hunter.lieleng.basic.powers[0],
+    battle.ally.defense,
+    () => 0.5,
+  );
+  expect(battle.log).toContain(`裂稜・裂衝 −${expected}`);
+  expect(battle.ally.attack).toBe(beastStats("zhiyuan", 8).attack);
+});
+
 it("傷害沿用相剋與 ±10% 浮動，傳說中性", () => {
   expect(damage(40, 1, 0, () => 0)).toBe(36);
   expect(damage(40, 1, 0, () => 1)).toBe(44);
@@ -80,6 +94,8 @@ it("血條只顯示合計，手下恰好一半，必殺不溢出", () => {
   );
   const max = battle.enemyHp;
   expect(hunter.lieleng.hp + hunter.zhangmu.hp).toBe(hunter.body.hp);
+  expect(battle.enemyMax).toEqual({ lieleng: 84, zhangmu: 110, body: 194 });
+  expect(max).toBe(388);
   expect(max).toBe(2 * battle.enemyMax.body);
   use(battle, "power", "berserk", "critical");
   expect(battle.active).toBe("zhangmu");

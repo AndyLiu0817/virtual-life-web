@@ -52,7 +52,7 @@ export const battleCards = {
   },
   combo: {
     name: "連擊",
-    description: "本回合普通攻擊兩次",
+    description: "本回合以主角攻擊力連續攻擊兩次",
     element: "木",
     rarity: "稀有",
   },
@@ -64,7 +64,7 @@ export const battleCards = {
   },
   seal: {
     name: "封印",
-    description: "對手下一次行動只能使用普通攻擊",
+    description: "對手下一次行動只能使用基本招式",
     element: "雷",
     rarity: "普通",
   },

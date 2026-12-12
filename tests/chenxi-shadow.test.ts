@@ -173,7 +173,7 @@ it("覺醒後經營靈獸格並按價收購", () => {
   ).toBeUndefined();
   expect(
     shadowTurn(awake(save), [1, 1])?.save.chenxi.economy.lots[tile],
-  ).toEqual({ ...lot, id: "b2", owner: "shadow", level: 5 });
+  ).toEqual({ ...lot, id: "b2", owner: "shadow", level: 6 });
   const ready = awake(save);
   ready.chenxi.beastSeq = 21;
   ready.chenxi.economy = {
@@ -231,8 +231,8 @@ it("同格對決須覺醒，同回合只打一場，依等級進化", () => {
   expect(canDuelShadow(withShadow(save, { lastDuelTurn: 0 }))).toBe(false);
   for (const [turn, level, name] of [
     [0, 2, "閃稜"],
-    [32, 10, "雷環"],
-    [72, 20, "霆冕"],
+    [32, 12, "雷環"],
+    [72, 26, "霆冕"],
     [200, 30, "霆冕"],
   ] as const) {
     const enemy = shadowEnemy({ ...save, turn });

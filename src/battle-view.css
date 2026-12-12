@@ -71,8 +71,7 @@
 }
 .battle-starters button,
 .battle-hand button,
-.battle-collection li,
-.battle-card-face {
+.battle-collection li {
   display: grid;
   place-items: center;
   gap: 3px;
@@ -346,10 +345,9 @@
   max-width: none;
 }
 .battle-actor[data-sprite] {
-  width: calc(
-    var(--beast-base-height) * var(--sprite-scale) * var(--sprite-aspect)
-  );
-  height: calc(var(--beast-base-height) * var(--sprite-scale));
+  --sprite-display-height: calc(var(--beast-base-height) * var(--sprite-scale));
+  width: calc(var(--sprite-display-height) * var(--sprite-aspect));
+  height: var(--sprite-display-height);
 }
 .battle-sprite {
   position: relative;
@@ -443,45 +441,6 @@
   :is(.battle-hero-stand, .battle-sprite-crop) {
   visibility: hidden;
 }
-.battle-actor {
-  --advance-x: -9px;
-  --advance-y: -5px;
-}
-.battle-opponent {
-  --advance-x: 9px;
-  --advance-y: 5px;
-}
-.battle-actor[data-pose="attack"] {
-  animation: battle-lunge 220ms ease-out both;
-}
-.battle-actor[data-pose="hit"] {
-  animation: battle-recoil 220ms ease-out both;
-}
-.battle-actor[data-pose="hit"]
-  > :is(.battle-frame, .battle-sprite, .battle-icon) {
-  animation: battle-brighten 180ms ease-out;
-}
-@keyframes battle-lunge {
-  28% {
-    transform: translate(var(--advance-x), var(--advance-y));
-  }
-}
-@keyframes battle-recoil {
-  22% {
-    transform: translate(
-      calc(var(--advance-x) * -0.65),
-      calc(var(--advance-y) * -0.65)
-    );
-  }
-}
-@keyframes battle-brighten {
-  from {
-    filter: brightness(1.75) saturate(0.45);
-  }
-  to {
-    filter: none;
-  }
-}
 
 .battle-hits {
   position: absolute;
@@ -565,159 +524,6 @@
 .battle-card-slot {
   position: relative;
 }
-.battle-play .battle-hand button {
-  position: relative;
-  width: 100%;
-  height: calc(var(--card-width) * 1.5);
-  border: 2px solid #6f5635;
-  border-radius: 5px;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 2px;
-  padding: 4px 2px;
-  background: linear-gradient(
-    #fff8eb,
-    color-mix(in srgb, var(--element) 23%, #fff3e0)
-  );
-  border-color: color-mix(in srgb, var(--element) 72%, #423326);
-  box-shadow:
-    inset 0 0 0 1px #fffc,
-    0 2px 3px #4b2b2b42;
-  font-weight: 750;
-}
-.battle-play .battle-hand button[aria-pressed="true"] {
-  background: linear-gradient(#fff0bc, #f3bf6f);
-  color: #2c2116;
-  border-color: #994414;
-  box-shadow: inset 0 0 0 2px #994414;
-}
-.battle-play .battle-hand button:disabled {
-  opacity: 1;
-  filter: grayscale(1);
-  background: #d6d1c7;
-  color: #3d3933;
-}
-.battle-card-heading {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  line-height: 1;
-}
-.battle-card-markers {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.battle-card-loan,
-.battle-card-check {
-  display: grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  background: #372c20;
-  color: #fff8dd;
-  font-size: 10px;
-  line-height: 1;
-}
-.battle-card-check {
-  background: #75401d;
-}
-.battle-card-check::before {
-  content: "✓";
-}
-.battle-hand strong {
-  font-size: 13px;
-  line-height: 1;
-}
-.battle-hand i {
-  background: color-mix(in srgb, var(--element) 62%, #181918);
-  color: white;
-  border-radius: 3px;
-  padding: 2px 3px;
-  font-style: normal;
-}
-.battle-card-symbol {
-  display: grid;
-  place-items: center;
-  width: 64%;
-  aspect-ratio: 1;
-  border: 1px solid color-mix(in srgb, var(--element) 64%, #4e3b2c);
-  border-radius: 50%;
-  background:
-    radial-gradient(at 35% 18%, #fff7, transparent 55%),
-    color-mix(in srgb, var(--element) 35%, #b5a989);
-}
-.battle-card-symbol::after {
-  content: "";
-  width: 64%;
-  height: 64%;
-  background: #ffe59e;
-  clip-path: polygon(50% 0, 100% 85%, 0 85%);
-}
-.battle-card-symbol[data-element="火"]::after {
-  border-radius: 60% 38% 55% 49%;
-  clip-path: polygon(
-    61% 0,
-    72% 11%,
-    81% 27%,
-    78% 44%,
-    87% 53%,
-    96% 40%,
-    100% 72%,
-    94% 88%,
-    78% 100%,
-    24% 100%,
-    8% 88%,
-    3% 73%,
-    10% 51%,
-    22% 64%,
-    34% 49%,
-    28% 28%,
-    45% 36%,
-    55% 25%
-  );
-  background: radial-gradient(
-    ellipse at 50% 80%,
-    #ffe780 5%,
-    #ffa833 32%,
-    #c84422 70%
-  );
-}
-.battle-card-symbol[data-element="水"]::after {
-  clip-path: none;
-  border-radius: 12% 75% 70% 75%;
-  transform: rotate(42deg) scale(0.86);
-  background: radial-gradient(
-    ellipse at 28% 29%,
-    #dcf7f9 2%,
-    #69c1da 27%,
-    #24779f 76%
-  );
-}
-.battle-card-symbol[data-element="木"]::after {
-  clip-path: none;
-  border-radius: 72% 0 68% 0;
-  transform: rotate(-22deg) scale(0.9);
-  background:
-    linear-gradient(
-      135deg,
-      transparent 48%,
-      #d5dd95 50%,
-      #577236 53%,
-      transparent 55%
-    ),
-    linear-gradient(50deg, #3e6830, #adc473 72%);
-}
-.battle-card-symbol[data-element="雷"]::after {
-  clip-path: polygon(60% 0, 9% 56%, 43% 56%, 32% 100%, 93% 37%, 58% 37%);
-}
-.battle-card-symbol[data-element="土"]::after {
-  clip-path: polygon(20% 10%, 80% 10%, 100% 85%, 0 85%);
-}
-
 .battle-card-hint {
   position: absolute;
   bottom: calc(100% + 8px);
@@ -746,16 +552,13 @@
   width: min(29vw, 368px);
   display: grid;
   grid-template-columns: 145px minmax(0, 1fr);
-  grid-template-areas: "attack stats" "play special" "play auto";
+  grid-template-areas: "play stats" "play special" "play auto";
   align-items: stretch;
   gap: 4px 7px;
   color: #1a1d20;
 }
 .battle-actions button {
   border-radius: 5px;
-}
-.battle-actions [data-battle-action="attack"] {
-  grid-area: attack;
 }
 .battle-actions [data-battle-action="play"] {
   grid-area: play;
@@ -911,26 +714,24 @@
   .battle-stage {
     --stage-ratio: calc(390 / 844);
     --actor-height: calc(157 / 844 * 100cqh);
-    --enemy-x: 24%;
-    --enemy-y: 38cqh;
-    --hero-x: 32%;
+    --enemy-x: 28%;
+    --enemy-y: 37cqh;
+    --hero-x: 56%;
     --hero-y: 66%;
-    --ally-y: 61%;
+    --ally-x: 77%;
+    --ally-y: 60%;
     background-image: url("../art/battle/arena_city_portrait.png");
   }
   .battle-actor {
     width: 82px;
-    --advance-x: -4px;
-    --advance-y: -3px;
   }
-  .battle-opponent {
-    --advance-x: 4px;
-    --advance-y: 3px;
+  .battle-ally[data-sprite] {
+    --sprite-display-height: min(
+      var(--beast-base-height) * var(--sprite-scale),
+      (100vw - 54cqw - 22px) / var(--sprite-aspect)
+    );
   }
   .battle-opponent[data-sprite] {
-    --sprite-display-height: calc(
-      var(--beast-base-height) * var(--sprite-scale)
-    );
     --stand-half-width: calc(
       var(--sprite-display-height) * var(--sprite-aspect) / 2
     );
@@ -954,17 +755,13 @@
     left: max(
       var(--enemy-x),
       calc(
-        50% - 50vw + 5px + var(--advance-x) * 0.65 +
+        50% - 50vw + 9px +
           max(
             var(--stand-half-width),
             var(--portrait-frame-scale) * var(--frame-inset-ratio)
           )
       )
     );
-  }
-  .battle-ally {
-    left: calc(50% + 50vw - 5px);
-    translate: -100% -100%;
   }
   .battle-spotlight:has(.battle-cue) {
     top: 27%;
@@ -987,21 +784,6 @@
     grid-template-columns: repeat(4, var(--card-width));
     gap: 4px;
   }
-  .battle-play .battle-hand button {
-    gap: 1px;
-    padding-block: 2px;
-    font-size: 12px;
-  }
-  .battle-card-heading,
-  .battle-hand strong {
-    font-size: 11px;
-  }
-  .battle-hand i {
-    padding: 2px;
-  }
-  .battle-card-symbol {
-    width: 48%;
-  }
   .battle-hand .battle-card-hint {
     max-width: 160px;
     font-size: 12px;
@@ -1020,11 +802,8 @@
   .battle-actions {
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "attack" "play" "stats" "special" "auto";
+    grid-template-areas: "play" "stats" "special" "auto";
     gap: 3px;
-  }
-  .battle-actions [data-battle-action="attack"] {
-    font-size: 13px;
   }
   .battle-actions [data-battle-action="play"] {
     font-size: 17px;
@@ -1061,10 +840,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .battle-hit,
-  .battle-cue,
-  .battle-actor[data-pose],
-  .battle-actor[data-pose="hit"]
-    > :is(.battle-frame, .battle-sprite, .battle-icon) {
+  .battle-cue {
     animation: none;
   }
 }

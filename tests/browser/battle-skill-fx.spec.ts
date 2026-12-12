@@ -57,7 +57,7 @@ async function openBattle(page: Page, options: Fixture = {}) {
       save.chenxi.party = [save.chenxi.beast];
       save.chenxi.beastSeq = 1;
     }
-    save.chenxi.hand = ["power", "firstaid", "combo", "dodge"];
+    save.chenxi.hand = ["power", "firstaid", "allheal", "combo", "dodge"];
     const rank = enemyLevel === 20 ? 2 : enemyLevel === 10 ? 1 : 0;
     const battle = new Battle(
       save,
@@ -92,11 +92,15 @@ async function openBattle(page: Page, options: Fixture = {}) {
 
 const layer = (page: Page) => page.locator(".battle-fx");
 const plate = (page: Page) => page.locator(".battle-skill-plate");
-const attack = (page: Page) =>
-  page.getByRole("button", { name: "普通攻擊", exact: true });
+const attack = (page: Page) => page.locator('[data-battle-action="play"]');
 const stage = (page: Page) => page.locator(".battle-stage");
 
-async function clickAttack(page: Page) {
+async function clickAttack(page: Page, names = [/^急救包/, /^全體回復/]) {
+  for (const name of names)
+    await page
+      .getByRole("button", { name })
+      .first()
+      .evaluate((button: HTMLButtonElement) => button.click());
   await attack(page).evaluate((button: HTMLButtonElement) => button.click());
 }
 
@@ -224,7 +228,9 @@ for (const viewport of viewports) {
         }
         await page.clock.runFor(1010);
         await expectClear(page);
-        await expect(attack(page)).toBeEnabled();
+        await expect(
+          page.locator(".battle-hand button:enabled").first(),
+        ).toBeEnabled();
       });
     }
 
@@ -308,7 +314,7 @@ for (const viewport of viewports) {
         await page.clock.runFor(360);
         await expectClear(page);
 
-        await clickAttack(page);
+        await clickAttack(page, [/^力量加倍/, /^狂化/]);
         await page.clock.runFor(940);
         await expect(layer(page)).toHaveAttribute("data-skill", "環雷");
         await expect(layer(page)).toHaveAttribute("data-phase", "strike");

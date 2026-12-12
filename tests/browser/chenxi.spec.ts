@@ -767,7 +767,7 @@ for (const [direction, viewport] of [
       await menu(page, "抽卡");
       await expect(
         page.getByRole("dialog", { name: "抽到戰鬥卡" }),
-      ).toContainText("暴擊・火・普通");
+      ).toContainText("暴擊");
       await expect
         .poll(async () => (await saved(page)).chenxi.hand)
         .toEqual([
@@ -834,12 +834,9 @@ for (const [direction, viewport] of [
       ).toHaveAttribute("alt", "裂稜");
       await capture(page, "hunter-lieleng");
       await captureCards("05-borrowed");
-      const attack = battle.getByRole("button", { name: "普通攻擊" });
-      await expect(attack).toBeFocused();
+      await expect(cards.first()).toBeFocused();
       await page.keyboard.press("Tab");
-      await expect(
-        battle.getByRole("button", { name: "道具", exact: true }),
-      ).toBeFocused();
+      await expect(cards.nth(1)).toBeFocused();
       await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
       const stats = battle.locator(".battle-combat-stats");
       await expect(stats).toHaveText(/攻擊力：[\d,.]+防禦力：[\d,.]+/);
@@ -949,14 +946,16 @@ for (const [direction, viewport] of [
       await expect.poll(async () => (await saved(page)).turn).toBe(37);
     });
 
-    test("普通攻擊與靈獸助攻各有傷害，自動結束沿用結算", async ({ page }) => {
+    test("靈能連鎖與靈獸助攻各有傷害，自動結束沿用結算", async ({ page }) => {
       await load(
         page,
         {
           ...readyCity,
           turn: 16,
+          stats: { ...readyCity.stats, fitness: 350 },
           chenxi: {
             ...readyCity.chenxi,
+            job: "保全",
             story: {
               ...readyCity.chenxi.story,
               shadowIntroSeen: true,
@@ -972,13 +971,17 @@ for (const [direction, viewport] of [
       await page.getByRole("button", { name: "親自戰鬥" }).click();
       await expect(page.locator(".battle-pages")).toHaveCount(0);
       await page.clock.pauseAt(new Date(Date.now() + 1000));
-      await page.getByRole("button", { name: "普通攻擊" }).press("Enter");
+      await page.getByRole("button", { name: /^急救包/ }).click();
+      await page.getByRole("button", { name: /^全體回復/ }).click();
+      await page
+        .getByRole("button", { name: "出牌", exact: true })
+        .press("Enter");
       // If speed gives the opponent the first move, advance past that beat.
       if (await page.locator('.battle-opponent[data-pose="charge"]').count())
         await page.clock.runFor(650);
       await page.clock.runFor(290);
       await expect(
-        page.locator('.battle-hit[aria-label^="普通攻擊 −"]'),
+        page.locator('.battle-hit[aria-label^="靈能連鎖・水 −"]'),
       ).toBeInViewport({ ratio: 1 });
       await page.clock.runFor(650);
       await expect(
@@ -1363,11 +1366,11 @@ for (const [direction, viewport, rotated] of [
 
 for (const [scenario, hand, expectedHand] of [
   ["未選牌", [], ["critical"]],
-  ["單選萬用卡", ["charge"], ["charge", "critical"]],
+  ["單選萬用卡", ["charge"], ["critical"]],
   ["三張同屬性", ["power", "berserk", "charge"], ["critical"]],
   ["選中借用牌", [], ["critical"]],
 ] as const) {
-  test(`戰鬥限時到期依目前選牌行動・${scenario}`, async ({ page }) => {
+  test(`戰鬥限時到期自動選牌・${scenario}`, async ({ page }) => {
     await load(
       page,
       {
@@ -1442,21 +1445,9 @@ for (const [scenario, hand, expectedHand] of [
     await expect(battle).toHaveAttribute("data-round", "1");
     await expect(timer).toHaveText("00");
     await expect(page.getByRole("dialog", { name: "戰鬥道具" })).toHaveCount(0);
-    if (scenario === "三張同屬性")
-      await expect(battle.locator(".battle-special-cue")).toHaveText(
-        "絕對守衛",
-      );
-    else await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
+    await expect(battle.locator(".battle-special-cue")).toHaveText("絕對守衛");
     await page.clock.runFor(290);
-    const strike =
-      scenario === "三張同屬性"
-        ? "絕對守衛"
-        : scenario === "選中借用牌"
-          ? "連擊"
-          : "普通攻擊";
-    await expect(
-      battle.locator(`.battle-hit[aria-label^="${strike} −"]`),
-    ).toBeVisible();
+    await expect(battle.locator(".battle-opponent .battle-hit")).toBeVisible();
     await page.clock.runFor(3000);
     const result = battleResult(page);
     await expect(result).toContainText("+500 元");

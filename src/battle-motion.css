@@ -1,0 +1,126 @@
+:is(.battle-stage, .hunter-arena) {
+  --idle-time: 2.8s;
+  --idle-rise: -3px;
+  --idle-stretch: 1.015;
+  --charge-time: 290ms;
+  --attack-time: 270ms;
+  --hit-time: 210ms;
+  --glow-time: 420ms;
+  --stride: 24px;
+  --stride-y: 9px;
+}
+:is(.battle-actor, .hunter-combatant) {
+  --advance-x: calc(-1 * var(--stride));
+  --advance-y: calc(-1 * var(--stride-y));
+  --idle-delay: -0.8s;
+}
+:is(.battle-opponent, .hunter-opponent) {
+  --advance-x: var(--stride);
+  --advance-y: var(--stride-y);
+  --idle-delay: 0s;
+}
+:is(.battle-ally, .hunter-ally) {
+  --idle-delay: -1.6s;
+}
+@media (orientation: portrait) {
+  :is(.battle-stage, .hunter-arena) {
+    --stride: 14px;
+    --stride-y: 7px;
+  }
+}
+
+.battle-actor-visual {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 100%;
+}
+:is(.battle-actor-visual, .hunter-pose) {
+  transform-origin: center bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.battle-actor, .hunter-combatant):not([data-pose])
+    > :is(.battle-actor-visual, .hunter-pose) {
+    animation: combat-idle var(--idle-time) var(--idle-delay) ease-in-out
+      infinite;
+  }
+  [data-pose="charge"] > :is(.battle-actor-visual, .hunter-pose) {
+    animation: combat-charge var(--charge-time) ease-in-out both;
+  }
+  [data-pose="attack"] > :is(.battle-actor-visual, .hunter-pose) {
+    animation: combat-attack var(--attack-time) ease-out both;
+  }
+  [data-pose="hit"] > :is(.battle-actor-visual, .hunter-pose) {
+    animation:
+      combat-recoil var(--hit-time) ease-out,
+      combat-flash var(--hit-time) ease-out;
+  }
+  [data-glow]
+    > :is(.battle-actor-visual, .hunter-pose)
+    > :is(img, .battle-sprite, .hunter-body-poses) {
+    animation: combat-glow var(--glow-time) ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pose="hit"] > :is(.battle-actor-visual, .hunter-pose) {
+    animation: combat-flash var(--hit-time) ease-out;
+  }
+}
+@keyframes combat-idle {
+  50% {
+    transform: translateY(var(--idle-rise)) scaleY(var(--idle-stretch));
+  }
+}
+@keyframes combat-charge {
+  0%,
+  48% {
+    transform: none;
+  }
+  100% {
+    transform: translate(
+        calc(var(--advance-x) * -0.17),
+        calc(var(--advance-y) * -0.17)
+      )
+      scale(0.96);
+  }
+}
+@keyframes combat-attack {
+  0% {
+    transform: translate(
+        calc(var(--advance-x) * -0.17),
+        calc(var(--advance-y) * -0.17)
+      )
+      scale(0.96);
+  }
+  40% {
+    transform: translate(var(--advance-x), var(--advance-y));
+  }
+  74% {
+    transform: translate(calc(var(--advance-x) * -0.08), -3px);
+  }
+}
+@keyframes combat-recoil {
+  20% {
+    transform: translateX(calc(4px * var(--recoil-direction, 1)));
+  }
+  43% {
+    transform: translateX(calc(-3px * var(--recoil-direction, 1)));
+  }
+  68% {
+    transform: translateX(calc(2px * var(--recoil-direction, 1)));
+  }
+}
+@keyframes combat-flash {
+  20% {
+    filter: brightness(2.5) saturate(0.15);
+  }
+  55% {
+    filter: sepia(1) saturate(3.4) hue-rotate(318deg);
+  }
+}
+@keyframes combat-glow {
+  40% {
+    filter: drop-shadow(0 0 12px var(--element));
+  }
+}

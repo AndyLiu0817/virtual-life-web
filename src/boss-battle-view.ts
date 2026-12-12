@@ -15,12 +15,14 @@ import {
   bossCardRestrictions,
   bossTuning,
 } from "./data/boss-tuning";
-import { elementColors } from "./data/beasts";
+import { elementColors, type Element } from "./data/beasts";
+import { cardFace, cardRim } from "./battle-card-face";
 import { evaluateSelection } from "./game/battle-hand";
 import type { BeastAction, BossBattle } from "./game/boss-battle";
 import { bossLines } from "./data/boss-script";
 import manifest from "../docs/battle-art/manifest.json";
 import "./boss-battle.css";
+import "./battle-motion.css";
 import "./hunter-body-art.css";
 
 const roundLimit = 36_000;
@@ -84,11 +86,18 @@ export async function playBossBattle(
   let impact: "ally" | "opponent" | "both" | undefined;
   let fx: ReturnType<typeof battleFx.begin> | undefined;
   function clearSkillFrames() {
+    for (const actor of dialog.querySelectorAll<HTMLElement>(
+      ".hunter-combatant",
+    )) {
+      delete actor.dataset.pose;
+      delete actor.dataset.glow;
+    }
     for (const frame of dialog.querySelectorAll("[data-skill-frame]"))
       frame.removeAttribute("data-skill-frame");
   }
 
   function showSkillFrame(actor: HTMLElement, pose: Pose) {
+    actor.dataset.pose = pose;
     actor
       .querySelector(`[data-frame="${pose}"]`)
       ?.setAttribute("data-skill-frame", "");
@@ -246,8 +255,8 @@ export async function playBossBattle(
                     (blocked
                       ? preview.reason
                       : (bossCardCopy[id] ?? card.description));
-                  return `<button type="button" data-hunter-card="${index}" data-card-id="${id}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-element:${elementColors[card.element]}">
-                  <b>${card.name}</b><small>${card.element}${borrowed ? "・借" : ""}</small>${id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : ""}
+                  return `<button class="battle-card-face" type="button" data-hunter-card="${index}" data-card-id="${id}" data-element="${card.element}" aria-label="${card.name}・${card.element}${borrowed ? "・借" : ""}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-rim:${cardRim[card.element]}">
+                  ${cardFace(id, borrowed, pressed, id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : undefined)}
                 </button>`;
                 })
                 .join("")}</div>
@@ -265,7 +274,7 @@ export async function playBossBattle(
         if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
       }
 
-      async function advance(change: () => void) {
+      async function advance(change: () => void, glow?: Element) {
         if (suspended) return;
         pause();
         suspended = true;
@@ -329,10 +338,17 @@ export async function playBossBattle(
             : "[data-hunter-card]";
           const transforming =
             battle.active === "body" && !battle.state.transformSeen;
-          if (skills.length && !(transforming && reduced.matches)) {
+          if ((skills.length || glow) && !(transforming && reduced.matches)) {
             impact = undefined;
             render(undefined, active);
             dialog.toggleAttribute("data-playing", true);
+            if (glow) {
+              const caster = dialog.querySelector<HTMLElement>(".hunter-ally")!;
+              caster.style.setProperty("--element", elementColors[glow]);
+              caster.dataset.glow = "";
+              await wait(reduced.matches ? 0 : 300);
+              delete caster.dataset.glow;
+            }
             for (const { side, skill } of skills) {
               const caster = dialog.querySelector<HTMLElement>(
                 `.hunter-${side}`,
@@ -420,10 +436,21 @@ export async function playBossBattle(
           impact = undefined;
           render(`[data-hunter-card="${index}"]`);
         } else if (hunterAction === "play" || hunterAction === "pass") {
-          void advance(() => {
-            battle.submitCards(hunterAction === "play" ? [...selected] : []);
-            selected.clear();
-          });
+          const indices = hunterAction === "play" ? [...selected] : [];
+          const selection = evaluateSelection(
+            battle.hand,
+            indices,
+            bossCardRestrictions,
+          );
+          void advance(
+            () => {
+              battle.submitCards(indices);
+              selected.clear();
+            },
+            selection.kind === "special" || selection.kind === "chain"
+              ? selection.element
+              : undefined,
+          );
         } else if (hunterAction)
           void advance(() => {
             battle.act(hunterAction as BeastAction);

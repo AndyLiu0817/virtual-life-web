@@ -1,5 +1,5 @@
 import { playEffect } from "../../audio";
-import { cardFace } from "../../battle-view";
+import { cardSummary } from "../../battle-view";
 import { beastGear, heroGear, shopItems } from "../../data/chenxi-economy";
 import {
   availableToSell,
@@ -22,7 +22,7 @@ import type { ChenxiTileHandler } from "../registry";
 
 function productInfo(product: Product) {
   if (product.kind === "card")
-    return `<div class="chenxi-a-product">${cardFace(product.id)}</div>`;
+    return `<div class="chenxi-a-product">${cardSummary(product.id)}</div>`;
   if (product.kind === "heal") {
     const item = shopItems[product.id];
     const detail =

@@ -78,6 +78,20 @@ it("扣現金並保留戰績與弱點，第五回合再來；社工免扣錢", (
   });
 });
 
+it("魔王重開採用新血量，續戰還原儲存的血量", () => {
+  const save = qualifiedBossFixture();
+  const battle = new BossBattle(save);
+  expect(battle.state.hp.enemy).toEqual({
+    lieleng: 84,
+    zhangmu: 110,
+    body: 194,
+  });
+  battle.state.hp.enemy.lieleng = 12;
+  const persisted = importSave(exportSave(saveBossBattle(save, battle)));
+  const resumed = new BossBattle(persisted);
+  expect(resumed.state.hp.enemy.lieleng).toBe(12);
+});
+
 it("收服判定有明確邊界，已收服可重玩保留，沒有重複收服", () => {
   const ready = defeatBoss(qualifiedBossFixture());
   const missed = resolveLegendary(ready, () => 0.3);
