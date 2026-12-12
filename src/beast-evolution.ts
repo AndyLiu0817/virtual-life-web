@@ -73,13 +73,16 @@ function animateEffects(dialog: HTMLDialogElement) {
     const shaking = Math.sin(t * 0.14) * 3 * tremor;
     const breathing = 1 - 0.025 * (1 - Math.cos(t * 0.004 + t * t * 0.000004));
     oldBody.style.transform = `translateX(${shaking}px) scale(${breathing * (1 - tremor) + 1.06 * tremor})`;
-    fade(newWhite, 1 - smooth(through(t, 1420, 2370)));
+    fade(newWhite, 1 - smooth(through(t, 1420, 1880)));
     const rebound = 1 - (1 - through(t, 1420, 1700)) ** 3;
     newBody.style.transform = `scale(${0.86 + 0.22 * rebound - 0.08 * smooth(through(t, 1700, 2050))})`;
     const flashIn = through(t, 1280, 1350);
     const flashOut = 1 - through(t, 1400, 1900);
-    fade(overlay, (0.9 * flashIn + 0.1 * through(t, 1350, 1400)) * flashOut);
-    fade(flash, flashIn * (1 - through(t, 1350, 1580)));
+    fade(
+      overlay,
+      0.45 * (0.9 * flashIn + 0.1 * through(t, 1350, 1400)) * flashOut,
+    );
+    fade(flash, 0.6 * flashIn * (1 - through(t, 1350, 1580)));
     flash.style.transform = `scale(${0.12 + 1.68 * flashIn})`;
     const frame = Math.floor((8 * (t - 1350)) / 520);
     const showBurst = t >= 1350 && frame < 8;

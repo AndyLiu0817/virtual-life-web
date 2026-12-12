@@ -139,12 +139,18 @@ function title() {
   const records = readSlots();
   const debugChenxi =
     new URLSearchParams(location.search).get("debug") === "chenxi";
+  // TEMPORARY TEST ENTRY — remove before public launch
+  const tempChenxi = debugChenxi
+    ? ""
+    : '<button id="temp-chenxi" class="action" type="button" data-temp-test="chenxi">臨時測試：前往晨曦市</button>';
+  // TEMPORARY TEST ENTRY — remove before public launch
   show(`<div class="stage title">${backdrop("title")}
     <h1 class="brand"><img alt="${gameName}" src="${assets.logo}"></h1>
     <nav class="title-actions" aria-label="遊戲選單">
       ${button("start", "開始新人生")}
       ${records.some(({ save }) => save) ? button("continue", "繼續遊戲") : ""}
       ${records.some(({ save }) => canReplayChenxi(save)) ? button("replay-chenxi", "重玩晨曦市") : ""}
+      ${tempChenxi}
       <p id="notice" role="status"></p>
     </nav>
     <details class="title-extras">
@@ -167,17 +173,10 @@ function title() {
   };
   action("title-audio", openAudioSettings);
   action("start", () => setup());
-  if (debugChenxi)
-    action("debug-chenxi", () =>
-      startChenxiDebug({
-        ...createSave({ ...initialProfile, name: "晨曦旅人" }),
-        stage: "graduated",
-        education: "university",
-        ending: "universityGraduate",
-        cash: 200000,
-        stats: { intellect: 600, morality: 600, fitness: 600, charm: 600 },
-      }),
-    );
+  if (debugChenxi) action("debug-chenxi", startFreshChenxiDebug);
+  // TEMPORARY TEST ENTRY — remove before public launch
+  else action("temp-chenxi", startFreshChenxiDebug);
+  // TEMPORARY TEST ENTRY — remove before public launch
   if (records.some(({ save }) => save))
     action("continue", () => selectSlot("load"));
   if (records.some(({ save }) => canReplayChenxi(save)))
@@ -705,6 +704,17 @@ function arriveChenxi(save: Save) {
     message = "無法自動存檔，請確認瀏覽器允許儲存網站資料。";
   }
   board(city, message);
+}
+
+function startFreshChenxiDebug() {
+  startChenxiDebug({
+    ...createSave({ ...initialProfile, name: "晨曦旅人" }),
+    stage: "graduated",
+    education: "university",
+    ending: "universityGraduate",
+    cash: 200000,
+    stats: { intellect: 600, morality: 600, fitness: 600, charm: 600 },
+  });
 }
 
 function startChenxiDebug(save: Save) {

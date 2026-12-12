@@ -1,4 +1,5 @@
 import { openAudioDialog } from "../audio";
+import { removeFailedGearIcon } from "./gear-icon";
 import "./tiles-a.css";
 
 export const money = (amount: number) => `NT$${amount.toLocaleString("zh-TW")}`;
@@ -21,7 +22,7 @@ export function cityDialog(app: HTMLElement, title: string, className = "") {
   return { dialog, closed, open: () => openAudioDialog(dialog) };
 }
 
-export type Choice = { label: string; disabled?: boolean };
+export type Choice = { label: string; disabled?: boolean; icon?: string };
 
 export async function cityChoice(
   app: HTMLElement,
@@ -37,10 +38,20 @@ export async function cityChoice(
   dialog.querySelector("h2")!.textContent = title;
   dialog.querySelector("p")!.textContent = detail;
   const buttons = dialog.querySelector(".chenxi-a-buttons")!;
-  choices.forEach(({ label, disabled }, index) => {
+  buttons.addEventListener("error", removeFailedGearIcon, true);
+  if (choices.some(({ icon }) => icon))
+    dialog.classList.add("chenxi-a-choice-icons");
+  choices.forEach(({ label, disabled, icon }, index) => {
     const button = document.createElement("button");
     button.value = String(index);
-    button.textContent = label;
+    if (icon) {
+      button.classList.add("has-icon");
+      button.innerHTML = icon;
+      const text = document.createElement("span");
+      text.className = "chenxi-choice-label";
+      text.textContent = label;
+      button.append(text);
+    } else button.textContent = label;
     button.disabled = !!disabled;
     buttons.append(button);
   });

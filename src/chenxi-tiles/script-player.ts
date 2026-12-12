@@ -1,7 +1,11 @@
 import { openAudioDialog } from "../audio";
 import type { Scene } from "../data/chenxi-story-script";
 import { sceneArt } from "../event-view";
-import { hunterBodyImage, hunterBodyIdleReady } from "../hunter-body-art";
+import {
+  hunterBodyImage,
+  hunterBodyReady,
+  preloadHunterBody,
+} from "../hunter-body-art";
 import { expandScript, type ScriptVars } from "../game/chenxi-story";
 import { fatherClueCg } from "./clue-art";
 import {
@@ -29,6 +33,8 @@ export async function playScript(
   const lines = expandScript(scene, vars);
   if (!lines.length) return;
   const isIntro = scene.id === "boss-intro";
+  const isVictory = scene.id === "boss-victory";
+  if (isVictory) preloadHunterBody();
   const arrival = isIntro
     ? lines.findIndex(({ text }) => text.startsWith(hunterArrival))
     : 0;
@@ -120,6 +126,7 @@ export async function playScript(
   const copy = dialog.querySelector<HTMLElement>(".chenxi-script-text")!;
   let portrait: HTMLImageElement | undefined;
   let hunterFigure: HTMLElement | undefined;
+  let defeatedHunter: HTMLImageElement | undefined;
   let standFailed = false;
   const failedPortraits = new Set<string>();
   let index = 0;
@@ -176,18 +183,36 @@ export async function playScript(
     }
     showBody();
     if (placeholder.parentElement === dialog)
-      void hunterBodyIdleReady().then(() => {
+      void hunterBodyReady("idle").then(() => {
         if (dialog.open) showBody();
       });
+  }
+
+  function showDefeatedHunter() {
+    if (index >= 7) {
+      defeatedHunter?.remove();
+      return;
+    }
+    if (defeatedHunter) return;
+    const image = hunterBodyImage("defeat");
+    if (!image) return;
+    delete image.dataset.hunterBody;
+    image.className = "chenxi-script-hunter-body chenxi-script-hunter-defeat";
+    image.onerror = () => image.remove();
+    art.after(image);
+    defeatedHunter = image;
   }
 
   function showEntranceCg(url: string) {
     const img = backgroundImage(url);
     img.className = "chenxi-script-cg-enter";
+    const backdrop = backgroundImage(url);
+    backdrop.className = "chenxi-script-backdrop chenxi-script-cg-enter";
     // Keep the arena behind the incoming CG for the duration of the fade.
     if (background && art.lastElementChild)
       art.lastElementChild.replaceWith(img);
     else art.append(img);
+    img.before(backdrop);
     dialog.dataset.cg = "true";
     portrait?.remove();
     portrait = undefined;
@@ -233,6 +258,7 @@ export async function playScript(
   }
   function showCast() {
     if (dialog.dataset.cg === "true") return;
+    if (isVictory) showDefeatedHunter();
     const { who, text, protagonist, shadow, expression } = lines[index];
     const human =
       vars.hunterHuman &&
@@ -314,6 +340,10 @@ export async function playScript(
       fitCopy();
       window.addEventListener("resize", fitCopy);
       next.focus();
+      if (isVictory && !defeatedHunter)
+        void hunterBodyReady("defeat").then(() => {
+          if (dialog.open && index < 7) showDefeatedHunter();
+        });
       for (const preload of humanPreloads) {
         if (preload.status !== "pending") continue;
         void preload.done.then(() => {
