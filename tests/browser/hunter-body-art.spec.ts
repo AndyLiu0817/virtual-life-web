@@ -283,27 +283,34 @@ for (const viewport of [
 
     test("素材 404 時變身與第二階段都退回暫代並可戰勝", async ({ page }) => {
       const errors: string[] = [];
+      const requestedCgs = new Set<string>();
+      const transformAsset =
+        /cg_boss_transform_(?:male|female)_(portrait|1280)\.jpg(?:\?no-inline)?$/;
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => {
         // Chromium itself reports an HTTP 404 for each intercepted image.
         if (
           message.type() === "error" &&
           !hunterAssets.test(message.location().url) &&
-          !/cg_boss_transform_.*\.jpg(?:\?no-inline)?$/.test(
-            message.location().url,
-          )
+          !transformAsset.test(message.location().url)
         )
           errors.push(message.text());
       });
-      const transformAsset = /cg_boss_transform_.*\.jpg(?:\?no-inline)?$/;
-      await page.route(transformAsset, (route) =>
-        route.fulfill({ status: 404 }),
-      );
+      await page.route(transformAsset, (route) => {
+        requestedCgs.add(transformAsset.exec(route.request().url())![1]);
+        return route.fulfill({ status: 404 });
+      });
       await page.route(hunterAssets, (route) => route.fulfill({ status: 404 }));
       await start(page);
       await reachTransform(page);
       const transform = scene(page, "transform");
       await expect(transform.locator(person)).toBeVisible();
+      const portrait = await page.evaluate(
+        () => matchMedia("(orientation: portrait)").matches,
+      );
+      expect([...requestedCgs]).toEqual(
+        portrait ? ["portrait", "1280"] : ["1280"],
+      );
       for (let line = 0; line < 4; line++)
         await transform.locator(".chenxi-script-next").click();
       await expect(transform).toContainText("人形裂開");

@@ -12,13 +12,18 @@ export async function expectFatherClueCg(
   dialog: Locator,
   scene: string,
   gender: "male" | "female",
+  portrait: boolean,
 ) {
   const image = scriptBackground(dialog);
   const url = new RegExp(
-    `/cg_father_${scene}_${gender}_1280(?:-[\\w-]+)?\\.jpg(?:\\?.*)?$`,
+    `/cg_father_${scene}_${gender}_${portrait ? "portrait" : "1280"}(?:-[\\w-]+)?\\.jpg(?:\\?.*)?$`,
   );
   await expect(dialog).toHaveAttribute("data-scene", scene);
   await expect(dialog).toHaveAttribute("data-cg", "true");
+  await expect(dialog).toHaveAttribute(
+    "data-cg-orientation",
+    portrait ? "portrait" : "landscape",
+  );
   await expect(image).toHaveAttribute("src", url);
   await expect(dialog.locator(".chenxi-script-backdrop")).toHaveAttribute(
     "src",
@@ -27,12 +32,25 @@ export async function expectFatherClueCg(
   await expect(dialog.locator(".chenxi-script-portrait:visible")).toHaveCount(
     0,
   );
-  await expect
-    .poll(() =>
-      image.evaluate((img: HTMLImageElement) => [
-        img.naturalWidth,
-        img.naturalHeight,
-      ]),
-    )
-    .toEqual([1280, 720]);
+  await expect(
+    dialog.locator(
+      ".chenxi-script-illustration:visible, .chenxi-script-subtitle:visible",
+    ),
+  ).toHaveCount(0);
+  for (const layer of [image, dialog.locator(".chenxi-script-backdrop")]) {
+    await expect
+      .poll(() =>
+        layer.evaluate((img: HTMLImageElement) => [
+          img.currentSrc,
+          img.naturalWidth,
+          img.naturalHeight,
+          img.complete,
+        ]),
+      )
+      .toEqual([
+        expect.stringMatching(url),
+        ...(portrait ? [720, 1280] : [1280, 720]),
+        true,
+      ]);
+  }
 }

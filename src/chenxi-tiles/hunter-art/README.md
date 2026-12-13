@@ -21,11 +21,11 @@
 ## 劇情 CG（`art/story/`，沿用 `cg_graduation_{male,female}_1280.jpg` 的命名）
 | 檔案 | 場次 |
 | --- | --- |
-| `cg_boss_entrance_{male,female}_1280.jpg` | 10 魔王登場（廣場，影與追獵者走來） |
-| `cg_boss_transform_{male,female}_1280.jpg` | 11-2 變身（追獵者伏地、背後巨獸浮現） |
-| `cg_chenxi_failure_{male,female}_1280.jpg` | 失敗（套房門口，追獵者推門） |
+| `cg_boss_entrance_{male,female}_{1280,portrait}.jpg` | 10 魔王登場（廣場，影與追獵者走來） |
+| `cg_boss_transform_{male,female}_{1280,portrait}.jpg` | 11-2 變身（追獵者伏地、背後巨獸浮現） |
+| `cg_chenxi_failure_{male,female}_{1280,portrait}.jpg` | 失敗（套房門口，追獵者推門） |
 
-- 全部 1280×720 JPG（約 200–240 KB），男女版除主角外逐像素近乎相同。玩家的靈獸畫成抽象暖光，不是特定靈獸。
+- 橫向 `_1280.jpg` 為 1280×720，直向 `_portrait.jpg` 為 720×1280，男女版除主角外逐像素近乎相同。玩家的靈獸畫成抽象暖光，不是特定靈獸。
 - **沒有附 webp**：repo 的 story CG 一律是 jpg；而且 `tests/browser/sprite-edges.spec.ts` 會掃 `art/story/**/*.webp`，要求有透明邊（不透明的 CG webp 會讓該測試失敗）。若之後要 webp，請放別的資料夾。
 
 ## 為什麼放這裡

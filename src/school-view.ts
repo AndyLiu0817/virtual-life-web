@@ -5,6 +5,7 @@ import { contestEvents, contestRanks } from "./game/contests";
 import { STAT_LABELS, type Stat } from "./game/opening";
 import type { Save } from "./game/saves";
 import frame from "../art/hud/frame-large.webp";
+import { cgPicture, type CgPair } from "./portrait-art";
 import "./school-view.css";
 
 const portraits = import.meta.glob<string>(
@@ -32,11 +33,11 @@ export const introArt = (
 export function endingScene(
   title: string,
   content: string,
-  background: string,
+  background: string | CgPair,
   summary = false,
 ) {
   return `<main class="stage assessment-result school-ending">
-    <img class="event-background" src="${background}" alt="">
+    ${cgPicture(typeof background === "string" ? { landscape: background } : background, "event-background")}
     <section class="assessment-card ${summary ? "graduation-summary" : ""}" ${summary ? `style="--graduation-frame: url('${frame}')"` : ""}>
       <h1>${title}</h1>${content}<p id="notice" role="status"></p>
     </section>
@@ -78,7 +79,7 @@ export function graduationDetails(save: Save) {
         `${tier} ${save.minigames.filter((game) => game.tier === tier).length} 次`,
     )
     .join("・");
-  return `<div class="graduation-details">
+  return `<div class="graduation-details" tabindex="0" role="region" aria-label="畢業明細">
     <section><h2 id="graduate-name"></h2><p>${save.gender === "boy" ? "男" : "女"}・${save.zodiac}座・${save.bloodType} 型</p><p>學歷：大學畢業</p>
       <dl class="graduation-stats">${statRows}</dl><p>現金 ${save.cash.toLocaleString("zh-TW")} 元</p>
     </section>

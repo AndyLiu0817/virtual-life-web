@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import { clues } from "../../src/data/chenxi-story-script";
+import { expandScript, scriptVars } from "../../src/game/chenxi-story";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
@@ -66,4 +68,21 @@ export async function jump(page: Page, tile: number) {
     };
     void debug.__chenxiJump(tile);
   }, tile);
+}
+
+export async function openFatherLetter(page: Page, save: Save, from = 0) {
+  const lines = expandScript(clues[0], scriptVars(save));
+  const firstLetterLine = lines.findIndex(({ who }) => who === "信");
+  const next = script(page).locator(".chenxi-script-next");
+  await next.evaluate(
+    (button: HTMLButtonElement, count) => {
+      for (let index = 0; index < count; index++) button.click();
+    },
+    firstLetterLine - from - 1,
+  );
+  await expect(script(page).locator(".chenxi-script-text")).toHaveText(
+    lines[firstLetterLine - 1].text,
+  );
+  await next.click();
+  return script(page).getByRole("group", { name: "信件", exact: true });
 }

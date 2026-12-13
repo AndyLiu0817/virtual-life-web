@@ -71,11 +71,13 @@ export function chooseBeast(parent: HTMLElement) {
   dialog.innerHTML = `<main class="battle-panel"><h2>選擇你的靈獸</h2><div class="battle-starters">${starters
     .map((id) => {
       const beast = beasts[id];
-      return `<button type="button" value="${id}">${icon(beast.element)}
-      <strong>${beast.names[0]}・${beast.element}</strong>
+      const sprite = beastSprite(beast.names[0])!;
+      return `<button type="button" value="${id}">
+      <span class="battle-starter-art"><span ${spriteSizing(sprite)}>${spriteMarkup(sprite, "ally")}</span></span>
+      <span class="battle-starter-copy"><strong>${beast.names[0]}・${beast.element}</strong>
       <span>${beast.role}</span>
       <span>Lv1・HP ${beast.hp}・攻 ${beast.attack}・防 ${beast.defense}・速 ${beast.speed}</span>
-      <span>${beast.basic.name}／${beast.skill.name}</span></button>`;
+      <span>${beast.basic.name}／${beast.skill.name}</span></span></button>`;
     })
     .join("")}</div></main>`;
   return new Promise<BeastId>((resolve) => {

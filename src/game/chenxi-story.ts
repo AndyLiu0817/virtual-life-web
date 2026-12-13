@@ -20,12 +20,13 @@ export type ScriptVars = {
   beast?: string;
   branches?: readonly Branch[];
   background?: string;
+  backgroundPortrait?: string;
   awakened?: boolean;
   shadowTrueName?: string;
   subtitle?: string;
   illustration?: string;
   hunterHuman?: boolean;
-  hunterCg?: { fallback?: string };
+  hunterCg?: { fallback?: string; portrait?: string };
 };
 
 export function fillScript(text: string, vars: ScriptVars) {

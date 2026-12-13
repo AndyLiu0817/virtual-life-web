@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
+import { openFatherLetter } from "./chenxi-story-fixtures";
 import { expectFatherClueCg } from "./father-clue-fixtures";
 
 const key = "virtual-life-web:v3:slot:0";
@@ -83,7 +84,12 @@ async function showScene(page: Page, id: string, text?: string) {
   await expect(script(page)).toHaveAttribute("data-scene", id);
   if (text) await expect(script(page)).toContainText(text);
   if (/^clue[1-3]$/.test(id))
-    await expectFatherClueCg(script(page), id, "female");
+    await expectFatherClueCg(
+      script(page),
+      id,
+      "female",
+      await page.evaluate(() => matchMedia("(orientation: portrait)").matches),
+    );
 }
 const skip = (page: Page) =>
   script(page).getByRole("button", { name: "跳過" }).click();
@@ -305,6 +311,14 @@ for (const [orientation, viewport] of [
       await next(page);
       await next(page);
       await showScene(page, "clue1");
+      const letter = await openFatherLetter(page, await saved(page));
+      await expect(letter.locator(".chenxi-script-letter-sign")).toHaveText(
+        "——爸爸",
+      );
+      await page.keyboard.press("Enter");
+      await expect(script(page).locator(".chenxi-script-text")).toHaveText(
+        "他……早就知道自己可能回不來。",
+      );
       await skip(page);
       await showScene(page, "visit");
       await skip(page);
