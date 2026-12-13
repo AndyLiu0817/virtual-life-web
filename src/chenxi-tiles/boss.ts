@@ -258,7 +258,7 @@ export function bindBoss({
         getSave().chenxi.boss.attempts >= 2
           ? repeatDefeat()
           : bossScene("defeat", "defeat"),
-        audio.phase1,
+        audio.fail,
       );
     }
   }

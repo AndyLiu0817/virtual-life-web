@@ -14,7 +14,7 @@ type Music =
   | Extract<BossAudio, `bgm_${string}`>
   | "title"
   | "story"
-  | `board_${"junior" | "high" | "university"}`
+  | `board_${"junior" | "high" | "university" | "chenxi"}`
   | `mg_${"rhythm" | "memory" | "math" | "shoot" | "whack" | "diff" | "catch" | "stack"}`;
 type Effect =
   | Extract<BossAudio, `sfx_${string}`>
