@@ -26,7 +26,7 @@ import { chenxiRating, recordChenxiRating } from "../game/campaign";
 import { shadowRevealBranch } from "../game/chenxi-mainline";
 import { scriptVars, type ScriptVars } from "../game/chenxi-story";
 import type { Save } from "../game/saves";
-import { hunterCg, type HunterCg } from "./hunter-art";
+import { hunterCgVariants, type HunterCg } from "./hunter-art";
 import { playScript } from "./script-player";
 
 type Controls = {
@@ -78,13 +78,15 @@ export function bindBoss({
     cg?: HunterCg,
     fallback = bossArenaArt(),
   ) => {
-    const background = cg && hunterCg(cg, getSave().gender);
+    const art = cg ? hunterCgVariants(cg, getSave().gender) : undefined;
     return play(
       scene,
       {
         hunterHuman: true,
-        background: background ?? fallback,
-        ...(background && { hunterCg: { fallback } }),
+        background: art?.landscape ?? fallback,
+        ...(art?.landscape && {
+          hunterCg: { fallback, portrait: art.portrait },
+        }),
       },
       music,
     );

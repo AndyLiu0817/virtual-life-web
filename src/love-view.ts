@@ -1,5 +1,6 @@
 import { jobArt } from "./chenxi-job-art";
 import { openAudioDialog, playEffect } from "./audio";
+import { cgPicture, portraitCg, type CgPair } from "./portrait-art";
 import confessionBg from "../art/cg_confession_bg_final.jpg";
 import { currentPartner } from "./data/love-partners";
 import { sceneArt } from "./event-view";
@@ -38,6 +39,20 @@ const weddingArt = import.meta.glob<string>("../art/cg_wedding_*_final.jpg", {
   eager: true,
   import: "default",
   query: "?url",
+});
+
+const weddingPortraits = import.meta.glob<string>(
+  "../art/cg_wedding_*_portrait.jpg",
+  {
+    eager: true,
+    import: "default",
+    query: "?url&no-inline",
+  },
+);
+
+export const weddingCg = (partnerId: string): CgPair => ({
+  landscape: weddingArt[`../art/cg_wedding_${partnerId}_final.jpg`],
+  portrait: weddingPortraits[`../art/cg_wedding_${partnerId}_portrait.jpg`],
 });
 
 const locations = ["cafe", "riverside", "festival", "library"];
@@ -199,9 +214,11 @@ export async function playLoveTile(
       const married = marry(initial);
       if (married === initial) return initial;
       dialog.close();
+      const cg = weddingCg(partner.id);
       await playScript(city.app, wedding, {
         ...scriptVars(initial),
-        background: weddingArt[`../art/cg_wedding_${partner.id}_final.jpg`],
+        background: cg.landscape,
+        backgroundPortrait: cg.portrait,
       });
       city.commit(married);
       await screen({
@@ -311,7 +328,7 @@ export async function playLoveTile(
       result: outcome.success
         ? "正式交往 ・ 愛情度 60 ／ 99"
         : "愛情度 −10 ・ 目前 50 ／ 60",
-      art: `<img class="love-confession-bg" src="${confessionBg}" alt="">
+      art: `${cgPicture({ landscape: confessionBg, portrait: portraitCg("cg_confession_bg") }, "love-confession-bg")}
         <div class="love-couple">
           <img src="${player}" alt="主角"${career?.fallback === false ? ' class="love-career-portrait"' : ""}>
           <img src="${loveCutout(partner.id)}" alt="${partner.name}">

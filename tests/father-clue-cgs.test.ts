@@ -4,9 +4,16 @@ import { expect, test } from "vitest";
 import { fatherClueCg, storyCgVariants } from "../src/chenxi-tiles/clue-art";
 import { scriptVars } from "../src/game/chenxi-story";
 import { createSave } from "../src/game/saves";
+import { jpegSize } from "./fixtures/jpeg";
 import { transparentWebpSize } from "./fixtures/webp";
 
 const manifest = `
+73bece4d78fd4f804fe2fd577aa1028a  art/story/cg_father_clue1_female_portrait.jpg
+9b7e992368222b9df880a231cc8d556e  art/story/cg_father_clue1_male_portrait.jpg
+205f187309fb60a769fb7151bcedcd16  art/story/cg_father_clue2_female_portrait.jpg
+ce1fc025238845da105d6f5329d661f9  art/story/cg_father_clue2_male_portrait.jpg
+8769697339b43be28a1e1799ac8a00c3  art/story/cg_father_clue3_female_portrait.jpg
+cf549c42c50f82399a7a682a9a61dc4f  art/story/cg_father_clue3_male_portrait.jpg
 613a0f5b8ec592e541c66406a27b115b  art/story/cg_father_clue1_female_1280.jpg
 0b9ddbf921543302b45540bffc2da947  art/story/cg_father_clue1_male_1280.jpg
 eaab57d7117639dc5a09f729c76742a0  art/story/cg_father_clue2_female_1280.jpg
@@ -28,19 +35,8 @@ dbd3182922bb357283651bcd639d9d40  art/story/cg_dream2_male_1280.jpg
 04a3e0f366913e2218d3bcf40519f46e  src/chenxi-tiles/npc-art/ayuan.webp
 `.trim();
 
-function jpegSize(bytes: Buffer) {
-  expect(bytes.readUInt16BE(0)).toBe(0xffd8);
-  for (let offset = 2; offset + 8 < bytes.length;) {
-    const marker = bytes.readUInt16BE(offset);
-    if (marker === 0xffc0 || marker === 0xffc2)
-      return [bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5)];
-    offset += 2 + bytes.readUInt16BE(offset + 2);
-  }
-  throw new Error("JPEG 檔案缺少影像尺寸");
-}
-
 test("核可素材的 MD5、影像格式、尺寸與透明度符合規格", () => {
-  expect(manifest.split("\n")).toHaveLength(19);
+  expect(manifest.split("\n")).toHaveLength(25);
   for (const row of manifest.split("\n")) {
     const [md5, file] = row.split("  ");
     const bytes = readFileSync(new URL(`../${file}`, import.meta.url));
@@ -81,7 +77,7 @@ test.each([
   expect(genderBranches).toEqual([branch]);
 });
 
-test("夢境依性別提供橫式與直式 CG，線索維持橫式", () => {
+test("夢境與線索依性別提供橫式與直式 CG", () => {
   for (const gender of ["male", "female"] as const) {
     for (const id of ["dream1", "dream2", "dream3"]) {
       const cg = storyCgVariants(id, gender);
@@ -91,7 +87,7 @@ test("夢境依性別提供橫式與直式 CG，線索維持橫式", () => {
     for (const id of ["clue1", "clue2", "clue3"]) {
       const cg = storyCgVariants(id, gender);
       expect(cg?.landscape).toBe(fatherClueCg(id, gender));
-      expect(cg?.portrait).toBeUndefined();
+      expect(cg?.portrait).toContain(`cg_father_${id}_${gender}_portrait.jpg`);
     }
     expect(storyCgVariants("unknown", gender)).toBeUndefined();
   }

@@ -92,7 +92,27 @@ const background = (dialog: Locator) =>
 
 async function expectCg(dialog: Locator, file: RegExp) {
   await expect(dialog).toHaveAttribute("data-cg", "true");
-  await image(background(dialog), file, 1280);
+  await image(background(dialog), file);
+  const portrait = file.source.includes("_portrait");
+  for (const layer of [
+    background(dialog),
+    dialog.locator(".chenxi-script-backdrop"),
+  ]) {
+    await expect
+      .poll(() =>
+        layer.evaluate((img: HTMLImageElement) => [
+          img.currentSrc,
+          img.naturalWidth,
+          img.naturalHeight,
+          img.complete,
+        ]),
+      )
+      .toEqual([
+        expect.stringMatching(file),
+        ...(portrait ? [720, 1280] : [1280, 720]),
+        true,
+      ]);
+  }
   await expect(dialog.locator(`${hunter}, ${cast}`)).toHaveCount(0);
 }
 
@@ -222,6 +242,7 @@ function assetErrors(page: Page, ignored: RegExp[]) {
 }
 
 for (const viewport of polishViewports) {
+  const suffix = viewport.height > viewport.width ? "portrait" : "1280";
   test.describe(`${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
     test.describe.configure({ timeout: 60_000 });
@@ -233,7 +254,7 @@ for (const viewport of polishViewports) {
         const male = gender === "boy";
         const variant = male ? "male" : "female";
         const entrance = new RegExp(
-          `cg_boss_entrance_${variant}_1280(?:-[\\w-]+)?\\.jpg`,
+          `cg_boss_entrance_${variant}_${suffix}(?:-[\\w-]+)?\\.jpg`,
         );
         const response = page.waitForResponse(
           (res) =>
@@ -291,13 +312,13 @@ for (const viewport of polishViewports) {
       const transform = script(page, "transform");
       await expectCg(
         transform,
-        /cg_boss_transform_female_1280(?:-[\w-]+)?\.jpg/,
+        new RegExp(`cg_boss_transform_female_${suffix}(?:-[\\w-]+)?\\.jpg`),
       );
       await capture(page, "transform");
       await advanceTo(transform, "人形裂開", 4);
       await expectCg(
         transform,
-        /cg_boss_transform_female_1280(?:-[\w-]+)?\.jpg/,
+        new RegExp(`cg_boss_transform_female_${suffix}(?:-[\\w-]+)?\\.jpg`),
       );
       await skip(transform);
       await image(
@@ -310,7 +331,7 @@ for (const viewport of polishViewports) {
         const failure = script(page, "failure");
         await expectCg(
           failure,
-          /cg_chenxi_failure_female_1280(?:-[\w-]+)?\.jpg/,
+          new RegExp(`cg_chenxi_failure_female_${suffix}(?:-[\\w-]+)?\\.jpg`),
         );
         if (end === "restart") await capture(page, "failure");
         await skip(failure);

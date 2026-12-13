@@ -17,7 +17,7 @@ const variants = [
   ["boy", "male"],
   ["girl", "female"],
 ] as const;
-const portraitPosition = ["38% 50%", "69% 50%", "35% 50%"];
+const portraitPosition = ["50% 50%", "50% 50%", "50% 50%"];
 const landscapePosition = ["50% 50%", "90% 50%", "35% 50%"];
 
 const next = (page: Page) => script(page).locator(".chenxi-script-next");
@@ -122,6 +122,7 @@ for (const viewport of [
 ]) {
   const size = `${viewport.width}x${viewport.height}`;
   const portrait = viewport.width < viewport.height;
+  const suffix = portrait ? "portrait" : "1280";
   const positions = portrait ? portraitPosition : landscapePosition;
   test.describe(size, () => {
     test.use({ viewport, hasTouch: portrait, reducedMotion: "reduce" });
@@ -138,23 +139,27 @@ for (const viewport of [
         await expect
           .poll(() => [...requests].sort())
           .toEqual(
-            clues.map(({ id }) => `cg_father_${id}_${variant}_1280.jpg`),
+            clues.map(({ id }) => `cg_father_${id}_${variant}_${suffix}.jpg`),
           );
         for (const [index, { id, line }] of clues.entries()) {
           await jump(page, chenxiStory.tiles[index]);
-          await expectFatherClueCg(script(page), id, variant);
+          await expectFatherClueCg(script(page), id, variant, portrait);
           if (index < 2) {
             await advance(page, line);
-            await expectFatherClueCg(script(page), id, variant);
+            await expectFatherClueCg(script(page), id, variant, portrait);
           }
           await expectFraming(page, positions[index]);
+          await expect(scriptBackground(script(page))).toHaveCSS(
+            "animation-name",
+            "none",
+          );
           await capture(page, `${id}-${variant}`, size);
           await skip(page);
           if (index === 0) await finishVisit(page);
           await expectProgress(page, index + 1);
         }
         expect([...requests].sort()).toEqual(
-          clues.map(({ id }) => `cg_father_${id}_${variant}_1280.jpg`),
+          clues.map(({ id }) => `cg_father_${id}_${variant}_${suffix}.jpg`),
         );
       });
 
@@ -166,7 +171,7 @@ for (const viewport of [
             chenxi: { ...ready.chenxi, clues: index },
           });
           await winDuel(page);
-          await expectFatherClueCg(script(page), id, variant);
+          await expectFatherClueCg(script(page), id, variant, portrait);
           await skip(page);
           if (index === 0) await finishVisit(page);
           await expectProgress(page, index + 1);
@@ -226,7 +231,7 @@ test.describe("載入與動畫", () => {
     test(slow ? "逾時後維持退路" : "800 ms 內解碼使用 CG", async ({ page }) => {
       const clueRequest = (url: URL) =>
         clueCgRequests(url) &&
-        /cg_father_clue1_female_1280(?:-[\w-]+)?\.jpg$/.test(url.pathname);
+        /cg_father_clue1_female_portrait(?:-[\w-]+)?\.jpg$/.test(url.pathname);
       let release!: () => void;
       const hold = new Promise<void>((resolve) => {
         release = resolve;
@@ -255,7 +260,7 @@ test.describe("載入與動畫", () => {
       } else {
         await new Promise((resolve) => setTimeout(resolve, 120));
         release();
-        await expectFatherClueCg(script(page), "clue1", "female");
+        await expectFatherClueCg(script(page), "clue1", "female", true);
       }
       await skip(page);
       await finishVisit(page);
@@ -268,12 +273,20 @@ test.describe("載入與動畫", () => {
     page.on("pageerror", (error) => errors.push(error.message));
     await load(page, { ...ready, chenxi: { ...ready.chenxi, clues: 1 } });
     await jump(page, chenxiStory.tiles[1]);
-    await expectFatherClueCg(script(page), "clue2", "female");
+    await expectFatherClueCg(script(page), "clue2", "female", true);
     await advance(page, 2);
     await expect(script(page)).toContainText("你是明誠的孩子");
     page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
+      if (
+        message.type() === "error" &&
+        !message.location().url.includes("_1280.jpg")
+      )
+        errors.push(message.text());
     });
+    await page.route(
+      (url) => clueCgRequests(url) && url.pathname.endsWith("_1280.jpg"),
+      (route) => route.fulfill({ status: 404 }),
+    );
     await scriptBackground(script(page)).dispatchEvent("error");
     await expectBackdrop(page, "riverside");
     await expectPortrait(page, "ayuan");
@@ -316,12 +329,18 @@ test.describe("載入與動畫", () => {
     await skip(page);
   });
 
-  test("直式依場次橫移，點擊、鍵盤與跳過可用", async ({ page }) => {
+  test("直向 CG 404 後橫圖依場次橫移，點擊、鍵盤與跳過可用", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.route(
+      (url) => clueCgRequests(url) && url.pathname.endsWith("_portrait.jpg"),
+      (route) => route.fulfill({ status: 404 }),
+    );
     await load(page, ready);
     for (const [index, { id }] of clues.entries()) {
       await jump(page, chenxiStory.tiles[index]);
-      await expectFatherClueCg(script(page), id, "female");
+      await expectFatherClueCg(script(page), id, "female", false);
       const image = scriptBackground(script(page));
       await expect(image).toHaveCSS(
         "animation-name",
@@ -338,7 +357,7 @@ test.describe("載入與動畫", () => {
         await next(page).click();
         await expect(image).toHaveCSS(
           "object-position",
-          portraitPosition[index],
+          ["38% 50%", "69% 50%"][index],
           {
             timeout: 10000,
           },
