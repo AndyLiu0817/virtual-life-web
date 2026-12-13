@@ -23,6 +23,7 @@ import {
   storyPortrait,
   type StoryPortrait,
 } from "./story-cast";
+import { letterRuns, letterSheet } from "./letter";
 import "./script-player.css";
 
 export { fillScript } from "../game/chenxi-story";
@@ -35,6 +36,9 @@ export async function playScript(
 ): Promise<void> {
   const lines = expandScript(scene, vars);
   if (!lines.length) return;
+  const letters = new Map(
+    letterRuns(lines).map(({ start, end }) => [start, end]),
+  );
   const isIntro = scene.id === "boss-intro";
   const isVictory = scene.id === "boss-victory";
   if (isVictory) preloadHunterBody();
@@ -206,6 +210,36 @@ export async function playScript(
   let standFailed = false;
   const failedPortraits = new Set<string>();
   let index = 0;
+  let activeLetter: { end: number; sheet: HTMLElement } | undefined;
+
+  function openLetter(end: number) {
+    const { paragraphs, signature } = letterSheet(lines.slice(index, end + 1));
+    const sheet = document.createElement("section");
+    sheet.className = "chenxi-script-letter";
+    sheet.setAttribute("role", "group");
+    sheet.setAttribute("aria-label", "信件");
+    sheet.tabIndex = -1;
+    for (const text of paragraphs) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      sheet.append(paragraph);
+    }
+    if (signature) {
+      const sign = document.createElement("p");
+      sign.className = "chenxi-script-letter-sign";
+      sign.textContent = signature;
+      sheet.append(sign);
+    }
+    const hint = document.createElement("p");
+    hint.className = "chenxi-script-letter-hint";
+    hint.textContent = "點一下繼續 ▼";
+    sheet.append(hint);
+    activeLetter = { end, sheet };
+    dialog.dataset.letter = "open";
+    next.hidden = true;
+    dialog.append(sheet);
+    if (dialog.open) sheet.focus();
+  }
 
   function silhouette() {
     const placeholder = document.createElement("div");
@@ -332,7 +366,7 @@ export async function playScript(
     art.after(image);
   }
   function showCast() {
-    if (hidesStoryCast(scene.id, dialog.dataset.cg)) return;
+    if (activeLetter || hidesStoryCast(scene.id, dialog.dataset.cg)) return;
     if (transformation !== -1 && index >= transformation) return;
     if (isVictory) {
       showDefeatedHunter();
@@ -361,6 +395,11 @@ export async function playScript(
   try {
     await new Promise<void>((resolve) => {
       function showLine() {
+        const letterEnd = letters.get(index);
+        if (letterEnd !== undefined) {
+          openLetter(letterEnd);
+          return;
+        }
         const { who, text } = lines[index];
         if (isIntro && index === arrival) void showEntranceCg();
         if (index === transformation && dialog.dataset.cg !== "true")
@@ -383,14 +422,23 @@ export async function playScript(
               : [phrase];
           }),
         );
-        next.dataset.letter = String(who === "信");
         fitCopy();
         showCast();
       }
       function advance() {
-        index += 1;
+        const letter = activeLetter;
+        index = (letter?.end ?? index) + 1;
+        if (letter) {
+          letter.sheet.remove();
+          activeLetter = undefined;
+          delete dialog.dataset.letter;
+          next.hidden = false;
+        }
         if (index === lines.length) resolve();
-        else showLine();
+        else {
+          showLine();
+          if (letter) next.focus();
+        }
       }
       dialog.oncancel = (event) => event.preventDefault();
       dialog.onkeydown = (event) => {
@@ -423,7 +471,7 @@ export async function playScript(
         orientation.addEventListener("change", updateStoryCg);
         void updateStoryCg();
       }
-      next.focus();
+      (activeLetter?.sheet ?? next).focus();
       if (isVictory && !defeatedHunter)
         void hunterBodyReady("defeat").then(() => {
           if (dialog.open && index < 7) showDefeatedHunter();

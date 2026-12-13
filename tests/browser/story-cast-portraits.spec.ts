@@ -10,6 +10,7 @@ import {
 import { bossScene } from "../../src/data/boss-script";
 import { createSave, type Save } from "../../src/game/saves";
 import type { ScriptVars } from "../../src/game/chenxi-story";
+import { openFatherLetter } from "./chenxi-story-fixtures";
 import { expectFatherClueCg, scriptBackground } from "./father-clue-fixtures";
 
 const viewports = [
@@ -325,6 +326,16 @@ for (const viewport of viewports) {
             /\/npc-art\/caibo\.webp$/,
           );
           await cast(page).evaluate((img: HTMLImageElement) => img.decode());
+          const letter = await openFatherLetter(
+            page,
+            { ...saveFixture, gender: "girl" },
+            1,
+          );
+          await expect(letter).toBeVisible();
+          await expect(cast(page)).toBeHidden();
+          await letter.click();
+          await expect(copy(page)).toHaveText("他……早就知道自己可能回不來。");
+          await expect(cast(page)).toBeVisible();
         }
         await close(page);
       }
