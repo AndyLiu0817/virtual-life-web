@@ -15,6 +15,8 @@ export type ScriptVars = {
   name?: string;
   birthday?: Save["birthday"];
   partner?: string;
+  partnerId?: string;
+  job?: string;
   beast?: string;
   branches?: readonly Branch[];
   background?: string;
@@ -40,7 +42,8 @@ export function fillScript(text: string, vars: ScriptVars) {
 
 export function scriptVars(save: Save): ScriptVars {
   const ending = storyEnding({ ...save, stage: "graduated" });
-  const { beast } = save.chenxi;
+  const { beast, job } = save.chenxi;
+  const partnerId = save.spouse ?? save.partner ?? undefined;
   return {
     name: save.name,
     awakened: save.chenxi.story.awakened,
@@ -48,7 +51,9 @@ export function scriptVars(save: Save): ScriptVars {
       ? beasts[beast.species].names[beastRank(beast.level, beast.species)]
       : undefined,
     birthday: save.birthday,
-    partner: currentPartner(save.spouse ?? save.partner)?.name,
+    partner: currentPartner(partnerId ?? null)?.name,
+    partnerId,
+    job,
     branches: [
       ending === "true" || ending === "bittersweet" ? "hasKey" : "noKey",
       ending === "true" ? "has18th" : "no18th",
@@ -69,6 +74,7 @@ export function expandScript(scene: Scene, vars: ScriptVars) {
       who: fillScript(who === "主角" ? "{主角}" : who, vars),
       text: fillScript(text, vars),
       ...(who === "主角" && { protagonist: true }),
+      ...(who === "{戀人}" && { partner: true }),
       ...(who === "影" && {
         shadow: true,
         expression: scene.expressions?.[index],

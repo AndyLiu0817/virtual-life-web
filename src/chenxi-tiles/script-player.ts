@@ -18,8 +18,11 @@ import {
   preloadHunterImage,
   waitForHunterCg,
 } from "./hunter-art";
-import { npcPortrait } from "./npc-art";
-import { shadowExpression, shadowPortrait } from "./shadow-art";
+import {
+  hidesStoryCast,
+  storyPortrait,
+  type StoryPortrait,
+} from "./story-cast";
 import "./script-player.css";
 
 export { fillScript } from "../game/chenxi-story";
@@ -154,6 +157,7 @@ export async function playScript(
   const speaker = dialog.querySelector<HTMLElement>(".chenxi-script-speaker")!;
   const copy = dialog.querySelector<HTMLElement>(".chenxi-script-text")!;
   let portrait: HTMLImageElement | undefined;
+  let onStage: StoryPortrait | undefined;
   let hunterFigure: HTMLElement | undefined;
   let defeatedHunter: HTMLImageElement | undefined;
   let standFailed = false;
@@ -197,6 +201,7 @@ export async function playScript(
     hunterFigure?.remove();
     portrait?.remove();
     portrait = undefined;
+    onStage = undefined;
     const placeholder = silhouette();
     hunterFigure = placeholder;
     placeholder.dataset.visible = "true";
@@ -256,61 +261,55 @@ export async function playScript(
     }
   }
 
-  function showPortrait(url: string | undefined, shadow: boolean) {
-    if (!url) {
-      if (shadow) {
-        portrait?.remove();
-        portrait = undefined;
-      } else if (portrait) {
-        delete portrait.dataset.visible;
-      }
-      return;
-    }
-    if (!portrait) {
-      portrait = document.createElement("img");
-      portrait.className = "chenxi-script-portrait";
-      portrait.alt = "";
-      portrait.setAttribute("aria-hidden", "true");
-      portrait.onerror = () => {
-        const failed = portrait?.getAttribute("src");
-        portrait?.remove();
-        portrait = undefined;
-        if (failed && lines[index]?.who === "追獵者" && dialog.open) {
-          failedPortraits.add(failed);
-          showCast();
-        }
-      };
-      art.after(portrait);
-    }
-    if (portrait.getAttribute("src") !== url) portrait.src = url;
-    portrait.dataset.visible = "true";
+  function showPortrait(nextPortrait?: StoryPortrait) {
+    onStage =
+      nextPortrait && !failedPortraits.has(nextPortrait.url)
+        ? nextPortrait
+        : undefined;
+    if (onStage && portrait?.getAttribute("src") === onStage.url) return;
+    portrait?.remove();
+    portrait = undefined;
+    if (!onStage) return;
+    const { kind, url } = onStage;
+    const image = backgroundImage(url);
+    image.className = "chenxi-script-portrait";
+    if (kind === "cutout") image.dataset.cutout = "true";
+    image.setAttribute("aria-hidden", "true");
+    image.dataset.visible = "true";
+    image.onerror = () => {
+      failedPortraits.add(url);
+      image.remove();
+      if (portrait !== image) return;
+      portrait = undefined;
+      onStage = undefined;
+      if (kind === "hunter" && dialog.open && index < lines.length) showCast();
+    };
+    portrait = image;
+    art.after(image);
   }
   function showCast() {
-    if (dialog.dataset.cg === "true") return;
-    if (isVictory) showDefeatedHunter();
-    const { who, text, protagonist, shadow, expression } = lines[index];
-    const human =
-      vars.hunterHuman &&
-      arrival !== -1 &&
-      index >= arrival &&
-      (transformation === -1 || index < transformation);
-    if (human && who === "追獵者" && !protagonist) {
+    if (hidesStoryCast(scene.id, dialog.dataset.cg)) return;
+    if (transformation !== -1 && index >= transformation) return;
+    if (isVictory) {
+      showDefeatedHunter();
+      if (index < 7) return;
+    }
+    const line = lines[index];
+    const { who, text, protagonist, partner } = line;
+    const human = vars.hunterHuman && arrival !== -1 && index >= arrival;
+    if (human && who === "追獵者" && !protagonist && !partner) {
       const url = hunterPortrait(hunterExpression(text));
       const ready =
         url &&
         !failedPortraits.has(url) &&
         preloadHunterImage(url).status === "ready";
-      showPortrait(ready ? url : undefined, true);
+      showPortrait(ready ? { url, kind: "hunter" } : undefined);
       showHuman(!ready);
       return;
     }
-    if (human) showHuman(true);
-    showPortrait(
-      shadow
-        ? shadowPortrait(shadowExpression(vars.awakened, expression))
-        : npcPortrait(protagonist ? undefined : who),
-      !!shadow,
-    );
+    const nextPortrait = storyPortrait(line, vars, onStage);
+    if (human) showHuman(nextPortrait.kind !== "hunter");
+    showPortrait(nextPortrait);
   }
 
   let removalObserver: MutationObserver | undefined;

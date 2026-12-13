@@ -1,0 +1,45 @@
+import grandpa from "../../art/story/grandpa_uni.webp?url";
+import { jobArt } from "../chenxi-job-art";
+import { currentPartner } from "../data/love-partners";
+import type { expandScript, ScriptVars } from "../game/chenxi-story";
+import { loveCutout } from "../love-art";
+import { npcPortrait } from "./npc-art";
+import { shadowExpression, shadowPortrait } from "./shadow-art";
+
+export type StoryPortrait = { url: string; kind?: "cutout" | "hunter" };
+type ScriptLine = ReturnType<typeof expandScript>[number];
+
+export function hidesStoryCast(sceneId: string, cg: string | undefined) {
+  return cg === "true" || sceneId === "wedding";
+}
+
+export function storyPortrait(
+  line: ScriptLine,
+  vars: ScriptVars,
+  onStage: StoryPortrait | undefined,
+): StoryPortrait {
+  const gender = vars.branches?.includes("female") ? "girl" : "boy";
+  if (line.partner) {
+    const id = currentPartner(vars.partnerId ?? null)?.id;
+    return {
+      url:
+        (id && loveCutout(id)) ??
+        loveCutout(gender === "boy" ? "hero-girl" : "hero-boy"),
+      kind: "cutout",
+    };
+  }
+  if (!line.protagonist) {
+    if (line.who === "旁白" && line.text.includes("阿公"))
+      return { url: grandpa, kind: "cutout" };
+    const url = line.shadow
+      ? shadowPortrait(shadowExpression(vars.awakened, line.expression))
+      : npcPortrait(line.who);
+    if (url) return { url };
+    if (onStage) return onStage;
+  }
+  const art = jobArt(vars.job ?? "", gender, "stand");
+  return {
+    url: art.fallback ? loveCutout(`hero-${gender}`) : art.url,
+    kind: "cutout",
+  };
+}
