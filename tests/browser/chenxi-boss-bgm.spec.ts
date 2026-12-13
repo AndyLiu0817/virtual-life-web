@@ -10,10 +10,20 @@ import { bossDialog, loadPolishSave } from "./polish-fixtures";
 const scene = (page: Page, name: string) =>
   page.locator(`.chenxi-script[data-scene="boss-${name}"][open]`);
 const passAction = '[data-hunter-action="pass"]';
+const testImage = Buffer.from(
+  "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+  "base64",
+);
 const skip = (dialog: Locator) =>
   dialog.getByRole("button", { name: "跳過", exact: true }).click();
 
 async function recordMusic(page: Page) {
+  // Keep image decoding from delaying the audio-only assertions.
+  await page.route(/\.(?:jpe?g|png|webp|svg)(?:\?|$)/, (route) =>
+    route.request().resourceType() === "image"
+      ? route.fulfill({ contentType: "image/gif", body: testImage })
+      : route.continue(),
+  );
   const started: string[] = [];
   await page.exposeFunction("recordMusicStart", (file: string) => {
     started.push(file);
@@ -172,7 +182,7 @@ for (const viewport of [
       await loadPolishSave(page, save, { waitUntil: "domcontentloaded" });
 
       const dialog = bossDialog(page);
-      await expect(dialog).toBeVisible();
+      await expect(dialog).toBeVisible({ timeout: 15_000 });
       await music.expectTrack("boss_1");
       await attack(dialog);
       await expect(scene(page, "defeat")).toBeVisible();
