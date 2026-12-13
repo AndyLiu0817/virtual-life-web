@@ -27,18 +27,36 @@
   object-position: center 40%;
 }
 
-.chenxi-script[data-scene="wedding"] .chenxi-script-art img {
+.chenxi-script[data-scene="wedding"]:not([data-cg-orientation="portrait"])
+  .chenxi-script-art
+  img {
   object-fit: contain;
   object-position: center;
   height: calc(100% - 8rem);
 }
 
-.chenxi-script[data-scene="wedding"]
+.chenxi-script[data-scene="wedding"]:not([data-cg-orientation="portrait"])
   .chenxi-script-art
   .chenxi-script-backdrop {
   height: 100%;
   object-fit: fill;
   filter: blur(24px) brightness(0.46);
+}
+
+.chenxi-script[data-cg-orientation="portrait"] .chenxi-script-art img {
+  object-position: center;
+}
+
+.chenxi-script[data-scene="wedding"][data-cg-orientation="portrait"]
+  .chenxi-script-art
+  img {
+  object-position: center top;
+}
+
+.chenxi-script[data-cg-orientation="portrait"] .chenxi-script-next {
+  min-height: 0;
+  gap: 0.2rem;
+  padding-block: 0.65rem;
 }
 
 .chenxi-script[data-mood="dream"]:not([data-cg="true"]) .chenxi-script-art img {
@@ -248,7 +266,7 @@
 }
 
 @media (orientation: portrait) {
-  .chenxi-script[data-cg="true"]:is(
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
       [data-scene="boss-intro"],
       [data-scene="boss-opening"],
       [data-scene="boss-rematch"]
@@ -258,19 +276,20 @@
     object-position: 65% 40%;
   }
 
-  .chenxi-script[data-cg="true"][data-scene="boss-failure"]
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"][data-scene="boss-failure"]
     .chenxi-script-art
     img {
     object-position: 75% 40%;
   }
 }
 
-.chenxi-script-backdrop.chenxi-script-cg-enter {
+.chenxi-script[data-cg-orientation="landscape"]
+  .chenxi-script-backdrop.chenxi-script-cg-enter {
   display: none;
 }
 
 @media (max-width: 480px) and (orientation: portrait) {
-  .chenxi-script[data-cg="true"]:is(
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
       [data-scene="boss-intro"],
       [data-scene="boss-opening"],
       [data-scene="boss-rematch"]
@@ -283,12 +302,12 @@
     object-position: center top;
   }
 
-  .chenxi-script[data-cg="true"]
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"]
     .chenxi-script-backdrop.chenxi-script-cg-enter {
     display: block;
   }
 
-  .chenxi-script[data-cg="true"]:is(
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
       [data-scene="boss-intro"],
       [data-scene="boss-opening"],
       [data-scene="boss-rematch"]
@@ -378,7 +397,7 @@
   object-position: left bottom;
 }
 
-.chenxi-script[data-cg="true"]:is(
+.chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
     [data-scene="clue1"],
     [data-scene="clue2"],
     [data-scene="clue3"]
@@ -388,7 +407,7 @@
   object-position: var(--clue-focus) 50%;
 }
 
-.chenxi-script[data-cg="true"]:is(
+.chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
     [data-scene="clue1"],
     [data-scene="clue2"],
     [data-scene="clue3"]
@@ -407,32 +426,35 @@
   display: none;
 }
 
-.chenxi-script[data-scene="clue1"] {
+.chenxi-script[data-cg-orientation="landscape"][data-scene="clue1"] {
   --clue-focus: 50%;
 }
 
-.chenxi-script[data-scene="clue2"] {
+.chenxi-script[data-cg-orientation="landscape"][data-scene="clue2"] {
   --clue-focus: 90%;
 }
 
-.chenxi-script[data-scene="clue3"] {
+.chenxi-script[data-cg-orientation="landscape"][data-scene="clue3"] {
   --clue-focus: 35%;
 }
 
 @media (orientation: portrait) {
-  .chenxi-script[data-scene="clue1"] {
+  .chenxi-script[data-cg-orientation="landscape"][data-scene="clue1"] {
     --clue-focus: 38%;
     --clue-pan-duration: 4s;
   }
 
-  .chenxi-script[data-scene="clue2"] {
+  .chenxi-script[data-cg-orientation="landscape"][data-scene="clue2"] {
     --clue-focus: 69%;
     --clue-pan-duration: 8s;
   }
 }
 
 @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
-  .chenxi-script[data-cg="true"]:is([data-scene="clue1"], [data-scene="clue2"])
+  .chenxi-script[data-cg="true"][data-cg-orientation="landscape"]:is(
+      [data-scene="clue1"],
+      [data-scene="clue2"]
+    )
     .chenxi-script-art
     img {
     animation: clue-pan var(--clue-pan-duration) ease-in-out forwards;

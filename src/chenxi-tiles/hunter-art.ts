@@ -1,5 +1,7 @@
 import type { Save } from "../game/saves";
 
+import { storyCgOrientation } from "../portrait-art";
+
 export type HunterExpression = "calm" | "smirk" | "stern";
 export type HunterCg = "boss_entrance" | "boss_transform" | "chenxi_failure";
 
@@ -10,7 +12,7 @@ const human = import.meta.glob<string>("./hunter-art/hunter-*.webp", {
 });
 
 const cgs = import.meta.glob<string>(
-  "../../art/story/cg_{boss_entrance,boss_transform,chenxi_failure}_*_1280.jpg",
+  "../../art/story/cg_{boss_entrance,boss_transform,chenxi_failure}_*_{1280,portrait}.jpg",
   { eager: true, query: "?url&no-inline", import: "default" },
 );
 
@@ -71,8 +73,21 @@ export function hunterCg(
   name: HunterCg,
   gender: Save["gender"],
 ): string | undefined {
-  const variant = gender === "boy" ? "male" : "female";
-  return cgs[`../../art/story/cg_${name}_${variant}_1280.jpg`];
+  return hunterCgVariants(name, gender).landscape;
+}
+
+export function hunterCgVariants(
+  name: HunterCg,
+  gender: Save["gender"],
+): {
+  landscape?: string;
+  portrait?: string;
+} {
+  const prefix = `../../art/story/cg_${name}_${gender === "boy" ? "male" : "female"}`;
+  return {
+    landscape: cgs[`${prefix}_1280.jpg`],
+    portrait: cgs[`${prefix}_portrait.jpg`],
+  };
 }
 
 type Preload = {
@@ -103,12 +118,25 @@ export function preloadHunterImage(url: string) {
   return preload;
 }
 
+let stopHunterPreloads: (() => void) | undefined;
+
 export function preloadHunterCgs(gender: Save["gender"]) {
-  const names = ["boss_entrance", "boss_transform", "chenxi_failure"] as const;
-  for (const name of names) {
-    const url = hunterCg(name, gender);
-    if (url) preloadHunterImage(url);
+  stopHunterPreloads?.();
+  const orientation = storyCgOrientation();
+  function preload() {
+    for (const name of [
+      "boss_entrance",
+      "boss_transform",
+      "chenxi_failure",
+    ] as const) {
+      const { portrait, landscape } = hunterCgVariants(name, gender);
+      const url = (orientation.matches && portrait) || landscape;
+      if (url) preloadHunterImage(url);
+    }
   }
+  preload();
+  orientation.addEventListener("change", preload);
+  stopHunterPreloads = () => orientation.removeEventListener("change", preload);
 }
 
 export function preloadHunterHuman() {

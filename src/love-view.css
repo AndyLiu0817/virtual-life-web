@@ -126,6 +126,12 @@
   object-fit: cover;
 }
 
+@media (orientation: portrait) {
+  .love-art:has(.love-confession-bg) {
+    height: min(54dvh, 480px);
+  }
+}
+
 .love-expression {
   position: absolute;
   height: 78%;

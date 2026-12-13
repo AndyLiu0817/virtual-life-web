@@ -21,6 +21,7 @@ import {
   showBittersweet,
   showStoryFragment,
   stageStoryReminder,
+  graduationCg,
 } from "./story-view";
 import { showChenxiBoard, showStageBoard } from "./junior-board";
 import { preloadSchool } from "./board-view";
@@ -40,7 +41,7 @@ import {
 } from "./game/school";
 import { graduationDetails, introArt, endingScene } from "./school-view";
 import firstJob from "../art/cg_first_job_final.jpg";
-import graduation from "../art/cg_graduation_final.jpg";
+import { portraitCg } from "./portrait-art";
 import { assets, preloadOpening } from "./assets";
 import {
   BLOOD_TYPES,
@@ -644,7 +645,9 @@ function showEnding(save: Save, message: string) {
     ${!graduated && exam ? `<p>${scoreText(exam.correct)}</p>` : ""}
     <div class="actions">${button("advance-ending", graduated ? "查看結算" : "前往晨曦市")}</div>
     ${graduated ? "" : endingActions(save)}`,
-      graduated ? graduation : firstJob,
+      graduated
+        ? graduationCg(save.gender)
+        : { landscape: firstJob, portrait: portraitCg("cg_first_job") },
     ),
   );
   element("#notice").textContent = message;
@@ -711,7 +714,7 @@ function showGraduation(save: Save) {
       "大學畢業結算",
       `${graduationDetails(save)}
     <div class="actions">${button("next-chapter", "前往晨曦市")}</div>${endingActions(save)}`,
-      graduation,
+      graduationCg(save.gender),
       true,
     ),
   );

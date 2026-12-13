@@ -1,4 +1,5 @@
 import { openAudioDialog } from "./audio";
+import { cgPicture, portraitCg, type CgPair } from "./portrait-art";
 import { sceneArt } from "./event-view";
 import {
   galleryRecord,
@@ -33,12 +34,22 @@ type Fragment = (typeof story)[number];
 type Gender = Save["gender"];
 export const graduationStoryArt = (gender: Gender) =>
   gender === "boy" ? male : female;
+export const graduationCg = (gender: Gender): CgPair => ({
+  landscape: graduationStoryArt(gender),
+  portrait: portraitCg(
+    `story/cg_graduation_${gender === "boy" ? "male" : "female"}`,
+  ),
+});
+const worldMapCg: CgPair = {
+  landscape: worldmap,
+  portrait: portraitCg("story/cg_world_map"),
+};
 const background = (scene: string, gender: Gender) =>
   scene === "worldmap"
-    ? worldmap
+    ? worldMapCg
     : scene === "graduation"
-      ? graduationStoryArt(gender)
-      : locations[`../art/event_${scene}_final.jpg`];
+      ? graduationCg(gender)
+      : { landscape: locations[`../art/event_${scene}_final.jpg`] };
 const img = (url: string, css: string) =>
   `<img class="${css}" src="${url}" alt="">`;
 
@@ -50,7 +61,7 @@ function art(scene: string, figure: string | null, gender: Gender) {
       : figure
         ? img(people[`../art/story/${figure}.webp`], "event-npc")
         : "";
-  return img(background(scene, gender), "event-background") + person;
+  return cgPicture(background(scene, gender), "event-background") + person;
 }
 
 const option = (value: string, label: string, disabled = false) =>
@@ -227,7 +238,7 @@ export async function openStoryGallery(
           .map((fragment) => {
             const seen = record.seen.includes(fragment.id);
             return `<button class="story-postcard" value="${fragment.id}" ${seen ? "" : "disabled"}>
-          ${seen ? img(background(fragment.scene, gender), "story-card-art") : ""}
+          ${seen ? cgPicture(background(fragment.scene, gender), "story-card-art") : ""}
           <span class="story-stamp">${fragment.order}</span><strong>${seen ? fragment.title : "尚未寄達"}</strong></button>`;
           })
           .join("");
@@ -235,7 +246,7 @@ export async function openStoryGallery(
           stage === "university" &&
           record.trueEndingSeen &&
           record.seen.length === story.length
-            ? `<button class="story-postcard" value="true-ending">${img(graduationStoryArt(gender), "story-card-art")}<strong>第十八張明信片</strong></button>`
+            ? `<button class="story-postcard" value="true-ending">${cgPicture(graduationCg(gender), "story-card-art")}<strong>第十八張明信片</strong></button>`
             : "";
         return `<section class="story-shelf"><header><h3>${storyStageNames[stage]} ${count}／${total}</h3>
         ${save?.stageSnapshots[stage] ? option(`restart:${stage}`, `從${storyStageNames[stage]}起點重玩`) : ""}</header>
@@ -353,7 +364,7 @@ export async function playTrueStoryEnding(gender: Gender, reread = false) {
   const teaser = document.createElement("dialog");
   teaser.className = "event-dialog story-dialog story-teaser";
   teaser.setAttribute("aria-label", "片尾");
-  teaser.innerHTML = `${img(worldmap, "story-teaser-art")}
+  teaser.innerHTML = `${cgPicture(worldMapCg, "story-teaser-art")}
     <div class="story-desk"><div class="story-teaser-card"><span>${stampYear}</span></div><div class="story-tin"></div>
     <svg class="story-key" width="100" height="40" viewBox="0 0 100 40" aria-hidden="true">
       <path fill="#ac8646" stroke="#e0bc75" stroke-width="2" d="M21 4a16 16 0 1 0 14 24h51v-6h10V13H35A16 16 0 0 0 21 4Zm-3 9a7 7 0 1 1 0 14 7 7 0 0 1 0-14Z" fill-rule="evenodd"/>

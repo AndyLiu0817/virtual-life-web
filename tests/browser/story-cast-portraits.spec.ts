@@ -290,15 +290,33 @@ for (const viewport of viewports) {
     test("線索、夢境 CG、婚禮與線索圖失效後的立繪", async ({ page }) => {
       for (const [index, scene] of clues.entries()) {
         await play(page, scene, "girl");
-        await expectFatherClueCg(dialog(page), scene.id, "female");
+        await expectFatherClueCg(
+          dialog(page),
+          scene.id,
+          "female",
+          viewport.height > viewport.width,
+        );
         // The first two clues reach NPC dialogue, the third reaches the hero.
         for (let line = 0; line < [1, 2, 6][index]; line++) await next(page);
         await expect(speaker(page)).toHaveText(
           ["蔡伯", "阿源伯", "晨曦"][index],
         );
-        await expectFatherClueCg(dialog(page), scene.id, "female");
+        await expectFatherClueCg(
+          dialog(page),
+          scene.id,
+          "female",
+          viewport.height > viewport.width,
+        );
         await screenshot(page, scene.id);
         if (index === 0) {
+          if (viewport.height > viewport.width) {
+            await page.route(
+              (url) =>
+                url.pathname.endsWith("cg_father_clue1_female_1280.jpg") &&
+                !url.searchParams.has("import"),
+              (route) => route.fulfill({ status: 404 }),
+            );
+          }
           await scriptBackground(dialog(page)).dispatchEvent("error");
           await expect(dialog(page)).not.toHaveAttribute("data-cg", "true");
           await expect(cast(page)).toBeVisible();

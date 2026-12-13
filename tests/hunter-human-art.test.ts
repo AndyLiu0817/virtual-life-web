@@ -1,9 +1,11 @@
+import { jpegSize } from "./fixtures/jpeg";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import {
   hunterArrival,
   hunterCg,
+  hunterCgVariants,
   hunterExpression,
   hunterExpressions,
   hunterPortrait,
@@ -16,13 +18,19 @@ import { bossScene, repeatDefeat } from "../src/data/boss-script";
 import { expandScript } from "../src/game/chenxi-story";
 
 const manifest = `
+3a401d2480002c795b66a6c17fb90fb0  art/story/cg_boss_entrance_female_portrait.jpg
+d236644a8d48d5e96bd25fdabab525ec  art/story/cg_boss_entrance_male_portrait.jpg
+13573b0ba72088a4f0d3e880ae0892af  art/story/cg_boss_transform_female_portrait.jpg
+cf5ed2eb4596a67ada2f9353a304ab2c  art/story/cg_boss_transform_male_portrait.jpg
+a7c2b3ae45b244cd23aacc9bceac7e19  art/story/cg_chenxi_failure_female_portrait.jpg
+6bb23d52539b645098061547edfabf46  art/story/cg_chenxi_failure_male_portrait.jpg
 2e817e8e9b2dd0a406a7d032000a174d  art/story/cg_boss_entrance_female_1280.jpg
 01fea40e65dcee4674c2e5250ecf2f9a  art/story/cg_boss_entrance_male_1280.jpg
 de6e1ad55a800a07415b155c6c4f780b  art/story/cg_boss_transform_female_1280.jpg
 5aa60823d09a8a14720afff6a6397091  art/story/cg_boss_transform_male_1280.jpg
 602c10fc22f978520b5e571e072a6850  art/story/cg_chenxi_failure_female_1280.jpg
 5307f7928bc67c42bb1891b886271b72  art/story/cg_chenxi_failure_male_1280.jpg
-e77fa758d1c60e2765cd6ff2d4b0dc92  src/chenxi-tiles/hunter-art/README.md
+cc6e440c7a2c24f75bb530c9304843d9  src/chenxi-tiles/hunter-art/README.md
 498ad26777a9a1198094ba1bf199eff9  src/chenxi-tiles/hunter-art/hunter-calm.webp
 4b67715475c4fb669e388c96ef59699e  src/chenxi-tiles/hunter-art/hunter-smirk.webp
 b01776f26d6eece1f1bdf6d34f5dabc5  src/chenxi-tiles/hunter-art/hunter-stand-frames.json
@@ -50,19 +58,8 @@ function webpSize(bytes: Buffer) {
   return [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1];
 }
 
-function jpegSize(bytes: Buffer) {
-  expect(bytes.readUInt16BE(0)).toBe(0xffd8);
-  for (let offset = 2; offset + 8 < bytes.length;) {
-    const marker = bytes.readUInt16BE(offset);
-    if (marker === 0xffc0 || marker === 0xffc2)
-      return [bytes.readUInt16BE(offset + 7), bytes.readUInt16BE(offset + 5)];
-    offset += 2 + bytes.readUInt16BE(offset + 2);
-  }
-  throw new Error("JPEG 檔案缺少影像尺寸");
-}
-
-test("17 項核可素材的 MD5、尺寸與 WebP 格式符合規格", () => {
-  expect(manifest.split("\n")).toHaveLength(17);
+test("23 項核可素材的 MD5、尺寸與 WebP 格式符合規格", () => {
+  expect(manifest.split("\n")).toHaveLength(23);
   for (const row of manifest.split("\n")) {
     const [md5, file] = row.split("  ");
     const bytes = readFileSync(new URL(`../${file}`, import.meta.url));
@@ -72,7 +69,9 @@ test("17 項核可素材的 MD5、尺寸與 WebP 格式符合規格", () => {
         file.endsWith("hunter-stand.webp") ? [640, 1160] : [256, 492],
       );
     if (file.startsWith("art/story/"))
-      expect(jpegSize(bytes), file).toEqual([1280, 720]);
+      expect(jpegSize(bytes), file).toEqual(
+        file.endsWith("_portrait.jpg") ? [720, 1280] : [1280, 720],
+      );
   }
 });
 
@@ -157,6 +156,14 @@ test("三組 CG 依主角性別回傳對應網址", () => {
   ] as const) {
     expect(hunterCg(name, "boy")).toContain(`cg_${name}_male_1280.jpg`);
     expect(hunterCg(name, "girl")).toContain(`cg_${name}_female_1280.jpg`);
+    for (const [gender, variant] of [
+      ["boy", "male"],
+      ["girl", "female"],
+    ] as const) {
+      const cg = hunterCgVariants(name, gender);
+      expect(cg.landscape).toBe(hunterCg(name, gender));
+      expect(cg.portrait).toContain(`cg_${name}_${variant}_portrait.jpg`);
+    }
   }
 });
 

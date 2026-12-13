@@ -317,8 +317,39 @@ dialog.story-black {
   .story-stage[data-scene="graduation"] {
     height: clamp(180px, 33dvh, 300px);
   }
-  .story-stage[data-scene="graduation"] .event-background {
-    object-position: 57% center;
+  .story-stage:is(
+    [data-scene="graduation"],
+    [data-scene="worldmap"],
+    [data-scene="dawn"]
+  ) {
+    height: clamp(300px, 48dvh, 520px);
+  }
+  .story-stage:is(
+      [data-scene="graduation"],
+      [data-scene="worldmap"],
+      [data-scene="dawn"]
+    )
+    .event-background {
+    object-position: center 35%;
+  }
+  dialog.story-gallery {
+    background-image:
+      linear-gradient(#111e28c9, #111e28e3),
+      url("../art/story/cg_world_map_portrait.jpg");
+  }
+  dialog.story-teaser {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  .story-teaser-art {
+    position: absolute;
+    inset: 0;
   }
   .story-reread {
     max-height: calc(100dvh - 1rem);

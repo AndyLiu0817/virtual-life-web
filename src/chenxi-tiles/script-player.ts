@@ -46,35 +46,48 @@ export async function playScript(
       ? lines.findIndex(({ text }) => text.startsWith(hunterTransformation))
       : -1;
   const humanPreloads = vars.hunterHuman ? preloadHunterHuman() : [];
-  const cgUrl = vars.hunterCg && vars.background;
-  const cg = cgUrl ? preloadHunterImage(cgUrl) : undefined;
   const gender = vars.branches?.find(
     (branch) => branch === "male" || branch === "female",
   );
   const storyCgs = gender ? storyCgVariants(scene.id, gender) : undefined;
-  const orientation = storyCgs?.portrait ? storyCgOrientation() : undefined;
-  const storyCgUrl = () =>
-    (orientation?.matches && storyCgs?.portrait) || storyCgs?.landscape;
-  let requestedStoryCg = storyCgUrl();
-  let displayedStoryCg =
-    requestedStoryCg &&
-    (await waitForHunterCg(preloadHunterImage(requestedStoryCg)))
-      ? requestedStoryCg
-      : undefined;
-  // Intro plays on the arena while its CG preloads in the background.
-  const startsWithCg =
-    !isIntro &&
-    (cg?.status === "ready" ||
-      (cg?.status === "pending" && (await waitForHunterCg(cg))));
-  const background =
-    displayedStoryCg ??
-    (startsWithCg || !vars.hunterCg ? vars.background : vars.hunterCg.fallback);
+  const landscapeCg = storyCgs?.landscape ?? vars.background;
+  const portraitCg =
+    storyCgs?.portrait ?? vars.hunterCg?.portrait ?? vars.backgroundPortrait;
+  const isStoryCg = Boolean(storyCgs || vars.hunterCg);
+  const responsive = isStoryCg || Boolean(portraitCg);
+  const orientation = portraitCg ? storyCgOrientation() : undefined;
+  const fallback =
+    vars.hunterCg?.fallback ?? (isStoryCg ? undefined : vars.background);
+  const selectedCg = () => (orientation?.matches && portraitCg) || landscapeCg;
+
+  async function readyCg(
+    url: string,
+    allowLandscape = true,
+  ): Promise<string | undefined> {
+    const preload = preloadHunterImage(url);
+    if (await waitForHunterCg(preload)) return url;
+    if (
+      allowLandscape &&
+      url === portraitCg &&
+      landscapeCg &&
+      preload.status === "failed"
+    ) {
+      return readyCg(landscapeCg, false);
+    }
+  }
+
+  const initialCg = responsive ? selectedCg() : undefined;
+  // Intro starts on the arena while its CG preloads.
+  let displayedCg: string | undefined;
+  if (initialCg) {
+    if (isIntro) preloadHunterImage(initialCg);
+    else displayedCg = await readyCg(initialCg);
+  }
 
   const dialog = document.createElement("dialog");
   dialog.className = "chenxi-script";
   dialog.dataset.scene = scene.id;
   dialog.dataset.mood = scene.mood ?? "";
-  if (startsWithCg || displayedStoryCg) dialog.dataset.cg = "true";
   dialog.setAttribute("aria-label", "劇情對話");
   dialog.innerHTML = `
     <div class="chenxi-script-art"></div>
@@ -92,48 +105,78 @@ export async function playScript(
     img.src = url;
     return img;
   }
-  function fallBackFromStoryCg() {
-    displayedStoryCg = undefined;
+  function showFallback() {
+    displayedCg = undefined;
+    art.removeAttribute("style");
     delete dialog.dataset.cg;
-    art.innerHTML = sceneArt(scene.scene);
-    if (dialog.open && index < lines.length) showCast();
+    delete dialog.dataset.cgOrientation;
+    if (fallback) showBackground(fallback);
+    else art.innerHTML = sceneArt(scene.scene);
+    if (dialog.open && index < lines.length) {
+      if (transformation !== -1 && index >= transformation) showBeast();
+      else showCast();
+    }
   }
-  function showBackground(url: string, storyCg: boolean) {
+
+  function showBackground(url: string, cg = false, entrance = false) {
     const img = backgroundImage(url);
     const backdrop = img.cloneNode() as HTMLImageElement;
     backdrop.className = "chenxi-script-backdrop";
     backdrop.onerror = () => backdrop.remove();
-    if (storyCg) {
-      img.onerror = backdrop.onerror = () => {
-        if (img.parentElement === art) fallBackFromStoryCg();
+    if (cg) {
+      displayedCg = url;
+      dialog.dataset.cgOrientation =
+        url === portraitCg ? "portrait" : "landscape";
+      if (isStoryCg) dialog.dataset.cg = "true";
+      if (entrance) {
+        if (fallback)
+          art.setAttribute(
+            "style",
+            `background: center 40% / cover url("${fallback}")`,
+          );
+        img.classList.add("chenxi-script-cg-enter");
+        backdrop.classList.add("chenxi-script-cg-enter");
+        portrait?.remove();
+        portrait = undefined;
+      }
+      img.onerror = backdrop.onerror = async () => {
+        if (img.parentElement !== art || !dialog.open) return;
+        const request = ++cgRequest;
+        const alternative =
+          url === portraitCg && landscapeCg
+            ? await readyCg(landscapeCg, false)
+            : undefined;
+        if (request !== cgRequest || img.parentElement !== art || !dialog.open)
+          return;
+        if (alternative) showBackground(alternative, true);
+        else showFallback();
       };
+      hunterFigure?.remove();
+      hunterFigure = undefined;
     }
+    if (!entrance) art.removeAttribute("style");
     art.replaceChildren(backdrop, img);
   }
 
-  let storyCgRequest = 0;
+  let cgRequest = 0;
+  let requestedCg = initialCg;
   async function updateStoryCg() {
-    const url = storyCgUrl();
-    if (!url || url === requestedStoryCg) return;
-    requestedStoryCg = url;
-    const request = ++storyCgRequest;
-    if (url === displayedStoryCg) return;
-    // The dialogue is already interactive while the next version decodes.
-    const preload = preloadHunterImage(url);
-    await preload.done;
-    if (request !== storyCgRequest || !dialog.open || !dialog.isConnected)
-      return;
-    if (preload.status !== "ready") {
-      fallBackFromStoryCg();
+    const url = selectedCg();
+    if (!url || url === requestedCg) return;
+    requestedCg = url;
+    const request = ++cgRequest;
+    if (isIntro && (arrival < 0 || index < arrival)) {
+      preloadHunterImage(url);
       return;
     }
-    displayedStoryCg = url;
-    dialog.dataset.cg = "true";
-    showBackground(url, true);
+    if (url === displayedCg) return;
+    // Keep the current beat interactive while the next version decodes.
+    const ready = await readyCg(url);
+    if (request !== cgRequest || !dialog.open || !dialog.isConnected) return;
+    if (ready) showBackground(ready, true);
+    else showFallback();
   }
 
-  if (background) showBackground(background, !!displayedStoryCg);
-  else art.innerHTML = sceneArt(scene.scene);
   if (vars.illustration) {
     const picture = document.createElement("img");
     picture.className = "chenxi-script-illustration";
@@ -237,19 +280,20 @@ export async function playScript(
     defeatedHunter = image;
   }
 
-  function showEntranceCg(url: string) {
-    const img = backgroundImage(url);
-    img.className = "chenxi-script-cg-enter";
-    const backdrop = backgroundImage(url);
-    backdrop.className = "chenxi-script-backdrop chenxi-script-cg-enter";
-    // Keep the arena behind the incoming CG for the duration of the fade.
-    if (background && art.lastElementChild)
-      art.lastElementChild.replaceWith(img);
-    else art.append(img);
-    img.before(backdrop);
-    dialog.dataset.cg = "true";
-    portrait?.remove();
-    portrait = undefined;
+  if (displayedCg) showBackground(displayedCg, true);
+  else showFallback();
+
+  async function showEntranceCg() {
+    const url = selectedCg();
+    if (!url) return;
+    if (preloadHunterImage(url).status === "ready") {
+      showBackground(url, true, true);
+      return;
+    }
+    const request = ++cgRequest;
+    const ready = await readyCg(url);
+    if (request === cgRequest && ready && dialog.open && dialog.isConnected)
+      showBackground(ready, true, true);
   }
 
   function fitCopy() {
@@ -318,8 +362,7 @@ export async function playScript(
     await new Promise<void>((resolve) => {
       function showLine() {
         const { who, text } = lines[index];
-        if (isIntro && index === arrival && cgUrl && cg?.status === "ready")
-          showEntranceCg(cgUrl);
+        if (isIntro && index === arrival) void showEntranceCg();
         if (index === transformation && dialog.dataset.cg !== "true")
           showBeast();
         speaker.hidden = !who || who === "旁白";

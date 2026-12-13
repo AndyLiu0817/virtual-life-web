@@ -69,3 +69,17 @@
     padding-inline: 0.6rem;
   }
 }
+
+@media (orientation: portrait) {
+  .school-ending .graduation-summary {
+    max-block-size: 38dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    align-content: stretch;
+  }
+
+  .school-ending .graduation-details {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #9b7951 #f7e9cc;
+  }
+}

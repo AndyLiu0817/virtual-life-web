@@ -324,79 +324,124 @@ for (const viewport of polishViewports) {
     });
 
     for (const gender of ["boy", "girl"] as const) {
-      test(`登場 CG 取景・${gender}`, async ({ page }) => {
-        const save = bossFixture(30);
-        save.gender = gender;
-        save.chenxi.story.gangChoice = gender === "boy" ? "join" : "refuse";
-        const variant = gender === "boy" ? "male" : "female";
-        const asset = new RegExp(`cg_boss_entrance_${variant}_1280\\.jpg`);
-
-        async function check(scene: Locator) {
-          await expect(scene).toHaveAttribute("data-cg", "true");
-          const main = scene.locator(
-            ".chenxi-script-art > img:not(.chenxi-script-backdrop)",
+      for (const fallback of portrait ? [false, true] : [false]) {
+        test(`登場 CG 取景・${gender}${fallback ? "（直向圖 404）" : ""}`, async ({
+          page,
+        }) => {
+          const save = bossFixture(30);
+          save.gender = gender;
+          save.chenxi.story.gangChoice = gender === "boy" ? "join" : "refuse";
+          const variant = gender === "boy" ? "male" : "female";
+          const usePortrait = portrait && !fallback;
+          const asset = new RegExp(
+            `cg_boss_entrance_${variant}_${usePortrait ? "portrait" : "1280"}\\.jpg`,
           );
-          await expect(main).toHaveAttribute("src", asset);
-          await imageReady(main);
-          await expect(main).toHaveCSS(
-            "object-fit",
-            portrait ? "contain" : "cover",
-          );
-          if (portrait) {
-            const box = await bounds(main);
-            expect(box.x).toBeCloseTo(0, 0);
-            expect(right(box)).toBeCloseTo(width, 0);
-            expect(box.width / box.height).toBeCloseTo(1280 / 720, 2);
-            expect(bottom(box)).toBeLessThanOrEqual(
-              (await bounds(scene.locator(".chenxi-script-next"))).y,
+          if (fallback) {
+            await page.route(
+              (url) =>
+                url.pathname.endsWith(
+                  `cg_boss_entrance_${variant}_portrait.jpg`,
+                ) && !url.searchParams.has("import"),
+              (route) => route.fulfill({ status: 404 }),
             );
-            const backdrop = scene.locator(".chenxi-script-backdrop").last();
-            await expect(backdrop).toHaveAttribute("src", asset);
-            await expect(backdrop).toHaveCSS("filter", /blur\(/);
-            await imageReady(backdrop);
           }
-        }
 
-        const response = page.waitForResponse(
-          (res) =>
-            res.request().resourceType() === "image" && asset.test(res.url()),
-        );
-        await loadPolishSave(page, withBoss(save, { phase: "ready" }));
-        const scene = scriptDialog(page);
-        await expect(scene).toHaveAttribute("data-scene", "boss-intro");
-        await page.evaluate(
-          async (url) => {
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-          },
-          (await response).url(),
-        );
-        for (
-          let line = 0;
-          line < 15 && (await scene.getAttribute("data-cg")) !== "true";
-          line++
-        )
-          await nextLine(scene);
-        await check(scene);
-        await capture(page, `entrance-${variant}`);
-        await button(scene, "跳過").click();
-        await expect(scene).toHaveAttribute("data-scene", "boss-opening");
-        await check(scene);
+          async function check(scene: Locator) {
+            await expect(scene).toHaveAttribute("data-cg", "true");
+            await expect(scene).toHaveAttribute(
+              "data-cg-orientation",
+              usePortrait ? "portrait" : "landscape",
+            );
+            const main = scene.locator(
+              ".chenxi-script-art > img:not(.chenxi-script-backdrop)",
+            );
+            await expect(main).toHaveAttribute("src", asset);
+            await imageReady(main);
+            await expect(main).toHaveCSS(
+              "object-fit",
+              fallback ? "contain" : "cover",
+            );
+            if (usePortrait) {
+              const box = await bounds(main);
+              expect(box).toEqual(await bounds(scene));
+              const dialogue = await bounds(
+                scene.locator(".chenxi-script-next"),
+              );
+              expect(dialogue.y).toBeGreaterThan(box.height * 0.75);
+              expect(bottom(dialogue)).toBeLessThanOrEqual(bottom(box));
+              const backdrop = scene.locator(".chenxi-script-backdrop");
+              await expect(backdrop).toHaveAttribute("src", asset);
+              await expect(backdrop).toHaveCSS("filter", "none");
+              await imageReady(backdrop);
+            }
+            if (fallback) {
+              const box = await bounds(main);
+              expect(box.x).toBeCloseTo(0, 0);
+              expect(right(box)).toBeCloseTo(width, 0);
+              expect(box.width / box.height).toBeCloseTo(1280 / 720, 2);
+              expect(bottom(box)).toBeLessThanOrEqual(
+                (await bounds(scene.locator(".chenxi-script-next"))).y,
+              );
+              const backdrop = scene.locator(".chenxi-script-backdrop").last();
+              await expect(backdrop).toHaveAttribute("src", asset);
+              await expect(backdrop).toHaveCSS("filter", /blur\(/);
+              await imageReady(backdrop);
+            }
+          }
 
-        const rematch = withBoss(save, { phase: "ready", introSeen: true });
-        await page.evaluate(
-          ({ slot, rematch }) => {
-            localStorage.setItem(slot, JSON.stringify(rematch));
-          },
-          { slot, rematch },
-        );
-        await page.reload();
-        await button(page, "繼續遊戲").click();
-        await page.locator("#use-0").click();
-        await expect(scene).toHaveAttribute("data-scene", "boss-rematch");
-        await check(scene);
-      });
+          const response = fallback
+            ? undefined
+            : page.waitForResponse(
+                (res) =>
+                  res.request().resourceType() === "image" &&
+                  asset.test(res.url()),
+              );
+          await loadPolishSave(page, withBoss(save, { phase: "ready" }));
+          const scene = scriptDialog(page);
+          await expect(scene).toHaveAttribute("data-scene", "boss-intro");
+          if (response) {
+            await page.evaluate(
+              async (url) => {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+              },
+              (await response).url(),
+            );
+          }
+          const copy = scene.locator(".chenxi-script-text");
+          for (
+            let line = 0;
+            line < 15 &&
+            !(await copy.textContent())?.startsWith("地面輕輕震了一下");
+            line++
+          ) {
+            await nextLine(scene);
+          }
+          await expect(copy).toContainText("地面輕輕震了一下");
+          await check(scene);
+          await capture(
+            page,
+            `entrance-${variant}${fallback ? "-fallback" : ""}`,
+          );
+          await button(scene, "跳過").click();
+          await expect(scene).toHaveAttribute("data-scene", "boss-opening");
+          await check(scene);
+
+          const rematch = withBoss(save, { phase: "ready", introSeen: true });
+          await page.evaluate(
+            ({ slot, rematch }) => {
+              localStorage.setItem(slot, JSON.stringify(rematch));
+            },
+            { slot, rematch },
+          );
+          await page.reload();
+          await button(page, "繼續遊戲").click();
+          await page.locator("#use-0").click();
+          await expect(scene).toHaveAttribute("data-scene", "boss-rematch");
+          await check(scene);
+        });
+      }
     }
   });
 }

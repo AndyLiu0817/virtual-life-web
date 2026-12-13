@@ -83,7 +83,12 @@ async function showScene(page: Page, id: string, text?: string) {
   await expect(script(page)).toHaveAttribute("data-scene", id);
   if (text) await expect(script(page)).toContainText(text);
   if (/^clue[1-3]$/.test(id))
-    await expectFatherClueCg(script(page), id, "female");
+    await expectFatherClueCg(
+      script(page),
+      id,
+      "female",
+      await page.evaluate(() => matchMedia("(orientation: portrait)").matches),
+    );
 }
 const skip = (page: Page) =>
   script(page).getByRole("button", { name: "跳過" }).click();

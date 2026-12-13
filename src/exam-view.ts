@@ -1,4 +1,5 @@
 import { playEffect } from "./audio";
+import { cgPicture, portraitCg } from "./portrait-art";
 import examResult from "../art/cg_exam_result_final.jpg";
 import { sceneArt } from "./event-view";
 import {
@@ -97,7 +98,7 @@ export function resultScene(
   failureScene = "gate_dusk",
 ) {
   return `<main class="stage assessment-result">
-    ${passed ? `<img class="event-background" src="${examResult}" alt="">` : sceneArt(failureScene)}
+    ${passed ? cgPicture({ landscape: examResult, portrait: portraitCg("cg_exam_result") }, "event-background") : sceneArt(failureScene)}
     <section class="assessment-card"><h1 tabindex="-1">${title}</h1>${details}<p id="notice" role="status"></p></section>
   </main>`;
 }

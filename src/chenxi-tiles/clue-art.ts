@@ -1,4 +1,5 @@
 import type { Save } from "../game/saves";
+import { storyCgOrientation } from "../portrait-art";
 import { preloadHunterImage } from "./hunter-art";
 
 const cgs: Partial<Record<string, string>> = import.meta.glob<string>(
@@ -33,9 +34,7 @@ export function storyCgVariants(sceneId: string, gender: CgGender) {
   };
 }
 
-export function storyCgOrientation() {
-  return window.matchMedia("(orientation: portrait)");
-}
+export { storyCgOrientation } from "../portrait-art";
 
 export function fatherClueCg(sceneId: string, gender: CgGender) {
   if (Object.hasOwn(clueScenes, sceneId))
