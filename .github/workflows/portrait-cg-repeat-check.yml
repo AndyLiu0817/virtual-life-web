@@ -1,0 +1,40 @@
+name: PR 65 Chromium repeat verification
+on:
+  push:
+    branches:
+      - codex/portrait-cg-beast-letter-validation
+permissions:
+  contents: read
+jobs:
+  repeat:
+    name: Chromium repeat shard ${{ matrix.shard }}/20
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Repeat changed scenarios
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mapfile -t specs < <(git diff-tree --no-commit-id --name-only -r HEAD~1 HEAD~4 -- tests/browser | rg '\.spec\.ts$')
+          affected='(father-clue-cgs|hunter-human-art|portrait-cgs|starter-beasts|story-letter)\.spec\.ts|初次對決顯示墨環|第十五回合先選靈獸|第二張線索|玩家先與影對決|邀請先於戰鬥|玩家對決獲勝後維持站立|勝利.*取得線索|線索①|登場 CG 取景|素材 404 時變身|線索、夢境 CG、婚禮'
+          npx playwright test "${specs[@]}" --grep "$affected" --repeat-each 20 --retries=0 --fully-parallel --workers=2 --timeout=90000 --shard "$SHARD/20"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: chromium-shard-${{ matrix.shard }}-failures
+          path: test-results
