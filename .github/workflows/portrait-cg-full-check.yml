@@ -1,0 +1,37 @@
+name: PR 65 full Chromium verification
+on:
+  push:
+    branches:
+      - codex/portrait-cg-beast-letter-validation
+    paths:
+      - .github/workflows/portrait-cg-full-check.yml
+permissions:
+  contents: read
+jobs:
+  full:
+    name: Full Chromium shard ${{ matrix.shard }}/8
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run the full browser suite
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: npx playwright test --fully-parallel --workers=2 --shard "$SHARD/8"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: full-chromium-shard-${{ matrix.shard }}-failures
+          path: test-results

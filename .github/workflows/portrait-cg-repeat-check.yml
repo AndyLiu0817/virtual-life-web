@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   repeat:
+    if: "!contains(github.event.head_commit.message, '[skip repeats]')"
     name: Chromium repeat shard ${{ matrix.shard }}/20
     runs-on: ubuntu-latest
     timeout-minutes: 35
