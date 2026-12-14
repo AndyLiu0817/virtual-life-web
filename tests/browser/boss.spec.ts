@@ -305,6 +305,7 @@ for (const [orientation, viewport] of Object.entries({
       await skip(page, "opening");
       const arena = battle(page);
       await expect(arena.locator("[data-hunter-card]")).toHaveCount(8);
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
       await expect(arena.locator("[data-battle-action='special']")).toHaveCount(
         0,
       );
