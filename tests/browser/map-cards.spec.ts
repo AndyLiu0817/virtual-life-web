@@ -340,16 +340,18 @@ for (const viewport of sizes) {
         .click();
       await expect.poll(async () => (await readSave(page)).boardTile).toBe(37);
       await confirm(/巷弄暗門/);
-      const job = page.locator(".board-dialog[open]");
-      await expect(job).toBeVisible();
-      await job
-        .getByRole("button", { name: /確定|繼續|不轉職/ })
-        .first()
+      const salary = page.getByRole("dialog", { name: /薪水/ });
+      await salary.getByRole("button", { name: "不轉職、看升遷" }).click();
+      const promotion = page.getByRole("dialog", { name: /升職/ });
+      await promotion
+        .getByRole("button", { name: "確定", exact: true })
         .click();
-      if (await job.isVisible()) {
-        await job.getByRole("button", { name: "確定" }).click();
-      }
-      await expect.poll(async () => (await readSave(page)).boardTile).toBe(12);
+      await expect
+        .poll(async () => {
+          const current = await readSave(page);
+          return { tile: current.boardTile, turn: current.turn };
+        })
+        .toEqual({ tile: 12, turn: save.turn + 2 });
       await confirm(/歸巢/);
       await expect.poll(async () => (await readSave(page)).boardTile).toBe(0);
       expect((await readSave(page)).chenxi.mapHand).toEqual([]);
