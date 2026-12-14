@@ -166,6 +166,22 @@
 }
 
 @media (orientation: portrait) {
+  .city-roll-actions {
+    width: 100%;
+    justify-content: end;
+  }
+
+  .city-roll-actions #roll {
+    width: clamp(44px, 13.5vw, 62px);
+  }
+
+  .city-roll-actions #map-hand {
+    width: 44px;
+    padding-inline: 0;
+    border-width: 8px;
+    border-image-width: 8px;
+  }
+
   .map-hand {
     width: 100%;
     max-width: none;

@@ -106,6 +106,11 @@ for (const viewport of sizes) {
         "burn",
       ];
       await loadPolishSave(page, save);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(viewport.width);
+      await bounds(playButton(page));
+      await bounds(page.locator("#roll"));
       await playButton(page).click();
       const panel = trackPanel(page);
       await bounds(panel);

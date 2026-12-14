@@ -226,7 +226,9 @@ export class BossBattle {
     );
     this.state.hp.enemy[target] -= dealt;
     this.log.push(`${label} −${dealt}`);
-    this.heal((dealt * (this.factor("drain") - 1)) / this.ally.hp);
+    const drain = this.sum("drain");
+    const worldtree = this.sum("worldtreeDrain");
+    this.heal((dealt * (drain + (1 + drain) * worldtree)) / this.ally.hp);
     return dealt;
   }
 
@@ -358,7 +360,7 @@ export class BossBattle {
         break;
       case "worldtree":
         this.heal(0.25);
-        this.set(id, "drain", 0.3, remainingBattle);
+        this.set(id, "worldtreeDrain", 0.3, remainingBattle);
         break;
       case "rockskin":
         this.set(id, "defense", 0.3, remainingBattle);
