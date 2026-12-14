@@ -780,6 +780,7 @@ for (const [direction, viewport] of [
       await expect(
         page.getByRole("dialog", { name: "抽到戰鬥卡" }),
       ).toContainText("暴擊");
+      await capture(page, "card-draw");
       await expect
         .poll(async () => (await saved(page)).chenxi.hand)
         .toEqual([
