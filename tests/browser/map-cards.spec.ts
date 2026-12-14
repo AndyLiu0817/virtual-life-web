@@ -286,6 +286,10 @@ for (const viewport of sizes) {
       const draw = page.getByRole("dialog", { name: "抽到戰鬥卡" });
       await draw.getByRole("button", { name: "確定" }).click();
       await expect.poll(async () => (await readSave(page)).boardTile).toBe(6);
+      await expect
+        .poll(async () => (await readSave(page)).turn)
+        .toBe(save.turn + 1);
+      await expect(page.locator("#roll")).toBeEnabled();
 
       // Place an existing save just before the start to exercise forward walking.
       await page.evaluate(() => {
