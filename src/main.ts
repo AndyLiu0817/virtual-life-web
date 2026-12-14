@@ -7,6 +7,7 @@ import { chenxiBoard } from "./data/chenxi-board";
 import { enterChenxi } from "./game/chenxi";
 import { playEffect, setMusic } from "./audio";
 import { openAudioSettings } from "./audio-settings";
+import { boardMusic } from "./board-music";
 import {
   juniorOpening,
   restartStage,
@@ -365,7 +366,7 @@ function confirmOpening(profile: Profile) {
 function board(save: Save, message = ""): void {
   rememberStory(save);
   if (save.stage === "chenxi") {
-    setMusic("board_university");
+    setMusic(boardMusic(save.stage));
     void loadChenxi(save, message);
     return;
   }
@@ -389,7 +390,7 @@ function board(save: Save, message = ""): void {
   if (save.stage === "high" && exam && allowsAssists(exam))
     return schoolExam(save, exam);
   if (gsatDue(save)) return schoolExam(save, "gsat");
-  setMusic(`board_${school.stage}`);
+  setMusic(boardMusic(school.stage));
   if (stageFinished(school, save)) {
     void completeSchool(save);
     return;
@@ -746,7 +747,7 @@ function startFreshChenxiDebug() {
 }
 
 function startChenxiDebug(save: Save) {
-  setMusic("board_university");
+  setMusic(boardMusic("chenxi"));
   const navigation = boardNavigation();
   void loadChenxi(enterChenxi(save), "", {
     ...navigation,
@@ -797,7 +798,7 @@ function selectSlot(mode: SlotMode, pending?: Save) {
         updatedAt: new Date().toISOString(),
       };
       storage.write(index, next);
-      setMusic("board_university");
+      setMusic(boardMusic("chenxi"));
       await loadChenxi(next, "", {
         ...boardNavigation(),
         autoSave: (updated) => storage.write(index, updated),
