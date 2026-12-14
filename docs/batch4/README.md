@@ -48,3 +48,13 @@
 | 屬性命中（減少動態） | [開啟截圖](screenshots/390x844-battle-element-hit-reduced.jpg) | [開啟截圖](screenshots/1280x800-battle-element-hit-reduced.jpg) |
 | 戰鬥勝利 | [開啟截圖](screenshots/390x844-battle-victory.jpg) | [開啟截圖](screenshots/1280x800-battle-victory.jpg) |
 | 戰鬥勝利（減少動態） | [開啟截圖](screenshots/390x844-battle-victory-reduced.jpg) | [開啟截圖](screenshots/1280x800-battle-victory-reduced.jpg) |
+
+## 規格附錄
+
+[批次四的 77 個鎖定素材](../../tests/fixtures/batch4-assets.txt)記錄每個檔案的尺寸、位元組與 MD5。房屋採用 `3c40e03` 中的去草版，第四階飄浮素材來自 `47aba57`。
+
+| 素材 | 尺寸 | 位元組 | MD5 |
+|---|---|---:|---|
+| `art/chenxi-houses/mine-lv3.webp` | 407×792 | 40,038 | `49927f07f0adc43f5cccf358239ff5bd` |
+
+第四階的時空行者、馭獸師、織影者、靈域守、靈甲戰士、靈醫、預知者、鎮罪使，以及第五階的靈尊都使用飄浮模式。每個職業依主角性別選用正面與背面棋子，光環讀取 `fx/glow-ring.webp`，環繞物則讀取該職業 `fx/float-*.webp`。開啟減少動態效果時，棋子、光環與環繞物會停在靜態姿勢。

@@ -10,8 +10,11 @@ const urls = import.meta.glob<string>(
   [
     "../art/jobs/*/{boy,girl}-{portrait,stand,pawn,pawn-back}.webp",
     "../art/jobs/*/walk/*.webp",
-    "../art/jobs/*/fx/*.webp",
   ],
+  { eager: true, import: "default", query: "?url&no-inline" },
+);
+const fxUrls = import.meta.glob<string>(
+  "../art/jobs/*/fx/{glow-ring,float-*}.webp",
   { eager: true, import: "default", query: "?url&no-inline" },
 );
 const universityPawns = import.meta.glob<string>(
@@ -78,15 +81,10 @@ export async function preloadJobArt(
 }
 
 const walkDirections = ["front", "back"] as const;
-const fxNames = [
-  "glow-ring",
-  "float-orb",
-  "float-crescent",
-  "float-crystal",
-] as const;
-
-export const isFloatJob = (job: string) =>
-  floatJobs.includes(jobArtId(job) ?? "");
+export const isFloatJob = (job: string) => {
+  const id = jobArtId(job);
+  return id !== undefined && floatJobs.has(id);
+};
 
 export type JobWalkFrames = Record<(typeof walkDirections)[number], string[]>;
 
@@ -109,10 +107,13 @@ export const jobPawnBack = (job: string, gender: Gender) =>
   jobArt(job, gender, "pawn-back");
 
 export function jobFx(job: string) {
-  const folder = `../art/jobs/${jobArtId(job)}/fx`;
-  return fxNames
-    .map((name) => ({ name, url: urls[`${folder}/${name}.webp`] }))
-    .filter(({ url }) => url);
+  const folder = `../art/jobs/${jobArtId(job)}/fx/`;
+  return Object.entries(fxUrls)
+    .filter(([path]) => path.startsWith(folder))
+    .map(([path, url]) => ({
+      name: path.slice(folder.length, -".webp".length),
+      url,
+    }));
 }
 
 type JobMotion = {

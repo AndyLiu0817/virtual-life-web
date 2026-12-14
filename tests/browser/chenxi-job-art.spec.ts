@@ -155,8 +155,9 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
 
-    for (const [index, { id, name }] of samples.entries()) {
+    for (const [index, { id, name, tier }] of samples.entries()) {
       const gender = genders[(index + viewportIndex) % genders.length];
+      const floating = tier === 4 || tier === 5;
       test(`${name} ${gender} 的棋盤、HUD 與戰鬥`, async ({ page }) => {
         const root = `/art/jobs/${id}/${gender}`;
         await loadPolishSave(page, city(gender, name, true));
@@ -167,7 +168,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         );
         await expect(pawn(page)).toBeVisible();
         const poses = page.locator(".board-pawn image[data-pose]");
-        if (id === "lingzun")
+        if (floating)
           await expect(
             page.locator('.board-pawn image[data-pose="back-1"]'),
           ).toHaveAttribute("href", `${root}-pawn-back.webp?no-inline`);
@@ -186,7 +187,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         const height = viewport.width > viewport.height ? 90 : 76;
         for (const pose of geometry) {
           expect(pose.href).toBe(
-            `${root}-pawn${id === "lingzun" && pose.pose?.startsWith("back-") ? "-back" : ""}.webp?no-inline`,
+            `${root}-pawn${floating && pose.pose?.startsWith("back-") ? "-back" : ""}.webp?no-inline`,
           );
           expect(pose.height).toBe(height);
           expect(pose.x).toBeCloseTo((-height * 116) / 197 / 2);

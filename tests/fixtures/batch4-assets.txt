@@ -1,6 +1,6 @@
 art/chenxi-houses/mine-lv1.webp 658x538 53964B 39bbf8ce04f15b889e259e76f2a00b80
 art/chenxi-houses/mine-lv2.webp 791x607 68720B a1b07980067ee52eb47a10daa31401a0
-art/chenxi-houses/mine-lv3.webp 481x830 59838B d8f8957d82e2095297ec18d04482d94b
+art/chenxi-houses/mine-lv3.webp 407x792 40038B 49927f07f0adc43f5cccf358239ff5bd
 art/chenxi-houses/rival-lv1.webp 630x515 37900B 68ee3eefe813d442b8c3770ed438231c
 art/chenxi-houses/rival-lv2.webp 812x654 76616B f73003166758c4e1698caa5264af985c
 art/chenxi-houses/rival-lv3.webp 530x838 62568B 48063306a29f86ef617b05a361a5834c

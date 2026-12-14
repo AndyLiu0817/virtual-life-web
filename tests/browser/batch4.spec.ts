@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
 import type { boardView } from "../../src/board-view";
 import { chenxiBoard } from "../../src/data/chenxi-board";
 import { detourLines } from "../../src/data/chenxi-mainline";
@@ -393,6 +394,87 @@ for (const viewport of viewports) {
           await page.locator("#use-0").click();
           await expect(pawn(page).locator(".pawn-float-object")).toHaveCount(3);
           await capture(page, `lingzun-${gender}`);
+        }
+      });
+    }
+
+    for (const gender of genders) {
+      test(`${gender} 的八個第四階職業全數飄浮並支援減少動態`, async ({
+        page,
+      }) => {
+        await loadPolishSave(page, city(gender), { motion: true });
+        await bindBoard(page, gender, orientation);
+        const layer = track(page).locator('[data-pawn-layer="pawn"]');
+        const visible = pawn(page).locator(
+          'image[data-pose][visibility="visible"]',
+        );
+        const ring = pawn(page).locator(".pawn-float-ring");
+        const objects = pawn(page).locator(".pawn-float-object");
+        const running = () =>
+          layer.evaluate(
+            (node) =>
+              node
+                .getAnimations({ subtree: true })
+                .filter(
+                  (animation) =>
+                    animation.playState === "running" &&
+                    animation.effect?.getTiming().iterations === Infinity,
+                ).length,
+          );
+        const jobs = manifest.jobs.filter(({ tier }) => tier === 4);
+        expect(jobs).toHaveLength(8);
+
+        for (const { id, name } of jobs) {
+          await test.step(name, async () => {
+            await page.emulateMedia({ reducedMotion: "no-preference" });
+            await track(page).evaluate((_, name) => {
+              window.batch4Board.place(0, "stand", 1);
+              window.batch4Board.setPlayerJob(name);
+            }, name);
+            await expect(layer).toHaveAttribute("data-job-motion", "float");
+            await expect(visible).toHaveAttribute(
+              "href",
+              new RegExp(`/jobs/${id}/${gender}-pawn\\.webp`),
+            );
+            await expect(ring).toHaveAttribute(
+              "href",
+              new RegExp(`/jobs/${id}/fx/glow-ring\\.webp`),
+            );
+            await expect(objects).toHaveCount(2);
+            const urls = await objects.evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute("href")),
+            );
+            expect(new Set(urls).size).toBe(2);
+            for (const url of urls)
+              expect(url).toContain(`/jobs/${id}/fx/float-`);
+
+            await track(page).evaluate(() => {
+              const board = window.batch4Board;
+              const start = board.routePlacement(0, 0).y;
+              const end = board.routePlacement(1, 1).y;
+              board.step(start > end ? 0 : 1, start > end ? 1 : 0, 0.5);
+            });
+            await expect(visible).toHaveAttribute(
+              "href",
+              new RegExp(`/jobs/${id}/${gender}-pawn-back\\.webp`),
+            );
+            await expect.poll(running).toBeGreaterThanOrEqual(5);
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await expect.poll(running).toBe(0);
+            await expect(ring).toBeVisible();
+            await expect(objects).toHaveCount(2);
+            await expect(pawn(page).locator(".pawn-art")).toHaveCSS(
+              "animation-name",
+              "none",
+            );
+            await expect(ring).toHaveCSS("animation-name", "none");
+            for (const orbit of await pawn(page)
+              .locator(".pawn-float-orbit")
+              .all()) {
+              await expect(orbit).toHaveCSS("animation-name", "none");
+              await expect(orbit).not.toHaveCSS("transform", "none");
+            }
+          });
         }
       });
     }
