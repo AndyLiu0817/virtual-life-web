@@ -1,3 +1,4 @@
+import { restartChenxi, withOutcome } from "../src/game/boss-flow";
 import { describe, expect, it } from "vitest";
 import { battleCards, cardIds } from "../src/data/battle-cards";
 import {
@@ -170,6 +171,24 @@ describe("移動卡", () => {
       mapCards: { armed: null, extraRoll: true },
     });
     expect(SAVE_VERSION).toBe(1);
+  });
+
+  it("結局保留手牌並清除暫時狀態，重玩使用開局快照", () => {
+    const armed = playMapCard(city, { id: "swiftshoes" });
+    const cleared = withOutcome(armed, "cleared");
+    expect(cleared.chenxi.mapHand).toEqual(["shield"]);
+    expect(cleared.chenxi.mapCards).toMatchObject({
+      armed: null,
+      usedTurn: null,
+      extraRoll: false,
+    });
+    expect(restartChenxi(cleared).chenxi.mapHand).toEqual([
+      "swiftshoes",
+      "shield",
+    ]);
+    expect(
+      restartChenxi({ ...cleared, chenxiStart: null }).chenxi.mapHand,
+    ).toEqual(["swiftshoes", "shield"]);
   });
 
   it("順風鞋、雙擲、定心骰與迷途使共用步數流程", () => {

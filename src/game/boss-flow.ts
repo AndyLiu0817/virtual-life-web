@@ -1,3 +1,4 @@
+import { mapCardsDefaults } from "./map-card-schema";
 import { grantBeast, ownedBeasts } from "./beast-party";
 import { battleTuning } from "../data/battle-tuning";
 import { bossTuning } from "../data/boss-tuning";
@@ -131,7 +132,14 @@ export function withOutcome(
   save: Save,
   outcome: NonNullable<Save["chenxi"]["result"]["outcome"]>,
 ) {
-  return { ...save, chenxi: { ...save.chenxi, result: { outcome } } };
+  return {
+    ...save,
+    chenxi: {
+      ...save.chenxi,
+      mapCards: mapCardsDefaults(),
+      result: { outcome },
+    },
+  };
 }
 
 export const canReplayChenxi = (save: Save | null) =>
@@ -139,7 +147,12 @@ export const canReplayChenxi = (save: Save | null) =>
 
 export function restartChenxi(save: Save): Save {
   const { campaign, stageSnapshots } = save;
-  const fallback = () => enterChenxi({ ...save, stage: "graduated" });
+  const fallback = () =>
+    enterChenxi({
+      ...save,
+      stage: "graduated",
+      chenxi: { ...save.chenxi, mapHand: [] },
+    });
   const start = save.chenxiStart ?? fallback().chenxiStart!;
   const next: Save = {
     ...structuredClone(start),
