@@ -556,7 +556,10 @@ for (const [orientation, viewport] of [
       await debugAction(page, "shadowTurn", [1, 1], true);
       await expect(
         page.locator('.board-tile[data-tile="4"] .paver-top'),
-      ).toHaveAttribute("href", /chenxi-district-rival-lv1/);
+      ).toHaveAttribute("href", /blank-rival-lv1\.webp/);
+      await expect(
+        page.locator('.district-house[data-house-tile="4"]'),
+      ).toHaveAttribute("href", /chenxi-houses\/rival-lv1\.webp/);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText("過路費 NT$4,000");
       await confirm(page);
