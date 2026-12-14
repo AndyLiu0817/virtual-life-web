@@ -166,20 +166,44 @@
 }
 
 @media (orientation: portrait) {
-  .city-roll-actions {
+  .hud-bottom:has(.city-roll-actions) {
+    grid-template-columns: minmax(0, auto) max-content 44px minmax(
+        min(26vw, 100px),
+        1fr
+      );
+  }
+
+  .board-roll:has(.city-roll-actions) {
+    position: relative;
+    display: grid;
+    grid-column: 3 / -1;
+    grid-template-columns: subgrid;
+    justify-items: center;
     width: 100%;
-    justify-content: end;
+  }
+
+  .city-roll-actions {
+    display: contents;
   }
 
   .city-roll-actions #roll {
+    grid-column: 2;
+    grid-row: 1;
     width: clamp(44px, 13.5vw, 62px);
   }
 
   .city-roll-actions #map-hand {
+    grid-column: 1;
+    grid-row: 1;
     width: 44px;
     padding-inline: 0;
     border-width: 8px;
     border-image-width: 8px;
+  }
+
+  .board-roll:has(.city-roll-actions) .hud-roll-result {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .map-hand {

@@ -108,6 +108,7 @@ async function portraitLayout(page: Page) {
       hud: rect(hud),
       map: rect(document.querySelector(".board-map")!),
       roll: boxes("#roll"),
+      mapHand: boxes("#map-hand"),
       result,
       menu: boxes(".hud-menu-trigger"),
       area: boxes(".board-roll"),
@@ -118,7 +119,7 @@ async function portraitLayout(page: Page) {
     };
   });
   const { width, height } = page.viewportSize()!;
-  const { hud, map, roll, result, menu, area, avatar } = layout;
+  const { hud, map, roll, result, menu, area, avatar, mapHand } = layout;
   expect(result.top).toBeGreaterThanOrEqual(roll.bottom);
   expect(result.left + result.width / 2).toBeCloseTo(
     roll.left + roll.width / 2,
@@ -134,7 +135,12 @@ async function portraitLayout(page: Page) {
   expect(layout.totalFits).toBe(true);
   expect(layout.menuFits).toBe(true);
   expect(map.bottom).toBeLessThanOrEqual(hud.top);
-  expect(area.height).toBeLessThanOrEqual(avatar.height);
+  expect(area.top).toBeGreaterThanOrEqual(hud.top);
+  expect(area.bottom).toBeLessThanOrEqual(hud.bottom);
+  expect(mapHand.left).toBeGreaterThanOrEqual(area.left);
+  expect(mapHand.right).toBeLessThanOrEqual(roll.left);
+  expect(mapHand.top).toBeLessThan(roll.bottom);
+  expect(mapHand.bottom).toBeGreaterThan(roll.top);
   expect(hud.height).toBeLessThanOrEqual(210);
   expect(hud.bottom).toBeLessThanOrEqual(height);
   return layout;
