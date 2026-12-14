@@ -68,18 +68,18 @@ describe("地圖卡與等級", () => {
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
     const counts = Object.fromEntries(cardGrades.map((grade) => [grade, 0]));
     const seen = new Set();
+    const dropGrades = new Set();
+    const startGrades = new Set();
     for (let i = 0; i < 20000; i++) {
       const draw = drawCard(random);
       counts[drawnCard(draw).grade]++;
       seen.add(draw.id);
-      expect(["SS", "SSS"]).not.toContain(
-        drawnCard(drawCard(random, true)).grade,
-      );
-      expect(["D", "C", "B"]).toContain(
-        mapCards[drawMapCard(random, true)].grade,
-      );
+      dropGrades.add(drawnCard(drawCard(random, true)).grade);
+      startGrades.add(mapCards[drawMapCard(random, true)].grade);
     }
     expect(seen.size).toBe(55);
+    expect(dropGrades).toEqual(new Set(["D", "C", "B", "A", "S"]));
+    expect(startGrades).toEqual(new Set(["D", "C", "B"]));
     for (const grade of cardGrades)
       expect(
         Math.abs(counts[grade] / 200 - cardDrawWeights[grade]),
