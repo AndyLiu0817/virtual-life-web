@@ -1,3 +1,6 @@
+import { removeFailedCardImage } from "./battle-card-face";
+import { mapCardBack } from "./map-card-face";
+import { mapCards } from "./data/map-cards";
 import { jobArt } from "./chenxi-job-art";
 import { openAudioSettings } from "./audio-settings";
 import { chenxiMoney } from "./data/chenxi-story";
@@ -92,16 +95,20 @@ export const boardHudMarkup = (
     ${hudFrame("mobile")}
     ${avatar(256, "hud-avatar-mobile")}
     <div class="board-roll">
+      ${city ? '<div class="city-roll-actions"><button id="map-armed" class="hud-clay" type="button" hidden></button><button id="map-hand" class="hud-clay" type="button">出牌<small>0</small></button>' : ""}
       <button id="roll" type="button" aria-label="擲骰">
         <img class="hud-die" src="${sprite("dice-disabled-1")}" alt="">
         ${hudRing}
       </button>
+      ${city ? "</div>" : ""}
       <div class="hud-roll-result">
         <div class="dice" aria-label="骰子點數"></div>
         <span id="dice-total"></span>
       </div>
     </div>
-    <button class="hud-clay hud-menu-trigger" type="button" aria-controls="hud-menu" aria-expanded="false">選單</button>
+    <div class="hud-menu-buttons">
+      <button class="hud-clay hud-menu-button hud-menu-trigger" type="button" aria-controls="hud-menu" aria-expanded="false">選單</button>
+    </div>
     <section id="hud-menu" class="hud-menu" aria-label="棋盤選單" hidden>
       <button class="hud-close" type="button" aria-label="關閉選單">
         <img src="${sprite("close-normal-1")}" alt="">
@@ -172,6 +179,7 @@ export const boardHudMarkup = (
 
 export function boardHud(root: HTMLElement, turns: number) {
   const status = root.querySelector<HTMLElement>(".board-status")!;
+  root.addEventListener("error", removeFailedCardImage, true);
   const menu = root.querySelector<HTMLElement>("#hud-menu")!;
   const close = menu.querySelector<HTMLButtonElement>(".hud-close")!;
   const triggers = root.querySelectorAll<HTMLButtonElement>(
@@ -247,7 +255,20 @@ export function boardHud(root: HTMLElement, turns: number) {
   function placeTurn() {
     (portrait.matches ? summary : person).append(turnGroup);
   }
+  const mapHand = root.querySelector<HTMLButtonElement>("#map-hand");
+  const menuActions = menu.querySelector(".actions")!;
+  const menuTrigger = root.querySelector(".hud-menu-trigger")!;
+  function placeMapHand() {
+    if (!mapHand) return;
+    mapHand.classList.toggle("hud-menu-button", !portrait.matches);
+    if (portrait.matches) menuActions.prepend(mapHand);
+    else menuTrigger.before(mapHand);
+  }
+  mapHand?.addEventListener("click", () => {
+    if (portrait.matches) closeMenu();
+  });
   placeTurn();
+  placeMapHand();
   const badges = root.querySelectorAll<HTMLElement>(".hud-badges");
   const attached = status.querySelector<HTMLElement>(".hud-attached")!;
   const attachedHead = attached.querySelector<HTMLImageElement>("img")!;
@@ -321,8 +342,18 @@ export function boardHud(root: HTMLElement, turns: number) {
         const count = (properties: Record<string, { owner: string }>) =>
           Object.values(properties).filter(({ owner }) => owner === "shadow")
             .length;
-        rival.textContent = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊`;
+        rival.innerHTML = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊<span class="hud-rival-cards">${mapCardBack()}影的地圖卡 ${shadow.mapHand.length} 張</span>`;
       }
+      const play = root.querySelector<HTMLButtonElement>("#map-hand")!;
+      const armed = root.querySelector<HTMLButtonElement>("#map-armed")!;
+      const id = save.chenxi.mapCards.armed?.id;
+      const handCount = save.chenxi.mapHand.length;
+      play.querySelector("small")!.textContent = String(handCount);
+      play.setAttribute("aria-label", `出牌・地圖卡 ${handCount} 張`);
+      armed.hidden = !id;
+      armed.textContent = id
+        ? `${mapCards[id].name} ${id === "swiftshoes" ? "＋3" : mapCards[id].short}（點此收回）`
+        : "";
       const limit = heroMaxHp(save);
       root.querySelector("#chenxi-hp")!.textContent =
         `HP ${save.chenxi.hp ?? limit}／${limit}`;
@@ -440,6 +471,7 @@ export function boardHud(root: HTMLElement, turns: number) {
     closeMenu,
     reorient() {
       placeTurn();
+      placeMapHand();
       if (opener && !opener.getClientRects().length) closeMenu();
     },
   };

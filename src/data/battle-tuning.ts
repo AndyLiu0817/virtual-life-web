@@ -47,8 +47,6 @@ export const battleTuning = {
   maxBeastLevel: 30,
   autoReward: 0.7,
   cardDrop: 0.2,
-  commonChance: 0.7,
-  rareThreshold: 0.95,
 } as const;
 
 export const maxHp = (fitness: number) =>

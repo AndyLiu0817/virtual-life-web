@@ -72,22 +72,16 @@ describe("道具店", () => {
     expect(recoveryStock).toHaveLength(3);
   });
 
-  it("卡片無放回抽樣，可重現，且普通、稀有按定價出售", () => {
+  it("卡片無放回抽樣，可重現，且D～A 按定價出售", () => {
     const cards = drawShopCards(() => 0);
     expect(cards).toEqual(drawShopCards(() => 0));
     expect(cards).toHaveLength(shopCards.count);
     expect(new Set(cards).size).toBe(shopCards.count);
-    for (const id of cards) {
-      const { rarity } = battleCards[id];
-      expect(rarity).not.toBe("傳說");
-      if (rarity !== "傳說")
-        expect(originalPrice({ kind: "card", id })).toBe(
-          shopCards.price[rarity],
-        );
-    }
-    expect(originalPrice({ kind: "card", id: "escape" })).toBe(
-      shopCards.price[battleCards.escape.rarity as "普通"],
-    );
+    for (const id of Object.keys(battleCards) as (keyof typeof battleCards)[])
+      expect(originalPrice({ kind: "card", id })).toBe(
+        shopCards.price[battleCards[id].grade],
+      );
+    expect(shopCards.price).toEqual({ D: 1000, C: 1500, B: 3000, A: 6000 });
     const bought = buyProduct(city, card);
     expect(bought.chenxi.hand).toEqual([...city.chenxi.hand, card.id]);
   });

@@ -354,7 +354,7 @@ for (const viewport of [
       );
       await capture(shop, "06-shop-gear");
 
-      await shop.getByRole("button", { name: "卡片", exact: true }).click();
+      await shop.getByRole("button", { name: "戰鬥卡", exact: true }).click();
       await expect(shop.locator("article").first()).toBeVisible();
       await expect(shop.locator(icons)).toHaveCount(0);
       await buyEquipment(shop);

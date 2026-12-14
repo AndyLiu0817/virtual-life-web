@@ -123,7 +123,7 @@ for (const [orientation, viewport] of [
       const shop = await openShop(page);
       await expectIcons(shop.locator("article"), 3);
       await expect(shop.locator(".has-icon")).toHaveCount(3);
-      await shop.getByRole("button", { name: "卡片" }).click();
+      await shop.getByRole("button", { name: "戰鬥卡" }).click();
       await expect(shop.locator(gearIcons)).toHaveCount(0);
       await expect(shop.locator(".has-icon:not([data-card-id])")).toHaveCount(
         0,

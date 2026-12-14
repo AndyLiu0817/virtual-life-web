@@ -1,3 +1,5 @@
+import { playEffect } from "../../audio";
+import { drawnCardName } from "../../game/card-draw";
 import { chenxiMoney } from "../../data/chenxi-story";
 import { settleCommute } from "../../game/chenxi-commute";
 import { playCommute } from "../commute-view";
@@ -18,7 +20,10 @@ export const chenxiMinigames = [
         const rewards = [];
         if (cash) rewards.push(`現金 ＋${chenxiMoney(cash)}`);
         if (fitness) rewards.push(`體能 ＋${fitness}`);
-        if (card) rewards.push("戰鬥卡 ＋1 張");
+        if (card) {
+          playEffect("card_draw");
+          rewards.push(`獲得${drawnCardName(card)}`);
+        }
         return rewards.length ? rewards : ["沒有獎勵"];
       },
       random,

@@ -52,9 +52,9 @@ async function checkImages(cards: Locator, expected: CardId[]) {
     });
     await expect(card).toHaveAttribute("data-card-id", id);
     for (const [selector, file] of [
-      [".battle-card-art", `/cards/${id}.webp`],
+      [".battle-card-art", `/battle-cards/${id}.webp`],
       [
-        ".battle-card-element",
+        ".map-card-el",
         `/elements/${elementFiles[battleCards[id].element]}.webp`,
       ],
     ]) {
@@ -65,10 +65,12 @@ async function checkImages(cards: Locator, expected: CardId[]) {
       );
       expect(source.pathname.endsWith(file)).toBe(true);
       const box = (await img.boundingBox())!;
-      expect(box.width, id).toBeGreaterThan(20);
-      expect(box.height, id).toBeGreaterThan(20);
-      await expect(img).toHaveAttribute("alt", "");
-      await expect(img).toHaveAttribute("aria-hidden", "true");
+      expect(box.width, id).toBeGreaterThanOrEqual(9);
+      expect(box.height, id).toBeGreaterThanOrEqual(9);
+      await expect(img).toHaveAttribute(
+        "alt",
+        selector === ".map-card-el" ? battleCards[id].element : "",
+      );
       await expect(img).toHaveAttribute("loading", "eager");
       await expect(img).toHaveAttribute("decoding", "async");
       await expect
@@ -82,10 +84,17 @@ async function checkImages(cards: Locator, expected: CardId[]) {
   }
 }
 
-test("16 張插圖與 5 張徽章在一般戰鬥手牌、抽卡對話框載入", async ({ page }) => {
-  for (const hand of [cardIds.slice(0, 8), cardIds.slice(8)]) {
+test("31 張插圖與 5 張屬性圖示在一般戰鬥手牌、抽卡對話框載入", async ({
+  page,
+}) => {
+  for (const hand of Array.from({ length: 4 }, (_, i) =>
+    cardIds.slice(i * 8, i * 8 + 8),
+  )) {
     await openBattle(page, hand);
-    await checkImages(room(page).locator(".battle-hand button"), hand);
+    await checkImages(
+      room(page).locator(".battle-hand button:not(:has(.battle-card-loan))"),
+      hand,
+    );
     await room(page).evaluate((dialog: HTMLDialogElement) => {
       dialog.close();
       dialog.remove();
@@ -94,7 +103,7 @@ test("16 張插圖與 5 張徽章在一般戰鬥手牌、抽卡對話框載入",
   await page.evaluate(async () => {
     const view = "/src/battle-view.ts";
     const { showCardDraw } = await import(view);
-    void showCardDraw(document.body, "charge");
+    void showCardDraw(document.body, { kind: "battle", id: "charge" });
   });
   await checkImages(
     page
@@ -105,7 +114,7 @@ test("16 張插圖與 5 張徽章在一般戰鬥手牌、抽卡對話框載入",
 });
 
 test("插圖或圖示載入失敗時顯示屬性圖形", async ({ page }) => {
-  await page.route(/\/(?:cards\/power|elements\/fire)\.webp/, (route) =>
+  await page.route(/\/(?:battle-cards\/power|elements\/fire)\.webp/, (route) =>
     route.request().resourceType() === "image"
       ? route.abort()
       : route.continue(),
@@ -116,14 +125,16 @@ test("插圖或圖示載入失敗時顯示屬性圖形", async ({ page }) => {
       `[data-card-id="${id}"] .battle-card-symbol`,
     );
     await expect(symbol.locator(".battle-card-element")).toHaveCount(0);
+    await expect(symbol.locator("..").locator(".map-card-el")).toHaveCount(0);
     await expect(symbol.locator(".battle-card-art")).toHaveCount(
       id === "power" ? 0 : 1,
     );
-    expect(
-      await symbol.evaluate(
-        (node) => getComputedStyle(node, "::after").clipPath,
-      ),
-    ).toMatch(/^polygon/);
+    if (id === "power")
+      expect(
+        await symbol.evaluate(
+          (node) => getComputedStyle(node, "::after").display,
+        ),
+      ).not.toBe("none");
     await expect(symbol).toBeVisible();
   }
 });
@@ -131,11 +142,14 @@ test("插圖或圖示載入失敗時顯示屬性圖形", async ({ page }) => {
 test("魔王戰沿用卡牌美術，直式兩個角色都有空間", async ({ page }) => {
   await page.setViewportSize(positions[0]);
   const save = bossFixture(14, "mingzhu");
-  save.chenxi.hand = cardIds.slice(8);
+  save.chenxi.hand = cardIds.slice(8, 16);
   await loadPolishSave(page, save, { motion: true });
   await startPolishBoss(page);
   const dialog = bossDialog(page);
-  await checkImages(dialog.locator(".hunter-hand button"), cardIds.slice(8));
+  await checkImages(
+    dialog.locator(".hunter-hand button"),
+    cardIds.slice(8, 16),
+  );
   const arena = (await dialog.locator(".hunter-arena").boundingBox())!;
   for (const actor of await dialog.locator(".hunter-combatant").all()) {
     const box = (await actor.boundingBox())!;
@@ -232,7 +246,7 @@ for (const automatic of [false, true]) {
           .evaluate((button: HTMLButtonElement) => button.click());
       if (automatic) await click("自動結束");
       else {
-        await click("逃脫・土・撤退");
+        await click("逃脫・土・D・撤退");
         await page.clock.runFor(36_650);
       }
       await expect(dialog.locator(".battle-log")).toContainText("拚命三郎");

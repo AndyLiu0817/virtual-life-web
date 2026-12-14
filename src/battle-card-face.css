@@ -46,14 +46,6 @@
   font-size: clamp(9px, 19cqw, 13px);
   white-space: nowrap;
 }
-.battle-card-heading i {
-  background: var(--card-rim);
-  color: #fffdf3;
-  border-radius: 3px;
-  padding: 2px 1px;
-  font-size: 0.86em;
-  font-style: normal;
-}
 .battle-card-symbol {
   display: grid;
   place-items: center;

@@ -1,0 +1,53 @@
+import { battleCards, cardIds, type CardId } from "../data/battle-cards";
+import {
+  cardDrawWeights,
+  drawGraded,
+  startCardWeights,
+} from "../data/card-grades";
+import { mapCards, mapCardIds, type MapCardId } from "../data/map-cards";
+import type { Save } from "./saves";
+
+export type CardDraw =
+  { kind: "battle"; id: CardId } | { kind: "map"; id: MapCardId };
+const pool: CardDraw[] = [
+  ...cardIds.map((id) => ({ kind: "battle" as const, id })),
+  ...mapCardIds.map((id) => ({ kind: "map" as const, id })),
+];
+
+export const drawnCard = (card: CardDraw) =>
+  card.kind === "battle" ? battleCards[card.id] : mapCards[card.id];
+
+export function drawnCardName(card: CardDraw) {
+  const { name, grade } = drawnCard(card);
+  return `「${name}」（${grade}）`;
+}
+
+const battleDropPool = pool.filter((card) => {
+  const { grade } = drawnCard(card);
+  return grade !== "SS" && grade !== "SSS";
+});
+
+export function drawCard(random = Math.random, battleDrop = false): CardDraw {
+  const eligible = battleDrop ? battleDropPool : pool;
+  return drawGraded(
+    eligible,
+    (card) => drawnCard(card).grade,
+    cardDrawWeights,
+    random,
+  )!;
+}
+
+export function drawMapCard(random = Math.random, atStart = false): MapCardId {
+  return drawGraded(
+    mapCardIds,
+    (id) => mapCards[id].grade,
+    atStart ? startCardWeights : cardDrawWeights,
+    random,
+  )!;
+}
+
+export function grantCard(save: Save, card: CardDraw): Save {
+  const { chenxi } = save;
+  const hand = card.kind === "map" ? "mapHand" : "hand";
+  return { ...save, chenxi: { ...chenxi, [hand]: [...chenxi[hand], card.id] } };
+}

@@ -1,3 +1,4 @@
+import { drawMapCard } from "./card-draw";
 import { mintBeast, releaseBeastGear } from "./beast-party";
 import { beastStats } from "../data/beasts";
 import { battleTuning } from "../data/battle-tuning";
@@ -244,6 +245,7 @@ export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
   const values = dice ?? rollDice(2, random);
   const { shadow } = save.chenxi;
   const path = [shadow.tile];
+  const mapHand = [...shadow.mapHand];
   let walker = {
     ...save,
     boardTile: shadow.tile,
@@ -263,6 +265,8 @@ export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
         : choices[0];
     walker = walkStep(chenxiBoard, walker, steps).save;
     path.push(walker.boardTile);
+    if (walker.boardTile === chenxiBoard.start)
+      mapHand.push(drawMapCard(random, true));
   }
   const tile = walker.boardTile;
   save = withShadow(save, {
@@ -271,6 +275,8 @@ export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
     previousTile: walker.previousTile,
   });
   const kind = chenxiBoard.tiles[tile].kind;
+  if (kind === "card") mapHand.push(drawMapCard(random));
+  save = withShadow(save, { mapHand });
   const result: {
     save: Save;
     notice?: string;

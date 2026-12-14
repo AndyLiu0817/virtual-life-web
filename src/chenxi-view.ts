@@ -41,7 +41,19 @@ import { stockOfTile, stockRoundEnd } from "./game/chenxi-stocks";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
 import { playBattle, showCardDraw, showHand } from "./battle-view";
-import { cardIds, drawBattleCard } from "./data/battle-cards";
+import { cardIds } from "./data/battle-cards";
+import { mapCards } from "./data/map-cards";
+import { drawCard, drawnCardName, grantCard } from "./game/card-draw";
+import {
+  mapCardDice,
+  mapCardSteps,
+  mapCardDestination,
+  playMapCard,
+  recallMapCard,
+  reverseChenxiStep,
+} from "./game/chenxi-map-cards";
+import { isArmedMapCard, type ArmedMapCard } from "./game/map-card-schema";
+import { showMapHand } from "./chenxi-tiles/map-hand";
 import { Battle, settleBattle } from "./game/battle";
 import {
   captureGuardian,
@@ -60,7 +72,6 @@ import {
   districtTileIds,
 } from "./data/chenxi-board";
 import { jobByName, jobs, type ChenxiJob } from "./data/chenxi-jobs";
-import { rollDice } from "./game/board";
 import {
   buyOutRival,
   canRollChenxi,
@@ -88,7 +99,6 @@ import {
   deityTurnEffect,
   nextDeity,
   stepChoices,
-  walkingSteps,
 } from "./game/deities";
 import { changeText } from "./event-view";
 import { STAT_LABELS } from "./game/opening";
@@ -148,6 +158,25 @@ export function bindChenxiTurns(
   rivalPaid = onRivalPaid,
 ) {
   const { app, prompt, getSave, update, persist, roll } = controls;
+  const mapButton = app.querySelector<HTMLButtonElement>("#map-hand")!;
+  const armedButton = app.querySelector<HTMLButtonElement>("#map-armed")!;
+  const notice = app.querySelector<HTMLElement>("#notice")!;
+  function syncMapButtons() {
+    const save = getSave();
+    const locked = busy || roll.disabled || save.chenxi.mapCards.extraRoll;
+    mapButton.disabled = locked || !save.chenxi.mapHand.length;
+    armedButton.disabled = locked;
+  }
+  function setCardState(changes: Partial<Save["chenxi"]["mapCards"]>) {
+    const save = getSave();
+    update({
+      ...save,
+      chenxi: {
+        ...save.chenxi,
+        mapCards: { ...save.chenxi.mapCards, ...changes },
+      },
+    });
+  }
   app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
     showHand(app, getSave().chenxi.hand);
   app.querySelector<HTMLButtonElement>("#chenxi-beast")!.onclick = () =>
@@ -438,16 +467,21 @@ export function bindChenxiTurns(
     rivalPaid(owner, purchase.price);
   }
 
-  async function walk(steps: number) {
+  async function walk(steps: number, reverse = false) {
     let growth: BeastLevelUp[] = [];
     controls.follow(true);
     while (steps > 0) {
-      await controls.chooseRoute(steps);
+      if (!reverse) await controls.chooseRoute(steps);
       const save = getSave();
-      const move = chenxiStep(save, steps);
+      const move = reverse
+        ? reverseChenxiStep(save, steps)
+        : chenxiStep(save, steps);
       steps = move.steps;
       update(move.save);
-      if (move.reward || move.save.boardTile === chenxiBoard.start)
+      if (
+        !reverse &&
+        (move.reward || move.save.boardTile === chenxiBoard.start)
+      )
         persist(false);
       if (move.beastLevelUps.length)
         growth = move.beastLevelUps.map((current) => {
@@ -463,6 +497,12 @@ export function bindChenxiTurns(
             : current;
         });
       await controls.animateStep(save.boardTile, move.save.boardTile);
+      if (move.card) {
+        const name = drawnCardName({ kind: "map", id: move.card });
+        startCardNotice = `經過起點・獲得地圖卡${name}`;
+        notice.textContent = startCardNotice;
+        playEffect("card_draw");
+      }
       if (move.reward) await prompt(`領取股利 ${money(move.reward)}`);
       if (move.spouseBonus)
         await prompt(`經過起點・配偶給予四維各 ＋${move.spouseBonus}`);
@@ -557,12 +597,9 @@ export function bindChenxiTurns(
     const tile = save.boardTile;
     const kind = chenxiBoard.tiles[tile].kind;
     if (kind === "card") {
-      const id = drawBattleCard();
-      commit({
-        ...save,
-        chenxi: { ...save.chenxi, hand: [...save.chenxi.hand, id] },
-      });
-      await showCardDraw(app, id);
+      const card = drawCard();
+      commit(grantCard(save, card));
+      await showCardDraw(app, card);
     }
     if (kind === "battle") await normalBattle(save);
     if (kind === "job") await work();
@@ -664,6 +701,7 @@ export function bindChenxiTurns(
   }
 
   let busy = false;
+  let startCardNotice = "";
   async function run(
     work: () => Promise<void>,
     endsTurn = true,
@@ -672,7 +710,9 @@ export function bindChenxiTurns(
     if (busy || (endsTurn && !canRollChenxi(getSave()))) return;
     const previousDeity = getSave().deity;
     busy = true;
+    startCardNotice = "";
     controls.lock(true);
+    syncMapButtons();
     try {
       await work();
       const salary = endsTurn ? spouseSalary(getSave()) : 0;
@@ -686,7 +726,7 @@ export function bindChenxiTurns(
         });
         playEffect("turn");
       }
-      persist(options.showNotice);
+      persist(options.showNotice ?? !startCardNotice);
       if (salary) await prompt(`配偶薪水 ＋${chenxiMoney(salary)}`);
       if (endsTurn) {
         if (!options.preview) await afterTurn();
@@ -698,57 +738,150 @@ export function bindChenxiTurns(
       controls.lock(false);
       roll.disabled =
         !canRollChenxi(getSave()) || getSave().chenxi.boss.phase === "cleared";
+      syncMapButtons();
       if (!roll.disabled) roll.focus();
     }
   }
-  // Landing and Shadow’s response share the turn number persisted at the end.
+  async function applyTurnDeity() {
+    const save = getSave();
+    if (save.chenxi.mapCards.deityTurn === save.turn) return;
+    const effect = deityTurnEffect(save);
+    const deity = activeDeity(effect.save);
+    if (effect.change && deity) {
+      update(effect.save);
+      setCardState({ deityTurn: save.turn });
+      persist(false);
+      await prompt(deities[deity.id].name, changeText(effect.change));
+    }
+  }
+
+  const diceTotal = (values: number[]) => values.reduce((sum, n) => sum + n, 0);
+
+  async function showDice(values: number[]) {
+    playEffect("dice_roll");
+    await controls.dice(values);
+    return diceTotal(values);
+  }
+
+  async function rollMovement(id?: ArmedMapCard) {
+    const choices = id === "twinroll" ? [] : stepChoices(getSave(), 2);
+    if (choices.length) {
+      const choice = await prompt(
+        "步數童・指定步數",
+        "選擇這回合要走幾步。",
+        choices.map((value) => `${value} 步`),
+        "block",
+      );
+      return choices[choice];
+    }
+    const [first, second] = mapCardDice(id);
+    let steps = await showDice(first);
+    if (second) {
+      const other = await showDice(second);
+      const choice = await prompt(
+        "雙擲",
+        "挑其中一次的點數。",
+        [
+          `第一次：${first.join("＋")}＝${steps} 點`,
+          `第二次：${second.join("＋")}＝${other} 點`,
+        ],
+        "block",
+      );
+      steps = choice === 0 ? steps : other;
+    }
+    const save = getSave();
+    const turn = save.turn + 1;
+    if (
+      !second &&
+      save.chenxi.job === "職業運動員" &&
+      turn % 5 === 0 &&
+      save.chenxi.lastRerollTurn !== turn &&
+      (await prompt("職業運動員・重擲", `已擲出 ${steps} 點。`, [
+        "保留",
+        "重擲一次",
+      ])) === 1
+    ) {
+      update({ ...save, chenxi: { ...save.chenxi, lastRerollTurn: turn } });
+      steps = await showDice(mapCardDice()[0]);
+    }
+    return steps;
+  }
+
+  async function extraMovement() {
+    const steps = await showDice(mapCardDice()[0]);
+    setCardState({ extraRoll: false });
+    await walk(mapCardSteps(getSave(), steps));
+    await landing(getSave().turn + 1);
+  }
+
   roll.onclick = () =>
     void run(async () => {
-      const { shadow } = getSave().chenxi;
+      const { shadow, mapCards: state } = getSave().chenxi;
       if (shadow.active) controls.placeRival?.(shadow.tile);
-      const effect = deityTurnEffect(getSave());
-      const deity = activeDeity(effect.save);
-      if (effect.change && deity) {
-        commit(effect.save);
-        await prompt(deities[deity.id].name, changeText(effect.change));
+      if (state.extraRoll) return extraMovement();
+      await applyTurnDeity();
+      const id = state.armed?.id;
+      const steps = await rollMovement(id);
+      setCardState({ armed: null });
+      await walk(mapCardSteps(getSave(), steps, id), id === "backtrack");
+      // Persist the pending roll before any landing dialog can commit changes.
+      if (id === "extraturn") {
+        setCardState({ extraRoll: true });
+        persist(false);
       }
-      const draw = async () => {
-        const values = rollDice(2);
-        playEffect("dice_roll");
-        await controls.dice(values);
-        return values.reduce((sum, n) => sum + n, 0);
-      };
-      const stepsByDeity = stepChoices(getSave(), 2);
-      if (stepsByDeity.length) {
-        const choice = await prompt(
-          "步數童・指定步數",
-          "選擇這回合要走幾步。",
-          stepsByDeity.map((value) => `${value} 步`),
-          "block",
-        );
-        await walk(stepsByDeity[choice]);
-        await landing(getSave().turn + 1);
-        return;
-      }
-      let steps = await draw();
-      const save = getSave();
-      const turn = save.turn + 1;
-      const last = save.chenxi.lastRerollTurn;
-      if (
-        save.chenxi.job === "職業運動員" &&
-        turn % 5 === 0 &&
-        last !== turn &&
-        (await prompt("職業運動員・重擲", `已擲出 ${steps} 點。`, [
-          "保留",
-          "重擲一次",
-        ])) === 1
-      ) {
-        update({ ...save, chenxi: { ...save.chenxi, lastRerollTurn: turn } });
-        steps = await draw();
-      }
-      await walk(walkingSteps(getSave(), steps));
       await landing(getSave().turn + 1);
+      if (id === "extraturn") await extraMovement();
     });
+
+  mapButton.onclick = async () => {
+    if (busy || mapButton.disabled) return;
+    const play = await showMapHand(app, getSave());
+    if (!play) return;
+    const armed = isArmedMapCard(play.id);
+    await run(
+      async () => {
+        await applyTurnDeity();
+        const before = getSave();
+        const save = playMapCard(before, play);
+        if (save === before) return;
+        update(save);
+        const teleport = !armed && play.id !== "fixeddice";
+        playEffect(teleport ? "card_teleport" : "card_move");
+        if (armed) {
+          notice.textContent = `${mapCards[play.id].name}已就位`;
+          return;
+        }
+        notice.textContent = `已使用「${mapCards[play.id].name}」`;
+        if (play.id === "fixeddice") {
+          await walk(mapCardSteps(save, play.steps));
+        } else {
+          const tile = mapCardDestination(save, play);
+          if (tile === null) return;
+          update({
+            ...save,
+            boardTile: tile,
+            previousTile: null,
+            nextTile: null,
+          });
+          controls.place();
+        }
+        await landing(getSave().turn + 1);
+      },
+      !armed,
+      { showNotice: false },
+    );
+  };
+
+  armedButton.onclick = () => {
+    if (busy || armedButton.disabled) return;
+    const save = getSave();
+    const id = save.chenxi.mapCards.armed?.id;
+    if (!id) return;
+    update(recallMapCard(save));
+    persist(false);
+    syncMapButtons();
+    notice.textContent = `已收回「${mapCards[id].name}」`;
+  };
 
   const demoDistrictLevels = {
     1: 1,
@@ -1159,7 +1292,10 @@ export function bindChenxiTurns(
         }, false);
   }
   const initial = getSave();
-  if (
+  syncMapButtons();
+  if (initial.chenxi.mapCards.extraRoll) {
+    void run(extraMovement);
+  } else if (
     initial.chenxi.boss.phase === "cleared" ||
     !canRollChenxi(initial) ||
     bossAtTurnStart(initial)

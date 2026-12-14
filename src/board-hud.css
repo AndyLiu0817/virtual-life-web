@@ -424,14 +424,17 @@
 .hud-clay:disabled {
   border-image-source: url("../art/hud/button-white-disabled.webp");
 }
-.hud-menu-trigger {
+.hud-menu-buttons {
+  display: contents;
+}
+.hud-menu-button {
   border-image-source: url("../art/hud/button-blue-normal.webp");
 }
-.hud-menu-trigger:active,
-.hud-menu-trigger[aria-expanded="true"] {
+.hud-menu-button:active,
+.hud-menu-button[aria-expanded="true"] {
   border-image-source: url("../art/hud/button-blue-pressed.webp");
 }
-.hud-menu-trigger:disabled {
+.hud-menu-button:disabled {
   border-image-source: url("../art/hud/button-blue-disabled.webp");
 }
 .hud-menu {
@@ -608,7 +611,12 @@
     color: #17383e;
     background: #fff9ebed;
   }
-  .hud-menu-trigger {
+  .hud-menu-buttons:has(#map-hand) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .hud-menu-button {
     font-size: 1.4rem;
     padding-inline: clamp(1px, 0.8vw, 13px);
     white-space: nowrap;

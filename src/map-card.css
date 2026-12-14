@@ -1,0 +1,300 @@
+/* 卡面 v5（2026-12-14 10:56）：沿用 battle-card-face.css 結構。
+   地圖卡標題列＝[卡名][等級徽章]，沒有圖示；移動／陷害／防禦只靠「外框顏色」區分。
+   戰鬥卡標題列＝[屬性小圖示][卡名][等級徽章]；屬性圖示取代原本的屬性文字標籤，插圖左上角的屬性圖示移除（屬性只出現一次）。
+   插圖橫向滿版；等級＝效果強度＝取得難度；字母由遊戲畫（CSS），不烘進圖。 */
+.battle-card-face.map-card {
+  padding: 3px 0 2px;
+  gap: 2px;
+  border-width: 3px; /* 手牌尺寸沿用戰鬥卡的 3px，標題列才放得下 */
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(#fffaf0, #efdcb6);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    inset 0 -5px 8px #94613a30,
+    0 0 0 1px #fff8,
+    0 4px 6px #35251966;
+}
+/* 外框顏色：與五行戰鬥卡邊框（火 #a84e30／水 #286ca0／木 #286e3a／土 #895a3b／雷 #99711e／傳說 #74528c）色差 ΔE ≥ 40，三色彼此 ΔE ≥ 56 */
+.map-card[data-category="移動"] {
+  --card-rim: #00b8b0;
+} /* 亮青綠 */
+.map-card[data-category="陷害"] {
+  --card-rim: #d02a9a;
+} /* 洋紅 */
+.map-card[data-category="防禦"] {
+  --card-rim: #5a3fd6;
+} /* 靛紫 */
+.map-card[data-category="移動"],
+.map-card[data-category="陷害"],
+.map-card[data-category="防禦"] {
+  border-width: 4px;
+}
+
+.map-card .battle-card-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1px;
+  padding-inline: 1px;
+  line-height: 1;
+  white-space: nowrap;
+  /* 卡名字級依「字數 --n」與「等級字母數 --g」自動算，手牌尺寸最小 8px，確保不換行、不撞徽章 */
+  font-size: clamp(8px, calc((78cqw - 7cqw * var(--g, 1)) / var(--n, 3)), 11px);
+}
+.map-card .battle-card-heading strong {
+  justify-self: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* 戰鬥卡：[屬性圖示][卡名][等級]；圖示佔 14cqw，字級公式留出這個寬度 */
+.map-card[data-category="戰鬥"] .battle-card-heading {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  font-size: clamp(8px, calc((66cqw - 7cqw * var(--g, 1)) / var(--n, 3)), 10px);
+}
+.map-card-el {
+  display: block;
+  width: 14cqw;
+  height: 14cqw;
+  min-width: 9px;
+  min-height: 9px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 0 #fff8) drop-shadow(0 1px 1px #0004);
+}
+.map-card[data-category="戰鬥"] .battle-card-element {
+  display: none;
+} /* 插圖角落的屬性圖示移除，避免重複 */
+
+/* 等級徽章：黏土感圓角膠囊，字母由遊戲繪製 */
+.map-card-grade {
+  display: grid;
+  place-items: center;
+  min-width: 1.25em;
+  padding: 0.14em 0.22em 0.1em;
+  border-radius: 999px;
+  font:
+    900 clamp(7px, 10.5cqw, 12px) / 1 "Noto Sans TC",
+    "Noto Sans CJK TC",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow:
+    0 0 2px #0008,
+    0 1px 0 #0007,
+    1px 0 0 #0005,
+    -1px 0 0 #0005;
+  box-shadow:
+    inset 0 1px 0 #fffa,
+    inset 0 -2px 2px #0003,
+    0 1px 1px #0006;
+}
+.map-card-grade[data-grade="D"] {
+  background: linear-gradient(#aeb4bd, #7b838f);
+}
+.map-card-grade[data-grade="C"] {
+  background: linear-gradient(#86c87f, #3f8a4a);
+}
+.map-card-grade[data-grade="B"] {
+  background: linear-gradient(#6db4f0, #2f78c4);
+}
+.map-card-grade[data-grade="A"] {
+  background: linear-gradient(#b891ec, #7447b8);
+}
+.map-card-grade[data-grade="S"] {
+  background: linear-gradient(#ffd966, #d98a14);
+  box-shadow:
+    inset 0 1px 0 #fffc,
+    inset 0 -2px 2px #0003,
+    0 0 4px 1px #ffd96688,
+    0 1px 1px #0006;
+}
+.map-card-grade[data-grade="SS"] {
+  background: linear-gradient(#ffb15c, #e2461d);
+  box-shadow:
+    inset 0 1px 0 #fffc,
+    inset 0 -2px 2px #0003,
+    0 0 6px 2px #ff9a4aaa,
+    0 1px 1px #0006;
+}
+.map-card-grade[data-grade="SSS"] {
+  background: linear-gradient(
+    100deg,
+    #ff6fa8,
+    #ffd45e 25%,
+    #7be0a6 50%,
+    #6fc3ff 75%,
+    #b88cff
+  );
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -2px 2px #0003,
+    0 0 7px 2px #ffffffcc,
+    0 0 10px 3px #ffd45e99,
+    0 1px 1px #0006;
+  text-shadow:
+    0 0 2px #3a2060,
+    0 1px 0 #3a2060,
+    1px 0 0 #3a206099,
+    -1px 0 0 #3a206099;
+}
+
+/* S 以上：卡框加光暈，越高越亮 */
+.map-card[data-grade="S"] {
+  outline: 1px solid #f2c75c;
+  outline-offset: -1px;
+}
+.map-card[data-grade="SS"] {
+  outline: 2px solid #f2a24c;
+  outline-offset: -1px;
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 0 8px 1px #f2a24caa,
+    0 4px 6px #35251966;
+}
+.map-card[data-grade="SSS"] {
+  outline: 2px solid #fff3b0;
+  outline-offset: -1px;
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 0 6px 2px #fff,
+    0 0 12px 4px #ffd45e99,
+    0 0 16px 5px #b88cff66,
+    0 4px 6px #35251966;
+}
+
+.map-card > .battle-card-symbol {
+  width: 100%;
+  border: 0;
+  border-block: 2px solid var(--card-rim);
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 #ffffffb0;
+}
+.map-card > .battle-card-symbol::after {
+  display: none;
+}
+.map-card .battle-card-effect {
+  padding-inline: 2px;
+}
+
+.map-card.battle-card-thumbnail {
+  padding: 0;
+  border-width: 3px;
+  border-radius: 10px;
+}
+.map-card.battle-card-thumbnail .battle-card-art {
+  border-radius: 0;
+}
+
+.map-card.map-card-back {
+  --card-rim: #e9c66a;
+  padding: 0;
+  background:
+    radial-gradient(circle at 50% 42%, #2c8f98 0, #1d5f72 55%, #143b52), #1d5f72;
+}
+.map-card.map-card-back::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid #f6e2a0aa;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(45deg, #ffffff14 0 6px, transparent 6px 12px),
+    repeating-linear-gradient(-45deg, #ffffff14 0 6px, transparent 6px 12px);
+}
+.map-card.map-card-back img {
+  position: absolute;
+  inset: 24% 14%;
+  width: 72%;
+  height: auto;
+  filter: drop-shadow(0 3px 4px #0006);
+}
+
+.map-card-large {
+  width: 240px;
+  border-width: 4px;
+}
+.map-card-large .battle-card-heading {
+  font-size: 20px;
+  column-gap: 4px;
+  padding-inline: 8px;
+  padding-top: 2px;
+}
+.map-card-large .map-card-el {
+  width: 30px;
+  height: 30px;
+}
+.map-card-large .map-card-grade {
+  font-size: 16px;
+  padding: 3px 8px 2px;
+  min-width: 28px;
+}
+.map-card-large .battle-card-effect {
+  font-size: 15px;
+  white-space: normal;
+}
+.map-card-large .map-card-desc {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: #5b4630;
+  padding: 0 8px 3px;
+}
+
+.map-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+} /* 商店列標題：[卡名][等級]，無圖示 */
+.map-title-row .map-card-grade {
+  font-size: 0.8em;
+}
+
+/* 縮圖是 battle-card-symbol 本身：關掉原作的元素符號墊底 */
+.map-card.battle-card-symbol::after {
+  content: none;
+  display: none;
+}
+.map-card .battle-card-symbol::after {
+  content: none;
+  display: none;
+}
+
+.map-card-large[data-category="戰鬥"] .battle-card-heading {
+  font-size: 20px;
+}
+
+/* Keep the element fallback only when the face illustration failed. */
+.map-card[data-category="戰鬥"]
+  > .battle-card-symbol:not(:has(.battle-card-art))::after {
+  content: "";
+  display: block;
+}
+:is(.battle-view, .hunter-battle) .battle-card-face.map-card {
+  padding-inline: 0;
+}
+.battle-card-face.map-card:is(
+    [data-category="移動"],
+    [data-category="陷害"],
+    [data-category="防禦"]
+  ),
+.map-card.battle-card-thumbnail {
+  border-width: 4px;
+}
+:is(.battle-view, .hunter-battle)
+  .battle-card-face.map-card[aria-pressed="true"] {
+  background: linear-gradient(#fff4c4, #eeb75e);
+}
+.battle-card-face.map-card-large {
+  width: min(240px, 100%);
+  margin-inline: auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+.map-card .battle-card-effect {
+  font-size: clamp(7px, 14cqw, 13px);
+}
+.map-card-large .battle-card-effect {
+  font-size: 15px;
+}

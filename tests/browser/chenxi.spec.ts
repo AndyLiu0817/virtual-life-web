@@ -780,6 +780,7 @@ for (const [direction, viewport] of [
       await expect(
         page.getByRole("dialog", { name: "抽到戰鬥卡" }),
       ).toContainText("暴擊");
+      await capture(page, "card-draw");
       await expect
         .poll(async () => (await saved(page)).chenxi.hand)
         .toEqual([
@@ -926,7 +927,7 @@ for (const [direction, viewport] of [
         "現金+2,100 元",
         "靈獸經驗+22",
         "靈獸升級爍芯 升到 Lv2",
-        "獲得戰鬥卡暴擊",
+        "獲得戰鬥卡「暴擊」（D）",
         "追獵者弱點掌握一個弱點（1／3）",
       ]);
       await checkResult(page, viewport.height);

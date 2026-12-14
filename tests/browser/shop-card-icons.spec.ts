@@ -19,7 +19,7 @@ const elementFiles = {
 async function openShopCards(page: Page) {
   await jumpPolishTile(page, 15);
   const dialog = page.getByRole("dialog", { name: "晨曦道具店" });
-  await dialog.getByRole("button", { name: "卡片", exact: true }).click();
+  await dialog.getByRole("button", { name: "戰鬥卡", exact: true }).click();
   return dialog;
 }
 
@@ -32,17 +32,17 @@ async function expectCardRows(rows: Locator, ids: readonly CardId[]) {
   await expect(rows).toHaveCount(ids.length);
   for (const [index, id] of ids.entries()) {
     const row = rows.nth(index);
-    const { description, element, name, rarity } = battleCards[id];
+    const { description, element, name, grade } = battleCards[id];
     await expect(row).toHaveAttribute("data-card-id", id);
     await expect(row.locator("strong")).toHaveText(
-      `${name}・${element}・${rarity}`,
+      `${name}・${element}${grade}`,
     );
     await expect(row.getByText(description, { exact: true })).toBeVisible();
 
     const art = row.locator("img.battle-card-art");
     const badge = row.locator("img.battle-card-element");
     for (const [image, suffix] of [
-      [art, `/cards/${id}.webp`],
+      [art, `/battle-cards/${id}.webp`],
       [badge, `/elements/${elementFiles[element]}.webp`],
     ] as const) {
       const path = await image.evaluate(
@@ -158,21 +158,22 @@ for (const viewport of polishViewports) {
 
 test("商店與持有清單在卡圖或徽章載入失敗時顯示屬性圖形", async ({ page }) => {
   await page.route(
-    (url) => /\/(?:cards\/power|elements\/fire)\.webp$/.test(url.pathname),
+    (url) =>
+      /\/(?:battle-cards\/critical|elements\/fire)\.webp$/.test(url.pathname),
     (route) =>
       route.request().resourceType() === "image"
         ? route.abort()
         : route.continue(),
   );
   const save = bossFixture();
-  save.chenxi.hand = ["power", "berserk"];
+  save.chenxi.hand = ["critical", "spark"];
   await loadPolishSave(page, save);
   const shop = await openShopCards(page);
 
   async function expectFallback(dialog: Locator) {
     for (const [id, artCount] of [
-      ["power", 0],
-      ["berserk", 1],
+      ["critical", 0],
+      ["spark", 1],
     ] as const) {
       const row = dialog.locator(`[data-card-id="${id}"]`);
       const thumbnail = row.locator(".battle-card-thumbnail");
