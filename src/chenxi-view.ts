@@ -311,7 +311,9 @@ export function bindChenxiTurns(
     dialog.addEventListener("focusin", updatePreview, {
       signal: listeners.signal,
     });
-    dialog.addEventListener("pointerover", updatePreview, {
+    // Opening the dialog can put a button under the stationary pointer.
+    // Only pointer movement should take the preview away from keyboard focus.
+    dialog.addEventListener("pointermove", updatePreview, {
       signal: listeners.signal,
     });
     try {

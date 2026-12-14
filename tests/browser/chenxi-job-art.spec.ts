@@ -310,6 +310,11 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         exact: true,
       });
       await firefighter.focus();
+      // Layout can send a boundary event even when the pointer has not moved.
+      await prompt(page)
+        .locator(".actions button")
+        .first()
+        .dispatchEvent("pointerover");
       const img = prompt(page).locator(".chenxi-job-prompt-portrait");
       await decoded(
         img,
