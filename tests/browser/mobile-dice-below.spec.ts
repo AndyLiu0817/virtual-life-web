@@ -108,7 +108,6 @@ async function portraitLayout(page: Page) {
       hud: rect(hud),
       map: rect(document.querySelector(".board-map")!),
       roll: boxes("#roll"),
-      mapHand: boxes("#map-hand"),
       result,
       menu: boxes(".hud-menu-trigger"),
       area: boxes(".board-roll"),
@@ -119,7 +118,7 @@ async function portraitLayout(page: Page) {
     };
   });
   const { width, height } = page.viewportSize()!;
-  const { hud, map, roll, result, menu, area, avatar, mapHand } = layout;
+  const { hud, map, roll, result, menu, area, avatar } = layout;
   expect(result.top).toBeGreaterThanOrEqual(roll.bottom);
   expect(result.left + result.width / 2).toBeCloseTo(
     roll.left + roll.width / 2,
@@ -137,10 +136,19 @@ async function portraitLayout(page: Page) {
   expect(map.bottom).toBeLessThanOrEqual(hud.top);
   expect(area.top).toBeGreaterThanOrEqual(hud.top);
   expect(area.bottom).toBeLessThanOrEqual(hud.bottom);
-  expect(mapHand.left).toBeGreaterThanOrEqual(area.left);
-  expect(mapHand.right).toBeLessThanOrEqual(roll.left);
-  expect(mapHand.top).toBeLessThan(roll.bottom);
-  expect(mapHand.bottom).toBeGreaterThan(roll.top);
+  const originalDiceWidth = Math.min(
+    area.width,
+    Math.max(60, Math.min(width * 0.21, 88)),
+  );
+  expect(roll.width).toBeCloseTo(originalDiceWidth, 1);
+  expect(roll.height).toBeCloseTo(originalDiceWidth, 1);
+  expect(roll.top).toBe(area.top);
+  expect(roll.left + roll.width / 2).toBeCloseTo(area.left + area.width / 2, 1);
+  expect(roll.left).toBeGreaterThanOrEqual(0);
+  expect(roll.right).toBeLessThanOrEqual(width);
+  expect(roll.top).toBeGreaterThanOrEqual(0);
+  expect(roll.bottom).toBeLessThanOrEqual(height);
+  expect(area.height).toBeLessThanOrEqual(avatar.height);
   expect(hud.height).toBeLessThanOrEqual(210);
   expect(hud.bottom).toBeLessThanOrEqual(height);
   return layout;
@@ -164,7 +172,23 @@ for (const [width, height] of [
       const total = page.locator("#dice-total");
       await expect(total).toBeEmpty();
       const empty = await portraitLayout(page);
-      if (captureMobile) await capture(page, `${size}-empty`);
+      if (captureMobile) {
+        await capture(page, `${size}-empty`);
+        const menu = page.locator("#hud-menu");
+        const play = menu.locator("#map-hand");
+        await expect(play).toBeHidden();
+        await page.locator(".hud-menu-trigger").click();
+        await expect(play).toHaveAccessibleName("出牌・地圖卡 2 張");
+        await expect(play.locator("small")).toBeVisible();
+        await expect(play.locator("small")).toHaveText("2");
+        await capture(page, `${size}-menu`);
+        await play.click();
+        await expect(menu).toBeHidden();
+        await page
+          .getByRole("dialog", { name: "地圖卡手牌" })
+          .getByRole("button", { name: "關閉", exact: true })
+          .click();
+      }
 
       await rollToCard(page, "共 2 點");
       await expect(page.locator(".dice span")).toHaveText(["1", "1"]);

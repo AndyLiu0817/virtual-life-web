@@ -253,7 +253,19 @@ export function boardHud(root: HTMLElement, turns: number) {
   function placeTurn() {
     (portrait.matches ? summary : person).append(turnGroup);
   }
+  const mapHand = root.querySelector<HTMLButtonElement>("#map-hand");
+  const menuActions = menu.querySelector(".actions")!;
+  const roll = root.querySelector("#roll")!;
+  function placeMapHand() {
+    if (!mapHand) return;
+    if (portrait.matches) menuActions.prepend(mapHand);
+    else roll.before(mapHand);
+  }
+  mapHand?.addEventListener("click", () => {
+    if (portrait.matches) closeMenu();
+  });
   placeTurn();
+  placeMapHand();
   const badges = root.querySelectorAll<HTMLElement>(".hud-badges");
   const attached = status.querySelector<HTMLElement>(".hud-attached")!;
   const attachedHead = attached.querySelector<HTMLImageElement>("img")!;
@@ -456,6 +468,7 @@ export function boardHud(root: HTMLElement, turns: number) {
     closeMenu,
     reorient() {
       placeTurn();
+      placeMapHand();
       if (opener && !opener.getClientRects().length) closeMenu();
     },
   };

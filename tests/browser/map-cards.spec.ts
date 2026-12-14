@@ -18,6 +18,18 @@ const readSave = (page: Page) =>
 const trackPanel = (page: Page) =>
   page.getByRole("dialog", { name: "地圖卡手牌" });
 const playButton = (page: Page) => page.locator("#map-hand");
+async function openMapHand(page: Page) {
+  const { width, height } = page.viewportSize()!;
+  if (height > width) {
+    await page.locator(".hud-menu-trigger").click();
+    await expect(page.locator("#hud-menu #map-hand")).toBeVisible();
+  } else {
+    await expect(page.locator(".city-roll-actions #map-hand")).toBeVisible();
+  }
+  await playButton(page).click();
+  await expect(page.locator("#hud-menu")).toBeHidden();
+}
+
 async function bounds(locator: Locator) {
   const box = (await locator.boundingBox())!;
   const { width, height } = locator.page().viewportSize()!;
@@ -109,9 +121,8 @@ for (const viewport of sizes) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(viewport.width);
-      await bounds(playButton(page));
       await bounds(page.locator("#roll"));
-      await playButton(page).click();
+      await openMapHand(page);
       const panel = trackPanel(page);
       await bounds(panel);
       await expect(panel.locator("img")).toHaveCount(2);
@@ -164,7 +175,7 @@ for (const viewport of sizes) {
           (id: string) => id === "swiftshoes",
         ),
       ).toHaveLength(2);
-      await playButton(page).click();
+      await openMapHand(page);
       await arm();
       await page.locator("#roll").click();
       const draw = page.getByRole("dialog", { name: "抽到戰鬥卡" });
@@ -265,7 +276,7 @@ for (const viewport of sizes) {
       save.chenxi.mapHand = ["twinroll", "fixeddice"];
       await loadPolishSave(page, save);
       const play = async (name: RegExp) => {
-        await playButton(page).click();
+        await openMapHand(page);
         const panel = trackPanel(page);
         await panel.getByRole("button", { name }).click();
         await panel.getByRole("button", { name: "使用", exact: true }).click();
@@ -326,7 +337,7 @@ for (const viewport of sizes) {
       save.chenxi.hp = 1;
       await loadPolishSave(page, save);
       const confirm = async (name: RegExp) => {
-        await playButton(page).click();
+        await openMapHand(page);
         const panel = trackPanel(page);
         await panel.getByRole("button", { name }).click();
         await panel.getByRole("button", { name: "使用", exact: true }).click();
