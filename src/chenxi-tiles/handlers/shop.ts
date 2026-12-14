@@ -1,3 +1,10 @@
+import { gradeBadge } from "../../card-grade-view";
+import {
+  mapCards,
+  mapCardCategories,
+  type MapCardCategory,
+} from "../../data/map-cards";
+import { mapCardThumbnail } from "../../map-card-face";
 import { playEffect } from "../../audio";
 import { cardThumbnail, removeFailedCardImage } from "../../battle-card-face";
 import { cardSummary } from "../../battle-view";
@@ -7,6 +14,7 @@ import {
   buyPrice,
   buyProduct,
   drawShopCards,
+  drawShopMapCards,
   gearStock,
   originalPrice,
   purchaseRestriction,
@@ -24,6 +32,10 @@ import type { ChenxiTileHandler } from "../registry";
 function productInfo(product: Product) {
   if (product.kind === "card")
     return `<div class="chenxi-a-product has-icon" data-card-id="${product.id}">${cardThumbnail(product.id)}${cardSummary(product.id)}</div>`;
+  if (product.kind === "mapCard") {
+    const { name, grade, description } = mapCards[product.id];
+    return `<div class="chenxi-a-product has-icon" data-map-card-id="${product.id}">${mapCardThumbnail(product.id)}<strong class="map-title-row">${name}${gradeBadge(grade)}</strong><span>${description}</span></div>`;
+  }
   if (product.kind === "heal") {
     const item = shopItems[product.id];
     const detail =
@@ -55,16 +67,18 @@ export default {
       "晨曦道具店",
       "chenxi-a-shop",
     );
-    const tabs = ["回復道具", "裝備", "卡片"];
+    const tabs = ["回復道具", "裝備", "戰鬥卡", "地圖卡"];
     const shelves: Product[][] = [
       recoveryStock,
       [...gearStock].sort(
         (a, b) => ("level" in a ? a.level : 0) - ("level" in b ? b.level : 0),
       ),
       drawShopCards().map((id) => ({ kind: "card", id })),
+      drawShopMapCards().map((id) => ({ kind: "mapCard", id })),
     ];
     let tab = 0;
     let selling = false;
+    let category: MapCardCategory | "全部" = "全部";
     let products: Product[] = [];
     dialog.innerHTML = `<header class="chenxi-a-header"><div class="chenxi-shop-heading"><div><h2>晨曦道具店</h2><p class="chenxi-a-cash" aria-live="polite"></p></div></div>
       <div class="chenxi-a-buttons"><button data-sell>賣出</button><form method="dialog"><button>離開</button></form></div></header>
@@ -100,9 +114,27 @@ export default {
         );
       products = selling
         ? gearStock.filter((product) => availableToSell(save, product) > 0)
-        : shelves[tab];
+        : shelves[tab].filter(
+            (product) =>
+              product.kind !== "mapCard" ||
+              category === "全部" ||
+              mapCards[product.id].category === category,
+          );
+      const filtering = !selling && tab === 3;
+      const filters = filtering
+        ? `<div class="chenxi-shop-filters" aria-label="地圖卡類別">${[
+            "全部",
+            ...mapCardCategories,
+          ]
+            .map(
+              (value) =>
+                `<button data-map-filter="${value}" aria-pressed="${value === category}">${value}</button>`,
+            )
+            .join("")}</div>`
+        : "";
       stock.innerHTML =
-        products
+        filters +
+        (products
           .map((product, index) => {
             const original = originalPrice(product)!;
             const price = buyPrice(save.chenxi.job, product)!;
@@ -116,7 +148,10 @@ export default {
           <div>${priceText}・持有 ${quantity(save, product)}</div>
           <button data-product="${index}" ${reason ? "disabled" : ""}>${reason || (selling ? "賣出" : "購買")}</button></article>`;
           })
-          .join("") || "<p>目前沒有可賣回的裝備。</p>";
+          .join("") ||
+          (filtering
+            ? "<p>這個類別目前沒有上架商品</p>"
+            : "<p>目前沒有可賣回的裝備。</p>"));
     }
 
     dialog.addEventListener("click", (event) => {
@@ -127,6 +162,18 @@ export default {
         if (button.dataset.tab !== undefined) tab = Number(button.dataset.tab);
         stock.scrollTop = 0;
         render();
+        nav
+          .querySelector('[aria-pressed="true"]')
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      } else if (button.dataset.mapFilter) {
+        category = button.dataset.mapFilter as typeof category;
+        stock.scrollTop = 0;
+        render();
+        stock
+          .querySelector<HTMLButtonElement>(
+            '[data-map-filter][aria-pressed="true"]',
+          )
+          ?.focus({ preventScroll: true });
       } else if (button.dataset.product !== undefined) {
         const save = getSave();
         const product = products[Number(button.dataset.product)];

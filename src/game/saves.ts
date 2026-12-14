@@ -29,6 +29,13 @@ import { allowsAssists, attemptSchema } from "./questions";
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
 
+import { isCardId } from "../data/battle-cards";
+import {
+  mapCardsDefaults,
+  mapCardsSchema,
+  mapHandSchema,
+} from "./map-card-schema";
+
 export const SAVE_VERSION = 1;
 export const SLOT_NAMES = [
   "自動存檔",
@@ -178,7 +185,12 @@ const saveFields = z.object({
       party: z.array(partyBeastSchema).default([]),
       beastSeq: count.default(0),
       hp: count.nullable().default(null),
-      hand: z.array(z.string()).default([]),
+      hand: z
+        .array(z.string())
+        .default([])
+        .transform((ids): string[] => ids.filter(isCardId)),
+      mapHand: mapHandSchema,
+      mapCards: mapCardsSchema.default(mapCardsDefaults),
       battles: battleCounts.prefault({}),
       weaknesses: count.max(3).default(0),
       job: jobName.default(freshman),

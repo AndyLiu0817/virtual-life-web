@@ -17,6 +17,14 @@ type Music =
   | `board_${"junior" | "high" | "university" | "chenxi"}`
   | `mg_${"rhythm" | "memory" | "math" | "shoot" | "whack" | "diff" | "catch" | "stack"}`;
 type Effect =
+  | "card_draw"
+  | "card_move"
+  | "card_teleport"
+  | "card_trap"
+  | "card_freeze"
+  | "card_block"
+  | "card_reflect"
+  | "card_stamp"
   | Extract<BossAudio, `sfx_${string}`>
   | "dice_roll"
   | "pawn_step"

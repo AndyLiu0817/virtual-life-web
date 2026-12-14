@@ -255,7 +255,7 @@ export async function playBossBattle(
                     (blocked
                       ? preview.reason
                       : (bossCardCopy[id] ?? card.description));
-                  return `<button class="battle-card-face" type="button" data-hunter-card="${index}" data-card-id="${id}" data-element="${card.element}" aria-label="${card.name}・${card.element}${borrowed ? "・借" : ""}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-rim:${cardRim[card.element]}">
+                  return `<button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-hunter-card="${index}" data-card-id="${id}" data-element="${card.element}" aria-label="${card.name}・${card.element}・${card.grade}${borrowed ? "・借" : ""}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-rim:${cardRim[card.element]}">
                   ${cardFace(id, borrowed, pressed, id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : undefined)}
                 </button>`;
                 })

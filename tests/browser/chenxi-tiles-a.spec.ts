@@ -150,7 +150,7 @@ for (const [orientation, viewport] of [
       await buy("爪套 Lv1");
       await buy("武器 Lv1");
       await buy("武器 Lv2");
-      await by(page, "卡片").click();
+      await by(page, "戰鬥卡").click();
       await expect(shop.locator("article")).toHaveCount(shopCards.count);
       await capture(page, "06-shop-cards");
       await shop.locator("header [data-sell]").click();

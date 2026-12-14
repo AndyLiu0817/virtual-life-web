@@ -1,10 +1,6 @@
+import { cardPrices } from "../src/data/card-grades";
 import { describe, expect, it } from "vitest";
-import {
-  battleCards,
-  cardIds,
-  drawBattleCard,
-  type CardId,
-} from "../src/data/battle-cards";
+import { battleCards, cardIds, type CardId } from "../src/data/battle-cards";
 import { beastStats, type Element } from "../src/data/beasts";
 import { jobs } from "../src/data/chenxi-jobs";
 import {
@@ -253,30 +249,10 @@ describe("遭遇與掉落", () => {
       beastStats("shuoxin", 1),
     );
   });
-
-  it("抽卡稀有度分界只包含指定 16 張", () => {
-    const drawn = new Set<CardId>();
-    for (const [roll, rarity] of [
-      [0, "普通"],
-      [0.699, "普通"],
-      [0.7, "稀有"],
-      [0.949, "稀有"],
-      [0.95, "傳說"],
-    ] as const) {
-      for (let i = 0; i < 100; i++) {
-        const draw = [roll, i / 100];
-        const id = drawBattleCard(() => draw.shift()!);
-        expect(battleCards[id].rarity).toBe(rarity);
-        drawn.add(id);
-      }
-    }
-    expect(drawn).toEqual(new Set(cardIds));
-    expect(drawn.size).toBe(16);
-  });
 });
 
 describe("戰鬥卡", () => {
-  it("發 8 張，收藏優先且借用牌不重複或包含傳說、禁用卡", () => {
+  it("發 8 張，收藏優先且借用牌不重複或包含 S 以上、禁用卡", () => {
     const collection = [
       "wall",
       "wall",
@@ -299,7 +275,9 @@ describe("戰鬥卡", () => {
     expect(new Set(loans).size).toBe(3);
     expect(
       loans.every(
-        (id) => !collection.includes(id) && battleCards[id].rarity !== "傳說",
+        (id) =>
+          !collection.includes(id) &&
+          cardPrices[battleCards[id].grade] !== undefined,
       ),
     ).toBe(true);
     expect(dealHand([], zero, restrictions).map(({ id }) => id)).not.toContain(
@@ -427,6 +405,7 @@ describe("戰鬥卡", () => {
       "critical",
       "wall",
       "wall",
+      "combo",
     ]);
     playIds(battle, "power", "power");
     expect(battle.currentAttack).toBe(42);
@@ -447,14 +426,14 @@ describe("戰鬥卡", () => {
     const aid = battleWith(["firstaid"], { hp: 20 });
     playIds(aid, "firstaid");
     expect(aid.hp).toBe(60);
-    const all = battleWith(["allheal", "drain"], { hp: 20 });
+    const all = battleWith(["allheal", "drain", "combo"], { hp: 20 });
     playIds(all, "allheal");
     expect(all.hp).toBe(38);
     playIds(all, "drain");
     playIds(all, "combo");
     expect(all.hp).toBe(8);
     const drain = battleWith(
-      ["drain", "drain"],
+      ["drain", "drain", "combo"],
       { hp: 20 },
       { attack: 0, defense: 0 },
     );
@@ -637,7 +616,11 @@ describe("必殺技", () => {
       "旋風快刀 −166",
       "旋風快刀 −166",
     ]);
-    const priority = battleWith(fuel, { job: "時空行者" }, { speed: 999 });
+    const priority = battleWith(
+      [...fuel, "combo", "combo"],
+      { job: "時空行者" },
+      { speed: 999 },
+    );
     special(priority);
     expect(priority.log[0]).toContain("時間遲滯");
     expect(priority.log.at(-1)).toContain("黑幫手下甲");
@@ -694,7 +677,7 @@ describe("必殺技", () => {
 describe("戰後結算與地圖技", () => {
   it("勝利獎勵、掉卡門檻、經驗連升、弱點上限、自動七成", () => {
     const manual = new Battle(
-      { ...withCity({ weaknesses: 3 }), turn: 5 },
+      { ...withCity({ weaknesses: 3, hand: ["combo"] }), turn: 5 },
       { ...target, hp: 1 },
       half,
     );
@@ -702,7 +685,7 @@ describe("戰後結算與地圖技", () => {
     expect(settleBattle(manual, () => 0.199)).toMatchObject({
       cash: 1000,
       xp: 12,
-      drop: "firstaid",
+      drop: { kind: "battle", id: "initiative" },
       save: {
         chenxi: {
           weaknesses: 3,
@@ -744,11 +727,11 @@ describe("戰後結算與地圖技", () => {
     expect(lose("社會新鮮人", 0).save.cash).toBe(0);
     expect(lose("社工").penalty).toBe(0);
     expect(lose("業務")).toMatchObject({ bonus: 1000, save: { cash: 1903 } });
-    const photo = battleWith([], { job: "攝影師", beast }, { hp: 1 });
+    const photo = battleWith(["combo"], { job: "攝影師", beast }, { hp: 1 });
     playIds(photo, "combo");
     expect(settleBattle(photo).xp).toBe(18);
     expect(battleWith([], { job: "特勤警察", hp: 50 }).hp).toBe(72);
-    const psychologist = battleWith([], { job: "心理師" });
+    const psychologist = battleWith(["combo"], { job: "心理師" });
     playIds(psychologist, "combo");
     expect(psychologist.hp).toBe(103);
   });

@@ -1,0 +1,196 @@
+.city-roll-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#map-hand,
+#map-armed {
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+#map-hand {
+  position: relative;
+  min-height: 44px;
+  padding-inline: 5px;
+}
+
+#map-hand:disabled {
+  filter: grayscale(1);
+}
+
+#map-hand small {
+  position: absolute;
+  inset: -8px -3px auto auto;
+  min-width: 1.3em;
+  border-radius: 1em;
+  background: #174952;
+  color: white;
+  text-align: center;
+}
+
+#map-armed {
+  position: absolute;
+  inset: auto 0 100% auto;
+  z-index: 2;
+  font-size: 0.8rem;
+}
+
+.hud-rival-cards {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 0.5em;
+  white-space: nowrap;
+}
+
+.map-card-back {
+  position: relative;
+  display: inline-block;
+  width: 14px;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--card-rim);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.hud-rival-cards .map-card-back::before {
+  inset: 2px;
+  border-width: 1px;
+  border-radius: 2px;
+}
+
+.map-hand {
+  box-sizing: border-box;
+  width: min(760px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  border: 2px solid #a48661;
+  border-radius: 20px;
+  padding: 14px;
+  color: #253f40;
+  background: #fff9eb;
+  box-shadow: 0 14px 42px #19252866;
+}
+
+.map-hand[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.map-hand::backdrop {
+  background: #101e2d80;
+}
+.map-hand header,
+.map-hand nav,
+.map-hand-detail div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-hand header {
+  justify-content: space-between;
+}
+.map-hand h2,
+.map-hand p {
+  margin: 0;
+}
+.map-hand h2 {
+  font-size: 1.2rem;
+}
+.map-hand button:not(.map-hand-card),
+.map-hand select {
+  border: 1px solid #96aca0;
+  border-radius: 8px;
+  background: #e7efe5;
+  color: #264b43;
+  padding: 6px 10px;
+  min-height: 36px;
+}
+.map-hand button[aria-pressed="true"]:not(.map-hand-card) {
+  background: #245950;
+  color: white;
+}
+.map-hand button:disabled {
+  opacity: 0.6;
+}
+
+.map-hand-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  overflow: auto;
+  padding: 5px;
+}
+.map-hand-card {
+  position: relative;
+  width: min(100%, 110px);
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.map-hand-card[aria-pressed="true"] {
+  outline: 2px solid #147d76;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.map-hand-card:has([data-category="陷害"], [data-category="防禦"]) .map-card {
+  filter: grayscale(1) brightness(0.88);
+}
+.map-hand-count {
+  position: absolute;
+  right: 4px;
+  bottom: 21px;
+  z-index: 3;
+  border-radius: 9px;
+  padding-inline: 0.4em;
+  color: #fff;
+  background: #184853;
+  font-size: 0.75rem;
+}
+.map-hand-detail {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #c7d4c3;
+}
+.map-hand .map-hand-flight {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .map-hand {
+    width: 100%;
+    max-width: none;
+    height: 60dvh;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .map-hand[open] {
+    animation: map-hand-rise 180ms ease-out;
+  }
+  .map-hand-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-hand[open] {
+    animation: none;
+  }
+}
+
+@keyframes map-hand-rise {
+  from {
+    transform: translateY(100%);
+  }
+}

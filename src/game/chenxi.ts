@@ -1,3 +1,5 @@
+import { drawMapCard, grantCard } from "./card-draw";
+import { mapCardsDefaults } from "./map-card-schema";
 import { bossDefaults, resultDefaults } from "./boss-schema";
 import { growBeastsAtStart } from "./beast-growth";
 import { chenxiStocks } from "../data/chenxi-stocks";
@@ -47,6 +49,10 @@ export function enterChenxi(save: Save): Save {
     updatedAt: new Date().toISOString(),
     chenxi: {
       ...battleDefaults(),
+      mapHand: save.chenxiStart
+        ? [...save.chenxi.mapHand]
+        : ["swiftshoes", "shield", ...save.chenxi.mapHand],
+      mapCards: mapCardsDefaults(),
       job: freshman,
       jobLevel: 1 as const,
       history: {},
@@ -358,7 +364,7 @@ export function buyOutRival(save: Save, tile: number, lawyerLetter = false) {
 // 之後由影的現金帳戶接手：過路費與強制收購款都歸原持有者。
 export const onRivalPaid = (_owner: string, _amount: number): void => {};
 
-export function chenxiStep(save: Save, steps: number) {
+export function chenxiStep(save: Save, steps: number, random = Math.random) {
   const move = walkStep(chenxiBoard, save, steps);
   const reward =
     move.save.boardTile === chenxiBoard.start && save.chenxi.job === "創業家"
@@ -377,7 +383,9 @@ export function chenxiStep(save: Save, steps: number) {
     for (const stat of Object.keys(STAT_LABELS) as Stat[])
       updated = changeValue(updated, stat, spouseBonus).save;
   }
-  return { ...move, reward, spouseBonus, beastLevelUps, save: updated };
+  const card = atStart ? drawMapCard(random, true) : null;
+  if (card) updated = grantCard(updated, { kind: "map", id: card });
+  return { ...move, reward, spouseBonus, beastLevelUps, card, save: updated };
 }
 
 export function metroDestination(tile: number) {
@@ -410,7 +418,7 @@ export function finishChenxiTurn(save: Save): Save {
     ...save,
     turn: save.turn + 1,
     cash: save.cash + spouseSalary(save),
-    chenxi: { ...save.chenxi, hp: turnHp(save) },
+    chenxi: { ...save.chenxi, hp: turnHp(save), mapCards: mapCardsDefaults() },
     deity:
       activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,
     updatedAt: new Date().toISOString(),

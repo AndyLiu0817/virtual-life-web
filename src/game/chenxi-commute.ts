@@ -1,4 +1,4 @@
-import { drawBattleCard } from "../data/battle-cards";
+import { drawCard, grantCard } from "./card-draw";
 import { commuteRewards, commuteRush as rules } from "../data/chenxi-story";
 import { boostActivityReward, changeValue } from "./deities";
 import type { Save } from "./saves";
@@ -108,17 +108,14 @@ export function settleCommute(save: Save, tier: Tier, random = Math.random) {
     "fitness",
     boostActivityReward(save, reward.fitness * scale),
   );
-  const card = reward.card ? drawBattleCard(random) : null;
+  const card = reward.card ? drawCard(random) : null;
   return {
     cash,
     fitness: fitness.change.amount,
     card,
     save: {
-      ...fitness.save,
+      ...(card ? grantCard(fitness.save, card) : fitness.save),
       cash: save.cash + cash,
-      chenxi: card
-        ? { ...save.chenxi, hand: [...save.chenxi.hand, card] }
-        : save.chenxi,
     },
   };
 }

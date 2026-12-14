@@ -1,7 +1,10 @@
+import { gradeBadge, headingSize } from "./card-grade-view";
+import { cardIds } from "./data/battle-cards";
 import { cardArt, elementIcon } from "./battle-card-art";
 import { battleCards, type CardId } from "./data/battle-cards";
 import type { Element } from "./data/beasts";
 import "./battle-card-face.css";
+import "./map-card.css";
 
 export const cardRim: Record<Element, string> = {
   火: "#a84e30",
@@ -13,26 +16,11 @@ export const cardRim: Record<Element, string> = {
 };
 
 // Card faces use short labels; the selected-card bubble keeps the full effect.
-export const shortEffects: Record<CardId, string> = {
-  power: "攻×2",
-  berserk: "攻+50%",
-  critical: "攻×1.5",
-  firstaid: "回50%",
-  allheal: "回30%",
-  drain: "吸30%",
-  initiative: "先出手",
-  dodge: "躲一次",
-  combo: "攻兩次",
-  resonance: "靈獸合擊",
-  seal: "封印一次",
-  charge: "萬用屬性",
-  scan: "敵防減半",
-  wall: "防×2",
-  escape: "撤退",
-  swap: "魔王戰限定",
-};
+export const shortEffects = Object.fromEntries(
+  cardIds.map((id) => [id, battleCards[id].short]),
+) as Record<CardId, string>;
 
-function artImage(src: string, className: string) {
+export function artImage(src: string, className: string) {
   return src
     ? `<img class="${className}" src="${src}" alt="" aria-hidden="true" loading="eager" decoding="async">`
     : "";
@@ -52,7 +40,9 @@ export function removeFailedCardImage(event: Event) {
   const image = event.target;
   if (
     image instanceof HTMLImageElement &&
-    image.matches(".battle-card-art, .battle-card-element")
+    image.matches(
+      ".battle-card-art, .battle-card-element, .map-card-el, .map-card-back-art",
+    )
   )
     image.remove();
 }
@@ -63,10 +53,10 @@ export function cardFace(
   pressed = false,
   effect = shortEffects[id],
 ) {
-  const { name, element } = battleCards[id];
-  return `<span class="battle-card-heading"><i>${element}</i><strong>${name}</strong></span>
+  const { name, element, grade } = battleCards[id];
+  return `<span class="battle-card-heading" ${headingSize(name, grade)}><img class="map-card-el" src="${elementIcon(element)}" alt="${element}" loading="eager" decoding="async"><strong>${name}</strong>${gradeBadge(grade)}</span>
     <span class="battle-card-symbol" data-element="${element}" aria-hidden="true">
-      ${cardImages(id, element)}
+      ${artImage(cardArt(id), "battle-card-art")}
       <span class="battle-card-markers">
         ${borrowed ? '<span class="battle-card-loan">借</span>' : ""}
         ${pressed ? '<span class="battle-card-check"></span>' : ""}

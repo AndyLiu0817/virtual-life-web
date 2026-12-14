@@ -232,3 +232,31 @@
   column-gap: 0.65rem;
   align-items: center;
 }
+
+.chenxi-a-shop nav:not([hidden]) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.chenxi-a-shop nav button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.chenxi-shop-filters {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chenxi-shop-filters button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.chenxi-shop-filters button[aria-pressed="true"] {
+  background: #2c5549;
+  color: white;
+}

@@ -2,7 +2,7 @@ import type { CardId } from "./data/battle-cards";
 import type { Element } from "./data/beasts";
 
 const urls = import.meta.glob<string>(
-  ["../art/battle/cards/*.webp", "../art/battle/elements/*.webp"],
+  ["../art/battle-cards/*.webp", "../art/battle/elements/*.webp"],
   { eager: true, query: "?url&no-inline", import: "default" },
 );
 
@@ -15,7 +15,7 @@ const elementFiles: Record<Exclude<Element, "傳說">, string> = {
 };
 
 export function cardArt(id: CardId): string {
-  return urls[`../art/battle/cards/${id}.webp`] ?? "";
+  return urls[`../art/battle-cards/${id}.webp`] ?? "";
 }
 
 export function elementIcon(element: Element): string {

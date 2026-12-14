@@ -16,7 +16,13 @@ import type { Save } from "./saves";
 
 const { cards, skillEffects } = bossTuning;
 export type BeastAction = "basic" | "skill";
-const damagingCards = new Set<CardId>(["combo", "resonance"]);
+const damagingCards = new Set<CardId>([
+  "combo",
+  "resonance",
+  "spark",
+  "blaze",
+  "judgment",
+]);
 
 export function hashBossSeed(text: string) {
   let seed = 2166136261;
@@ -220,7 +226,7 @@ export class BossBattle {
     );
     this.state.hp.enemy[target] -= dealt;
     this.log.push(`${label} −${dealt}`);
-    this.heal((dealt * this.sum("drain")) / this.ally.hp);
+    this.heal((dealt * (this.factor("drain") - 1)) / this.ally.hp);
     return dealt;
   }
 
@@ -281,6 +287,7 @@ export class BossBattle {
   }
 
   private useCard(id: CardId, target: typeof this.active) {
+    const remainingBattle = Number.MAX_SAFE_INTEGER - this.state.round;
     this.log.push(battleCards[id].name);
     switch (id) {
       case "power":
@@ -321,6 +328,60 @@ export class BossBattle {
         break;
       case "scan":
         this.set(id, "break", cards.scan, cards.scanTurns);
+        break;
+      case "spark":
+        this.strike(target, "星火", 1);
+        break;
+      case "scorch":
+        this.set(id, "break", 0.3, 3);
+        break;
+      case "blaze":
+        this.strike(target, "爆燃", 3);
+        this.set(id, "defense", -0.3, remainingBattle);
+        break;
+      case "spring":
+        this.heal(0.15);
+        break;
+      case "tideguard":
+        this.set(id, "defense", 0.5, remainingBattle);
+        break;
+      case "fullmoon":
+        this.heal(0.6);
+        this.set(id, "dodge", 1);
+        break;
+      case "vines":
+        this.set(id, "slow", 0.3, 3);
+        break;
+      case "galestep":
+        this.set(id, "priority", 1);
+        this.set(id, "dodge", 1);
+        break;
+      case "worldtree":
+        this.heal(0.25);
+        this.set(id, "drain", 0.3, remainingBattle);
+        break;
+      case "rockskin":
+        this.set(id, "defense", 0.3, remainingBattle);
+        break;
+      case "unyield":
+        if (!this.sum("survived"))
+          this.set("special", "survive", 1, remainingBattle);
+        break;
+      case "earthward":
+        this.set(id, "defense", 1.5, remainingBattle);
+        this.set(id, "dodge", 1);
+        break;
+      case "paralyze":
+        this.state.sealedActions = Math.max(1, this.state.sealedActions);
+        this.set(id, "slow", 0.3, 3);
+        break;
+      case "thunderrush":
+        this.set(id, "boost", 0.3, remainingBattle);
+        this.set(id, "priority", 1);
+        break;
+      case "judgment":
+        this.strike(target, "天雷審判", 4);
+        this.set(id, "break", battleTuning.maxBreak, 3);
         break;
       case "wall":
         this.set(id, "defense", cards.wall - 1);

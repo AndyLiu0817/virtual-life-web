@@ -1,3 +1,6 @@
+import { gradeBadge } from "./card-grade-view";
+import { mapCardFace } from "./map-card-face";
+import { drawnCard, drawnCardName, type CardDraw } from "./game/card-draw";
 import { beastLabel } from "./game/beast-party";
 import { shadowActionFrames, shadowBeastSprite } from "./shadow-beast-art";
 import { showPartyGrowth } from "./beast-evolution";
@@ -93,7 +96,7 @@ export function chooseBeast(parent: HTMLElement) {
 
 export function cardSummary(id: CardId) {
   const card = battleCards[id];
-  return `<strong style="--element:${color(card.element)}">${card.name}・${card.element}・${card.rarity}</strong><span>${card.description}</span>`;
+  return `<strong style="--element:${color(card.element)}" class="map-title-row">${card.name}・${card.element}${gradeBadge(card.grade)}</strong><span>${card.description}</span>`;
 }
 
 export function showHand(parent: HTMLElement, hand: string[]) {
@@ -111,9 +114,16 @@ export function showHand(parent: HTMLElement, hand: string[]) {
   openAudioDialog(dialog);
 }
 
-export function showCardDraw(parent: HTMLElement, id: CardId) {
-  const dialog = modal(parent, "抽到戰鬥卡");
-  dialog.innerHTML = `<main class="battle-panel"><h2>抽到戰鬥卡</h2><div class="battle-drawn-card battle-card-face" data-card-id="${id}" data-element="${battleCards[id].element}" style="--card-rim:${cardRim[battleCards[id].element]}">${cardFace(id)}</div><p>${battleCards[id].description}</p><form method="dialog"><button autofocus>確定</button></form></main>`;
+export function showCardDraw(parent: HTMLElement, draw: CardDraw) {
+  const label = draw.kind === "battle" ? "抽到戰鬥卡" : "抽到地圖卡";
+  const dialog = modal(parent, label);
+  const card = drawnCard(draw);
+  const face =
+    draw.kind === "battle"
+      ? `<div class="battle-drawn-card battle-card-face map-card map-card-large" data-category="戰鬥" data-grade="${card.grade}" data-card-id="${draw.id}" data-element="${battleCards[draw.id].element}" style="--card-rim:${cardRim[battleCards[draw.id].element]}">${cardFace(draw.id)}</div><p>${card.description}</p>`
+      : mapCardFace(draw.id, true);
+  dialog.innerHTML = `<main class="battle-panel"><h2>${label}</h2>${face}<p>獲得${drawnCardName(draw)}</p><form method="dialog"><button autofocus>確定</button></form></main>`;
+  playEffect("card_draw");
   return new Promise<void>((resolve) => {
     dialog.addEventListener(
       "close",
@@ -153,7 +163,11 @@ function resultRows(battle: Battle, result: Settlement) {
   if (companionXp) rows.push(["隊員經驗", `各 +${companionXp}`]);
   for (const { beast } of levelUps)
     rows.push(["靈獸升級", `${beastLabel(save, beast)} 升到 Lv${beast.level}`]);
-  if (drop) rows.push(["獲得戰鬥卡", battleCards[drop].name]);
+  if (drop)
+    rows.push([
+      drop.kind === "battle" ? "獲得戰鬥卡" : "獲得地圖卡",
+      drawnCardName(drop),
+    ]);
   if (battle.outcome === "win" && !battle.enemy.species)
     rows.push([
       "追獵者弱點",
@@ -382,7 +396,7 @@ function renderBattle(
                 const slot = index % 4;
                 return `<div class="battle-card-slot">
                 ${!specialReady && pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" data-column="${slot}">${hint}</span>` : ""}
-                <button class="battle-card-face" type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" data-card-id="${id}" style="--card-rim:${cardRim[card.element]}">
+                <button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${card.grade}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" data-card-id="${id}" style="--card-rim:${cardRim[card.element]}">
                   ${cardFace(id, borrowed, pressed)}
                 </button></div>`;
               })
@@ -573,7 +587,10 @@ function renderBattle(
 
     function finishRound(focus?: string, animated = false) {
       window.clearTimeout(cueTimer);
-      if (battle.outcome) result = settle();
+      if (battle.outcome && !result) {
+        result = settle();
+        if (result.drop) playEffect("card_draw");
+      }
       displayedHealth = battle;
       if (!battle.outcome) timeLeft = roundLimit;
       render(focus);

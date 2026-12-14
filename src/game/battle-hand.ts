@@ -1,3 +1,4 @@
+import { cardPrices } from "../data/card-grades";
 import {
   battleCards,
   cardIds,
@@ -18,8 +19,19 @@ export const wildCardHint = "需要搭配同屬性卡";
 const manualOnlyCards = new Set<CardId>(["escape", "swap"]);
 const canPlayAlone = ({ id }: HandCard) =>
   id !== "charge" && !manualOnlyCards.has(id);
-const damageCards = new Set<CardId>(["combo", "resonance"]);
-const attackBoosts = new Set<CardId>(["power", "berserk", "critical"]);
+const damageCards = new Set<CardId>([
+  "combo",
+  "resonance",
+  "spark",
+  "blaze",
+  "judgment",
+]);
+const attackBoosts = new Set<CardId>([
+  "power",
+  "berserk",
+  "critical",
+  "thunderrush",
+]);
 
 function shuffled<T>(items: T[], random: () => number) {
   const result = [...items];
@@ -52,7 +64,9 @@ export function dealHand(
 
   const loanPool = cardIds.filter(
     (id) =>
-      !dealt.has(id) && !restrictions[id] && battleCards[id].rarity !== "傳說",
+      !dealt.has(id) &&
+      !restrictions[id] &&
+      cardPrices[battleCards[id].grade] !== undefined,
   );
   const loans = shuffled(loanPool, random);
   if (

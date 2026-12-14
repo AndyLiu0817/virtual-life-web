@@ -1,3 +1,4 @@
+import { drawCard, type CardDraw } from "./card-draw";
 import { partyTuning } from "../data/beast-party";
 import { getParty, withParty } from "./beast-party";
 import { shopItems } from "../data/chenxi-economy";
@@ -8,7 +9,7 @@ import {
   heroMaxHp,
 } from "./chenxi-gear";
 import { isBattleItem, type BattleItem } from "./chenxi-items";
-import { battleCards, drawBattleCard, type CardId } from "../data/battle-cards";
+import { battleCards, type CardId } from "../data/battle-cards";
 import { battleTuning as tuning } from "../data/battle-tuning";
 import {
   beastRank,
@@ -183,7 +184,13 @@ export function encounter(save: Save, random = Math.random): Enemy {
   return wildBeastEnemy(species, level);
 }
 
-const damagingCards = new Set<CardId>(["combo", "resonance"]);
+const damagingCards = new Set<CardId>([
+  "combo",
+  "resonance",
+  "spark",
+  "blaze",
+  "judgment",
+]);
 const persistentCards = new Set<CardId>([
   "power",
   "berserk",
@@ -191,6 +198,12 @@ const persistentCards = new Set<CardId>([
   "initiative",
   "scan",
   "wall",
+  "blaze",
+  "tideguard",
+  "rockskin",
+  "worldtree",
+  "earthward",
+  "thunderrush",
 ]);
 
 export class Battle {
@@ -404,11 +417,13 @@ export class Battle {
   }
 
   private useCard(id: CardId) {
+    const lastPlayed = this.appliedCards.get(id);
+    const firstUse = lastPlayed === undefined;
     if (persistentCards.has(id)) {
-      const lastPlayed = this.appliedCards.get(id);
+      if (lastPlayed === this.round) return;
       if (
-        lastPlayed === this.round ||
-        (lastPlayed !== undefined && id !== "scan")
+        !firstUse &&
+        !["scan", "worldtree", "earthward", "thunderrush", "blaze"].includes(id)
       )
         return;
       this.appliedCards.set(id, this.round);
@@ -452,6 +467,57 @@ export class Battle {
         break;
       case "scan":
         this.setModifier(id, "break", 0.5, 3);
+        break;
+      case "spark":
+        this.strike("星火", this.hero.attack, 1);
+        break;
+      case "scorch":
+        this.setModifier(id, "break", 0.3, 3);
+        break;
+      case "blaze":
+        this.strike("爆燃", this.hero.attack, 3);
+        if (firstUse) this.defenseFactor *= 0.7;
+        break;
+      case "spring":
+        this.heal(this.hero.hp * 0.15);
+        break;
+      case "tideguard":
+        this.defenseFactor *= 1.5;
+        break;
+      case "fullmoon":
+        this.heal(this.hero.hp * 0.6);
+        this.dodge = true;
+        break;
+      case "vines":
+        this.setModifier(id, "slow", 0.3, 3);
+        break;
+      case "galestep":
+        this.dodge = true;
+        break;
+      case "worldtree":
+        this.heal(this.hero.hp * 0.25);
+        if (firstUse) this.drainRate += (1 + this.drainRate) * 0.3;
+        break;
+      case "rockskin":
+        this.defenseFactor *= 1.3;
+        break;
+      case "unyield":
+        this.survive = !this.survived;
+        break;
+      case "earthward":
+        if (firstUse) this.defenseFactor *= 2.5;
+        this.dodge = true;
+        break;
+      case "paralyze":
+        this.seal = true;
+        this.setModifier(id, "slow", 0.3, 3);
+        break;
+      case "thunderrush":
+        if (firstUse) this.attackFactor *= 1.3;
+        break;
+      case "judgment":
+        this.strike("天雷審判", this.hero.attack, 4);
+        this.setModifier(id, "break", tuning.maxBreak, 3);
         break;
       case "wall":
         this.defenseFactor *= 2;
@@ -544,6 +610,8 @@ export class Battle {
       action.kind === "item" ||
       this.priority ||
       (!special && ids.includes("initiative")) ||
+      ids.includes("thunderrush") ||
+      (!special && ids.includes("galestep")) ||
       prioritySpecial ||
       this.sum("priority") > 0 ||
       this.hero.speed >= enemySpeed;
@@ -605,6 +673,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     ...save.chenxi,
     hp: battle.hp,
     hand: [...battle.collection],
+    mapHand: [...save.chenxi.mapHand],
     battles: { ...save.chenxi.battles },
   };
   if (battle.items)
@@ -615,7 +684,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   let companionXp = 0;
   const levelUps: ReturnType<typeof applyBeastXp>[] = [];
 
-  let drop: CardId | undefined;
+  let drop: CardDraw | undefined;
   let penalty = 0;
   const bonus =
     outcome !== "escape" && chenxi.job === "業務"
@@ -653,8 +722,9 @@ export function settleBattle(battle: Battle, random = Math.random) {
     if (!automatic && (battle.chained || !battle.hurt))
       chenxi.battles.styleWins++;
     if (!automatic && random() < tuning.cardDrop) {
-      drop = drawBattleCard(random);
-      chenxi.hand.push(drop);
+      drop = drawCard(random, true);
+      if (drop.kind === "battle") chenxi.hand.push(drop.id);
+      else chenxi.mapHand.push(drop.id);
     }
   } else if (outcome === "loss") {
     chenxi.battles.losses++;
