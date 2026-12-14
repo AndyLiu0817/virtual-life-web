@@ -1,4 +1,13 @@
-import { jobArt, preloadJobArt } from "./chenxi-job-art";
+import {
+  isFloatJob,
+  jobArt,
+  preloadJobArt,
+  preloadJobMotion,
+  type JobWalkFrames,
+} from "./chenxi-job-art";
+import { houseArt, preloadHouses } from "./chenxi-house-art";
+import { decodeImage } from "./image-decode";
+import "./chenxi-job-motion.css";
 import { beastStats, elementColors, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
 import { districtOwnerName } from "./game/chenxi";
@@ -111,10 +120,21 @@ export async function preloadSchool(
       jobName &&
       !jobArt(jobName, gender, kind).fallback,
   );
-  const total = urls.length + careerArts.length;
+  const optional =
+    board.stage === "chenxi"
+      ? [
+          preloadHouses(),
+          ...(jobName ? [preloadJobMotion(jobName, gender)] : []),
+        ]
+      : [];
+  const total = urls.length + careerArts.length + optional.length;
   let done = 0;
   progress(done, total);
   const results = await Promise.allSettled([
+    ...optional.map(async (ready) => {
+      await ready;
+      progress(++done, total);
+    }),
     ...urls.map(async (url) => {
       const image = new Image();
       image.src = url;
@@ -204,7 +224,25 @@ export function boardView(
     ? pawnUrls("chenxi/shadow/shadow", "chenxi/shadow/walk/shadow")
     : undefined;
 
+  const houseDepths = city
+    ? centers.flatMap(({ y }, id) =>
+        tiles[id].kind === "district" ? [{ id, y: y + faceHeight * 0.14 }] : [],
+      )
+    : [];
+
   function pawnMasks(id: string) {
+    function houseCovers(color: "black" | "white") {
+      return houseDepths
+        .map(
+          ({ id }) =>
+            `<use data-house-cover="${id}" href="#district-house-${id}" filter="url(#house-mask-${color})" visibility="hidden"/>`,
+        )
+        .join("");
+    }
+    const occlusion = city ? "mask" : "clipPath";
+    const occlusionUnits = city
+      ? `maskUnits="userSpaceOnUse" x="0" y="0" width="${layout.width}" height="${layout.height}"`
+      : 'clipPathUnits="userSpaceOnUse"';
     return `
       <mask id="${id}-visible" maskUnits="userSpaceOnUse" x="0" y="0" width="${layout.width}" height="${layout.height}">
         <rect width="${layout.width}" height="${layout.height}" fill="white"/>
@@ -214,15 +252,17 @@ export function boardView(
               `<use data-pawn-cover="${sceneryId}" href="#scenery-outline-${sceneryId}" fill="black" visibility="hidden"/>`,
           )
           .join("")}
+        ${houseCovers("black")}
       </mask>
-      <clipPath id="${id}-occlusion" clipPathUnits="userSpaceOnUse">
+      <${occlusion} id="${id}-occlusion" ${occlusionUnits}>
         ${scenery
           .map(
             ({ id: sceneryId }) =>
-              `<use data-mask-depth="${sceneryId}" href="#scenery-outline-${sceneryId}" visibility="hidden"/>`,
+              `<use data-mask-depth="${sceneryId}" href="#scenery-outline-${sceneryId}" fill="white" visibility="hidden"/>`,
           )
           .join("")}
-      </clipPath>
+        ${houseCovers("white")}
+      </${occlusion}>
     `;
   }
 
@@ -241,6 +281,7 @@ export function boardView(
         <g mask="url(#${id}-visible)">
           <g class="board-${id}" role="img"${id === "rival" ? ' aria-label="影"' : ""}>
             <ellipse class="pawn-shadow" rx="${pawnWidth * 0.37}" ry="${pawnWidth * 0.12}" opacity=".65"/>
+            <g class="pawn-art">
             ${(["stand", "win"] as const)
               .map((pose) => {
                 const junior = board.stage === "junior";
@@ -267,10 +308,11 @@ export function boardView(
                 ),
               )
               .join("")}
+            </g>
           </g>
         </g>
-        <g clip-path="url(#${id}-occlusion)" aria-hidden="true">
-          <use class="pawn-silhouette" filter="url(#pawn-silhouette-ink)"/>
+        <g ${city ? "mask" : "clip-path"}="url(#${id}-occlusion)" aria-hidden="true">
+          <g class="pawn-silhouette-position"><g class="pawn-art"><use class="pawn-silhouette" filter="url(#pawn-silhouette-ink)"/></g></g>
         </g>
       </g>`;
   }
@@ -327,6 +369,21 @@ export function boardView(
       </filter>`
           : ""
       }
+      <radialGradient id="pawn-float-glow"><stop stop-color="#e4ffff" stop-opacity=".8"/><stop offset="1" stop-color="#b8ecff" stop-opacity="0"/></radialGradient>
+      ${
+        city
+          ? ["black", "white"]
+              .map(
+                (
+                  color,
+                ) => `<filter id="house-mask-${color}" color-interpolation-filters="sRGB">
+        <feFlood flood-color="${color}" result="ink"/>
+        <feComposite in="ink" in2="SourceAlpha" operator="in"/>
+      </filter>`,
+              )
+              .join("")
+          : ""
+      }
       ${pawnMasks("pawn")}
       ${city ? pawnMasks("rival") : ""}
     </defs>
@@ -373,6 +430,7 @@ export function boardView(
     const group = layer.querySelector<SVGGElement>(`.board-${id}`)!;
     const shadow = group.querySelector("ellipse")!;
     const silhouette = layer.querySelector<SVGUseElement>(".pawn-silhouette")!;
+    const silhouettePosition = silhouette.closest(".pawn-silhouette-position")!;
     const sceneryCovers = scenery.map(({ id: sceneryId, y }) => ({
       y,
       cover: svg.querySelector<SVGUseElement>(
@@ -382,11 +440,22 @@ export function boardView(
         `#${id}-occlusion [data-mask-depth="${sceneryId}"]`,
       )!,
     }));
+    const covers = [
+      ...sceneryCovers,
+      ...houseDepths.map(({ id: houseId, y }) => ({
+        y,
+        cover: svg.querySelector<SVGUseElement>(
+          `#${id}-visible [data-house-cover="${houseId}"]`,
+        )!,
+        silhouetteClip: svg.querySelector<SVGUseElement>(
+          `#${id}-occlusion [data-house-cover="${houseId}"]`,
+        )!,
+      })),
+    ];
     const poses = new Map(
-      [...group.querySelectorAll("image")].map((image) => [
-        image.dataset.pose,
-        image,
-      ]),
+      [...group.querySelectorAll<SVGImageElement>("image[data-pose]")].map(
+        (image) => [image.dataset.pose, image],
+      ),
     );
     let previousY: number | undefined;
     let visible: SVGImageElement | undefined;
@@ -414,8 +483,8 @@ export function boardView(
       }
       const transform = `translate(${x} ${y})`;
       group.setAttribute("transform", transform);
-      // Only scenery in front can mask the pawn.
-      for (const { y: depth, cover, silhouetteClip } of sceneryCovers) {
+      // Only scenery and buildings in front can mask the pawn.
+      for (const { y: depth, cover, silhouetteClip } of covers) {
         const inFront = depth > y + 0.5;
         if (previousY !== undefined && inFront === depth > previousY + 0.5)
           continue;
@@ -424,7 +493,7 @@ export function boardView(
         silhouetteClip.setAttribute("visibility", visibility);
       }
       previousY = y;
-      silhouette.setAttribute("transform", transform);
+      silhouettePosition.setAttribute("transform", transform);
       const flip = lift
         ? `translate(0 ${-lift}) rotate(${tilt}) scale(${facing} 1)`
         : `scale(${facing} 1)`;
@@ -445,33 +514,101 @@ export function boardView(
   const pawn = player.group;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let playerJobUrl: string | undefined;
+  let currentJob: string | undefined;
+  let jobChange = 0;
+  let motionMode: "still" | "walk" | "float" = "still";
 
-  function setPlayerJob(job: string) {
-    if (!city) return;
-    const art = jobArt(job, gender, "pawn");
-    const url = art.fallback ? undefined : art.url;
-    if (url === playerJobUrl) return;
-    playerJobUrl = url;
+  function updateJobPoses(url?: string, walk?: JobWalkFrames, back?: string) {
     player.silhouette.setAttribute(
       "filter",
-      url ? "url(#pawn-job-silhouette-ink)" : "url(#pawn-silhouette-ink)",
+      url && !walk
+        ? "url(#pawn-job-silhouette-ink)"
+        : "url(#pawn-silhouette-ink)",
     );
     for (const [pose, image] of player.poses) {
       if (pose === "stand" || pose === "win") {
         image.setAttribute("href", url ?? playerUrls[pose]!);
       } else {
         const [direction, frame] = pose!.split("-") as [WalkSet, string];
-        const href = url ?? playerUrls.walk[direction][Number(frame) - 1];
+        const index = Number(frame) - 1;
+        const href =
+          walk?.[direction][index] ??
+          (direction === "back" ? back : undefined) ??
+          url ??
+          playerUrls.walk[direction][index];
         if (href) image.setAttribute("href", href);
         else image.removeAttribute("href");
-        const width = url ? pawnWidth : walkWidth;
-        const height = url ? layout.pawnHeight : walkHeight;
+        const staticPawn = url && !walk;
+        const width = staticPawn ? pawnWidth : walkWidth;
+        const height = staticPawn ? layout.pawnHeight : walkHeight;
         image.setAttribute("x", String(-width / 2));
         image.setAttribute("y", String(-height));
         image.setAttribute("width", String(width));
         image.setAttribute("height", String(height));
       }
     }
+  }
+
+  function setPlayerJob(job: string) {
+    if (!city || job === currentJob) return;
+    currentJob = job;
+    const change = ++jobChange;
+    const art = jobArt(job, gender, "pawn");
+    const url = art.fallback ? undefined : art.url;
+    playerJobUrl = url;
+    motionMode = url && isFloatJob(job) ? "float" : "still";
+    player.layer.dataset.jobMotion = motionMode;
+    player.group.querySelector(".pawn-float-fx")?.remove();
+    player.layer.style.setProperty(
+      "--float-lift",
+      `${layout.pawnHeight * 0.025}px`,
+    );
+    player.layer.style.setProperty("--orbit-x", `${pawnWidth * 0.65}px`);
+    player.layer.style.setProperty(
+      "--orbit-y",
+      `${layout.pawnHeight * 0.18}px`,
+    );
+    updateJobPoses(url);
+    if (!url) return;
+    void decodeImage(url).then((image) => {
+      if (change !== jobChange || image) return;
+      playerJobUrl = undefined;
+      motionMode = "still";
+      player.layer.dataset.jobMotion = motionMode;
+      player.group.querySelector(".pawn-float-fx")?.remove();
+      updateJobPoses();
+    });
+    void preloadJobMotion(job, gender).then((motion) => {
+      if (change !== jobChange || !playerJobUrl || !player.layer.isConnected)
+        return;
+      if (motion.walk) motionMode = "walk";
+      player.layer.dataset.jobMotion = motionMode;
+      updateJobPoses(url, motion.walk, motion.back);
+      if (motionMode !== "float") return;
+
+      const h = layout.pawnHeight;
+      const ring = motion.fx?.find(({ name }) => name === "glow-ring");
+      const width = pawnWidth * 1.3;
+      const ringMarkup = ring
+        ? `<image class="pawn-float-ring" href="${ring.url}" x="${-width / 2}" y="${-width * 0.41}" width="${width}" height="${width * 0.63}"/>`
+        : `<ellipse class="pawn-float-ring" rx="${width / 2}" ry="${width * 0.19}" fill="url(#pawn-float-glow)"/>`;
+      const objects = (motion.fx ?? []).filter(
+        ({ name }) => name !== "glow-ring",
+      );
+      const orbitMarkup = objects.map(({ url }, index) => {
+        const size = h * (0.14 + index * 0.02);
+        const angle = (index * 2 * Math.PI) / objects.length;
+        const x = Math.cos(angle) * pawnWidth * 0.65;
+        const y = Math.sin(angle) * h * 0.18;
+        return `<g transform="translate(0 ${-h * 0.52})"><g class="pawn-float-orbit" style="--orbit-time:${6000 + index * 1400}ms;--orbit-delay:-${((6000 + index * 1400) * index) / objects.length}ms;--rest-x:${x}px;--rest-y:${y}px"><image class="pawn-float-object" href="${url}" width="${size}" height="${size}" x="${-size / 2}" y="${-size / 2}"/></g></g>`;
+      });
+      player.group
+        .querySelector(".pawn-art")!
+        .insertAdjacentHTML(
+          "beforebegin",
+          `<g class="pawn-float-fx" aria-hidden="true">${ringMarkup}${orbitMarkup.join("")}</g>`,
+        );
+    });
   }
 
   function rivalPosition(id: number) {
@@ -530,7 +667,9 @@ export function boardView(
 
   function draw(point: Point, pose: Pose, facing: number, progress = 0) {
     const stride =
-      playerJobUrl && !reducedMotion.matches ? Math.sin(Math.PI * progress) : 0;
+      playerJobUrl && motionMode === "still" && !reducedMotion.matches
+        ? Math.sin(Math.PI * progress)
+        : 0;
     player.draw(
       point,
       pose,
@@ -565,6 +704,7 @@ export function boardView(
             id: Number(tile.dataset.tile),
             top: tile.querySelector(".paver-top")!,
             side: tile.querySelector('use[href="#clay-body"]')!,
+            house: undefined as SVGImageElement | undefined,
           }),
         )
       : [];
@@ -579,7 +719,8 @@ export function boardView(
   return {
     setPlayerJob,
     setDistricts(districts: Save["chenxi"]["districts"]) {
-      for (const { tile, id, top, side } of districtTiles) {
+      for (const entry of districtTiles) {
+        const { tile, id, top, side } = entry;
         const property = districts[id];
         const owner = districtArtOwner(property);
         const level = String(property?.level ?? 0);
@@ -596,6 +737,58 @@ export function boardView(
           "href",
           sprite(tileArtName(board.stage, "district", property)),
         );
+        entry.house?.remove();
+        entry.house = undefined;
+        const art = houseArt(owner, Number(level));
+        if (art) {
+          const applyHouse = (
+            image: HTMLImageElement,
+            ground: HTMLImageElement,
+          ) => {
+            if (
+              !tile.isConnected ||
+              tile.dataset.owner !== owner ||
+              tile.dataset.level !== level ||
+              entry.house
+            )
+              return;
+            const { x } = centers[id];
+            const y = houseDepths.find((house) => house.id === id)!.y;
+            const height = layout.pawnHeight * art.heightRatio;
+            const width = (height * image.naturalWidth) / image.naturalHeight;
+            const house = document.createElementNS(
+              svg.namespaceURI,
+              "image",
+            ) as SVGImageElement;
+            for (const [name, value] of Object.entries({
+              id: `district-house-${id}`,
+              class: "district-house",
+              "data-depth": y,
+              "data-house-tile": id,
+              "aria-hidden": "true",
+              "pointer-events": "none",
+              href: image.src,
+              width,
+              height,
+              x: x - width / 2,
+              y: y - height,
+            }))
+              house.setAttribute(name, String(value));
+            const depth = svg.querySelector(".board-depth")!;
+            const next = [...depth.children].find(
+              (layer) => Number(layer.getAttribute("data-depth")) > y,
+            );
+            depth.insertBefore(house, next ?? null);
+            top.setAttribute("href", ground.src);
+            entry.house = house;
+          };
+          void Promise.all([
+            decodeImage(art.house),
+            decodeImage(art.ground),
+          ]).then(([image, ground]) => {
+            if (image && ground) applyHouse(image, ground);
+          });
+        }
         side.setAttribute(
           "fill",
           { none: claySides.district, mine: "#2a4aa8", rival: "#a6283a" }[

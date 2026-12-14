@@ -1,5 +1,12 @@
 import manifest from "../art/fx/ringdash/manifest.json";
-import { beastRank } from "./data/beasts";
+import {
+  beastRank,
+  elementColors,
+  type Element as BeastElement,
+} from "./data/beasts";
+import { effectMotion } from "./effect-motion";
+import { decodeImage } from "./image-decode";
+import { mapCardFxArt } from "./map-card-art";
 import "./battle-fx.css";
 
 const layers = new Map(manifest.layers.map((layer) => [layer.file, layer]));
@@ -697,3 +704,437 @@ function begin({
 }
 
 export const battleFx = { begin, preload };
+
+const battleUrls = import.meta.glob<string>("../art/fx/battle/*/*.webp", {
+  eager: true,
+  query: "?url&no-inline",
+  import: "default",
+});
+const effectArt = (path: string) => battleUrls[`../art/fx/battle/${path}.webp`];
+const elementNames = {
+  火: "fire",
+  水: "water",
+  木: "wood",
+  雷: "thunder",
+  土: "earth",
+} as const;
+export function battleElementArt(
+  kind: "element_hit" | "special",
+  element: BeastElement,
+) {
+  return element === "傳說"
+    ? undefined
+    : effectArt(`${kind}/${elementNames[element]}`);
+}
+
+export function preloadBattleEffects() {
+  return Promise.all(
+    [
+      ...Object.values(battleUrls),
+      mapCardFxArt("sparkle_white"),
+      mapCardFxArt("sparkle_gold"),
+    ]
+      .filter(Boolean)
+      .map(decodeImage),
+  );
+}
+
+function actorEffect(target: HTMLElement, name: string, behind = false) {
+  const stage = target.closest<HTMLElement>(".battle-stage");
+  if (!stage) return;
+  const root = document.createElement("div");
+  root.className = "battle-asset-fx";
+  if (behind) root.classList.add("battle-asset-fx-behind");
+  root.dataset.battleEffect = name;
+  root.setAttribute("aria-hidden", "true");
+  stage.append(root);
+  const motion = effectMotion(root);
+  const bounds = stage.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  const h = rect.height;
+  const x = rect.left + rect.width / 2 - bounds.left;
+  const feet = rect.bottom - bounds.top;
+  const y = feet - h * 0.52;
+
+  function sprite(
+    url: string,
+    name: string,
+    width: number,
+    atX = x,
+    atY = y,
+    height = width,
+    required = false,
+  ) {
+    if (!url) return;
+    const image = document.createElement("img");
+    image.dataset.layer = name;
+    image.alt = "";
+    image.draggable = false;
+    Object.assign(image.style, {
+      left: `${atX}px`,
+      top: `${atY}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    });
+    image.addEventListener(
+      "error",
+      required ? motion.stop : () => image.remove(),
+      { once: true },
+    );
+    image.src = url;
+    root.append(image);
+    return image;
+  }
+
+  return { root, motion, sprite, x, y, feet, h };
+}
+
+export function playHeal(target: HTMLElement) {
+  const ringArt = effectArt("heal/ring");
+  const crosses = effectArt("heal/crosses");
+  if (!ringArt || !crosses) return;
+  const fx = actorEffect(target, "heal");
+  if (!fx) return;
+  const { motion, sprite, h, x, feet } = fx;
+  const ring = sprite(
+    ringArt,
+    "ring",
+    h * 0.85,
+    x,
+    feet - h * 0.04,
+    h * 0.45,
+    true,
+  )!;
+  for (let i = 0; i < 3; i++) {
+    const cross = sprite(
+      crosses,
+      "crosses",
+      h * 0.28,
+      x + (i - 1) * h * 0.19,
+      feet - h * (motion.reduced ? 0.2 + i * 0.19 : 0.24),
+      undefined,
+      true,
+    )!;
+    if (!motion.reduced)
+      motion.play(
+        cross,
+        [
+          { opacity: 0, transform: "translateY(0)" },
+          {
+            opacity: 1,
+            transform: `translate(${(i % 2 ? -1 : 1) * h * 0.08}px,${-h * 0.3}px)`,
+          },
+          { opacity: 0, transform: `translateY(${-h * 0.66}px)` },
+        ],
+        { delay: i * 140, duration: 880, fill: "both" },
+      );
+  }
+  if (motion.reduced) motion.fade();
+  else {
+    motion.play(
+      ring,
+      [
+        { opacity: 0.4, transform: "scale(0.6)" },
+        { opacity: 1, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(1)" },
+      ],
+      1000,
+    );
+    motion.expire(1200);
+  }
+  return motion;
+}
+
+export function playDodge(target: HTMLElement, direction: -1 | 1) {
+  const fx = actorEffect(target, "dodge");
+  if (!fx) return;
+  const { motion, sprite, h, x } = fx;
+  const swoosh = effectArt("dodge/swoosh");
+  const afterimage = effectArt("dodge/afterimage");
+  const visual = target.querySelector(".battle-actor-visual") ?? target;
+  if (!motion.reduced) {
+    const side = `translateX(${direction * h * 0.3}px)`;
+    motion.play(
+      visual,
+      [
+        { transform: "translateX(0)" },
+        { transform: side, offset: 0.29 },
+        { transform: side, offset: 0.52 },
+        { transform: "translateX(0)" },
+      ],
+      { duration: 800, composite: "add" },
+    );
+  }
+  if (swoosh && afterimage) {
+    const ghost = sprite(afterimage, "afterimage", h, x, fx.feet - h / 2)!;
+    for (let i = 0; i < (motion.reduced ? 1 : 2); i++) {
+      const dash = sprite(swoosh, "swoosh", h * 0.8, x + direction * h * 0.14)!;
+      const flip = `scaleX(${-direction})`;
+      dash.style.transform = flip;
+      if (!motion.reduced)
+        motion.play(
+          dash,
+          [
+            { opacity: 0, transform: flip },
+            {
+              opacity: 1,
+              transform: `translateX(${direction * h * 0.16}px) ${flip}`,
+            },
+            {
+              opacity: 0,
+              transform: `translateX(${direction * h * 0.36}px) ${flip}`,
+            },
+          ],
+          { delay: i * 150, duration: 400, fill: "both" },
+        );
+    }
+    // Either missing sprite leaves the dodge displacement on its own.
+    for (const layer of fx.root.querySelectorAll("img"))
+      layer.addEventListener("error", () => fx.root.replaceChildren(), {
+        once: true,
+      });
+    ghost.style.opacity = "0.6";
+    if (!motion.reduced)
+      motion.play(ghost, [{ opacity: 0.6 }, { opacity: 0 }], {
+        duration: 400,
+        fill: "both",
+      });
+  }
+  if (motion.reduced) motion.fade(300);
+  else motion.expire(800);
+  return motion;
+}
+
+const hitMotion: Record<Exclude<BeastElement, "傳說">, Keyframe[]> = {
+  火: [
+    { transform: "translate(4%, -8%)" },
+    { transform: "translate(-4%, -20%)" },
+  ],
+  水: [{ transform: "translateY(-20%)" }, { transform: "translateY(7%)" }],
+  木: [{ transform: "rotate(6deg)" }, { transform: "rotate(19deg)" }],
+  雷: [{ opacity: 0.33 }, { opacity: 1 }, { opacity: 0.33 }, { opacity: 1 }],
+  土: [
+    { transform: "translateY(9%)" },
+    { transform: "translateY(19%) scale(1.08, 0.92)" },
+  ],
+};
+
+export function playElementHit(target: HTMLElement, element: BeastElement) {
+  const url = battleElementArt("element_hit", element);
+  if (element === "傳說" || !url) return;
+  const fx = actorEffect(target, "element-hit");
+  if (!fx) return;
+  const { motion, sprite, h, x, y } = fx;
+  const impact = sprite(
+    url,
+    elementNames[element],
+    h * 1.14,
+    x,
+    y,
+    undefined,
+    true,
+  )!;
+  if (motion.reduced) {
+    motion.fade();
+    return motion;
+  }
+  const poses = hitMotion[element];
+  motion.play(
+    impact,
+    [
+      { opacity: 0, transform: "scale(0.4)" },
+      { opacity: 1, transform: "scale(1)", offset: 0.164 },
+      ...poses.map((pose, i) => ({
+        opacity: 1,
+        ...pose,
+        offset: 0.164 + 0.473 * ((i + 1) / poses.length),
+      })),
+      { transform: poses.at(-1)?.transform ?? "none", opacity: 0 },
+    ],
+    { duration: 1100, fill: "both" },
+  );
+  for (let i = 0; i < 5; i++) {
+    const angle = (Math.PI * 2 * i) / 5;
+    const particle = sprite(mapCardFxArt("sparkle_white"), "sparkle", h * 0.12);
+    if (!particle) break;
+    const dx = Math.cos(angle) * h * 0.45;
+    const dy = Math.sin(angle) * h * 0.48 + (element === "土" ? h * 0.2 : 0);
+    motion.play(
+      particle,
+      [
+        { opacity: 0 },
+        { opacity: 1, offset: 0.2 },
+        { opacity: 0, transform: `translate(${dx}px,${dy}px) scale(0.35)` },
+      ],
+      { duration: 700, delay: i * 42, fill: "both" },
+    );
+  }
+  motion.expire(1100);
+  return motion;
+}
+
+export function playSpecialEffect(
+  caster: HTMLElement,
+  target: HTMLElement,
+  element: BeastElement,
+) {
+  const main = battleElementArt("special", element);
+  const fallback = battleElementArt("element_hit", element);
+  if (!main && !fallback) return;
+  const fx = actorEffect(target, "special");
+  if (!fx) return;
+  const { motion, sprite, h, x, y } = fx;
+  const image = sprite(main ?? fallback!, "projectile", h * 1.2, x, y)!;
+  if (main && fallback) {
+    image.addEventListener(
+      "error",
+      () => {
+        image.setAttribute("src", fallback);
+        fx.root.append(image);
+      },
+      { once: true },
+    );
+  }
+  if (motion.reduced) {
+    motion.fade();
+    return motion;
+  }
+  const from = caster.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const dx = from.left + from.width / 2 - to.left - to.width / 2;
+  const dy = from.top + from.height * 0.48 - to.top - to.height * 0.48;
+  const flip = `scaleX(${dx < 0 ? -1 : 1})`;
+  const charge = sprite(
+    mapCardFxArt("sparkle_white"),
+    "charge",
+    h * 0.9,
+    x + dx,
+    y + dy,
+  );
+  if (charge) {
+    charge.style.filter = `drop-shadow(0 0 7px ${elementColors[element]})`;
+    motion.play(
+      charge,
+      [
+        { opacity: 0.15, transform: "scale(0.5)" },
+        { opacity: 0.35, transform: "rotate(95deg) scale(1.15)" },
+        { opacity: 0, transform: "rotate(150deg) scale(1.2)" },
+      ],
+      { duration: 500, fill: "both" },
+    );
+  }
+  motion.play(
+    image,
+    [
+      {
+        opacity: 0,
+        transform: `translate(${dx}px,${dy}px) scale(0.6) ${flip}`,
+      },
+      {
+        opacity: 1,
+        transform: `translate(${dx}px,${dy}px) scale(0.6) ${flip}`,
+        offset: 400 / 2200,
+      },
+      { opacity: 1, transform: flip, offset: 1000 / 2200 },
+      {
+        opacity: 0.8,
+        transform: `scale(${main ? 1.6 : 1.5}) ${flip}`,
+        offset: 1450 / 2200,
+      },
+      { opacity: 0, transform: `scale(${main ? 1.6 : 1.5}) ${flip}` },
+    ],
+    { duration: 2200, fill: "both" },
+  );
+  motion.expire(2200);
+  return motion;
+}
+
+export function playVictory(target: HTMLElement) {
+  const art = effectArt("victory/stars");
+  const gold = mapCardFxArt("sparkle_gold");
+  if (!art || !gold) return;
+  const fx = actorEffect(target, "victory", true);
+  if (!fx) return;
+  const { motion, sprite, h, x, y } = fx;
+  const light = sprite(gold, "halo", h * 3, x, y, undefined, true)!;
+  light.style.opacity = "0.35";
+  const stars = sprite(
+    art,
+    "stars",
+    h * 0.92,
+    x,
+    y - h * 0.47,
+    undefined,
+    true,
+  )!;
+  if (motion.reduced) {
+    motion.fade();
+    return motion;
+  }
+  motion.play(
+    light,
+    [
+      { opacity: 0.24, transform: "rotate(0)" },
+      { opacity: 0.45, transform: "rotate(180deg)" },
+      { opacity: 0.24, transform: "rotate(360deg)" },
+    ],
+    { duration: 18000, iterations: Infinity },
+  );
+  motion.play(
+    stars,
+    [
+      { transform: "scale(0.6)", opacity: 0.4 },
+      { transform: "scale(1)", opacity: 1 },
+    ],
+    { duration: 320, fill: "both" },
+  );
+  for (let i = 0; i < 14; i++) {
+    const offset = (((i * 5) % 14) - 6.5) * h * 0.12;
+    const star = sprite(
+      gold,
+      "confetti",
+      h * (0.065 + (i % 3) * 0.027),
+      x + offset,
+      y - h * (0.54 + (i % 4) * 0.13),
+      undefined,
+      true,
+    )!;
+    motion.play(
+      star,
+      [
+        { opacity: 0, transform: "rotate(0)" },
+        { opacity: 1, offset: 0.27 },
+        {
+          opacity: 0,
+          transform: `translate(${offset * 0.35}px,${h * 1.28}px) rotate(${(i % 2 ? 1 : -1) * 180}deg)`,
+        },
+      ],
+      { duration: 1600 + (i % 3) * 150, delay: i * 60, fill: "both" },
+    );
+  }
+  motion.expire(3000);
+  return motion;
+}
+
+export function playCritical(target: HTMLElement) {
+  const art = effectArt("critical/burst");
+  if (!art) return;
+  const fx = actorEffect(target, "critical");
+  if (!fx) return;
+  const { motion, sprite, h, x, y } = fx;
+  const burst = sprite(art, "burst", h * 1.3, x, y, undefined, true)!;
+  if (motion.reduced) motion.fade();
+  else {
+    motion.play(
+      burst,
+      [
+        { opacity: 0, transform: "scale(0.55)" },
+        { opacity: 1, transform: "scale(1)" },
+        { opacity: 0, transform: "scale(1.18)" },
+      ],
+      720,
+    );
+    motion.expire(720);
+  }
+  return motion;
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { detourLines } from "../../src/data/chenxi-mainline";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
@@ -192,7 +193,7 @@ for (const [orientation, viewport] of [
       await load(page, { ...ready, boardTile: 6 }, false);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText(
-        "巷口好像有人在吵架，你繞路走了。",
+        new RegExp(detourLines.join("|")),
       );
       await expect(page.locator(".battle-session")).toHaveCount(0);
       await capture(page, "04-繞路");

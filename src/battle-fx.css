@@ -77,3 +77,29 @@
     );
   }
 }
+
+.battle-asset-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.battle-asset-fx-behind {
+  z-index: auto;
+}
+
+.battle-stage:has(.battle-asset-fx-behind) .battle-actor {
+  z-index: 1;
+}
+
+.battle-asset-fx img {
+  position: absolute;
+  translate: -50% -50%;
+  object-fit: contain;
+}
+
+.battle-asset-fx [data-layer="stars"],
+.battle-asset-fx [data-layer="confetti"] {
+  z-index: 2;
+}

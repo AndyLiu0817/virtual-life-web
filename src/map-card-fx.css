@@ -1,0 +1,51 @@
+.map-status-fx {
+  pointer-events: none;
+}
+
+.map-status-fx [data-layer] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.map-status-shield {
+  fill: #80d9ff40;
+  stroke: #a8e8ff;
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 5px #669fff);
+}
+
+.map-status-mirror {
+  stroke: #ffdc7a;
+  stroke-width: 3px;
+}
+
+.map-status-shine {
+  filter: drop-shadow(0 0 4px white);
+}
+
+.map-status-seal {
+  stroke: #ffe3b2;
+}
+
+.map-status-label {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 800;
+  fill: #fff4c4;
+  stroke: #725025;
+  paint-order: stroke;
+  stroke-width: 2px;
+}
+
+.map-status-rent-ring {
+  fill: none;
+  stroke: #ffd366;
+  stroke-width: 2px;
+}
+
+.map-status-card,
+.map-status-card .map-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

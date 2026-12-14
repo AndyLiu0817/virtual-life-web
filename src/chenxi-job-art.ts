@@ -1,11 +1,17 @@
+import { decodeImage } from "./image-decode";
+import { floatJobs } from "./data/chenxi-job-motion";
 import manifest from "../art/jobs/jobs-manifest.json";
 
 type Gender = "boy" | "girl";
-type JobArtKind = "portrait" | "stand" | "pawn";
+export type JobArtKind = "portrait" | "stand" | "pawn" | "pawn-back";
 type PortraitSize = 128 | 256;
 
 const urls = import.meta.glob<string>(
-  "../art/jobs/*/{boy,girl}-{portrait,stand,pawn}.webp",
+  [
+    "../art/jobs/*/{boy,girl}-{portrait,stand,pawn,pawn-back}.webp",
+    "../art/jobs/*/walk/*.webp",
+    "../art/jobs/*/fx/*.webp",
+  ],
   { eager: true, import: "default", query: "?url&no-inline" },
 );
 const universityPawns = import.meta.glob<string>(
@@ -32,6 +38,8 @@ export function jobArt(
 ): { url: string; fallback: boolean } {
   const url = urls[`../art/jobs/${jobArtId(jobName)}/${gender}-${kind}.webp`];
   if (url && !failedUrls.has(url)) return { url, fallback: false };
+  if (kind === "pawn-back")
+    return { ...jobArt(jobName, gender, "pawn"), fallback: true };
   // The board keeps the original university win and walk poses for this fallback.
   return {
     url:
@@ -67,4 +75,76 @@ export async function preloadJobArt(
     );
   }
   await pending.get(art.url);
+}
+
+const walkDirections = ["front", "back"] as const;
+const fxNames = [
+  "glow-ring",
+  "float-orb",
+  "float-crescent",
+  "float-crystal",
+] as const;
+
+export const isFloatJob = (job: string) =>
+  floatJobs.includes(jobArtId(job) ?? "");
+
+export type JobWalkFrames = Record<(typeof walkDirections)[number], string[]>;
+
+export function jobWalkFrames(
+  job: string,
+  gender: Gender,
+): JobWalkFrames | undefined {
+  const folder = `../art/jobs/${jobArtId(job)}/walk`;
+  const frames = (direction: (typeof walkDirections)[number]) =>
+    Array.from(
+      { length: 8 },
+      (_, index) => urls[`${folder}/${gender}-${direction}-${index + 1}.webp`],
+    );
+  const front = frames("front");
+  const back = frames("back");
+  return [...front, ...back].every(Boolean) ? { front, back } : undefined;
+}
+
+export const jobPawnBack = (job: string, gender: Gender) =>
+  jobArt(job, gender, "pawn-back");
+
+export function jobFx(job: string) {
+  const folder = `../art/jobs/${jobArtId(job)}/fx`;
+  return fxNames
+    .map((name) => ({ name, url: urls[`${folder}/${name}.webp`] }))
+    .filter(({ url }) => url);
+}
+
+type JobMotion = {
+  walk?: JobWalkFrames;
+  back?: string;
+  fx?: ReturnType<typeof jobFx>;
+};
+
+export async function preloadJobMotion(
+  job: string,
+  gender: Gender,
+): Promise<JobMotion> {
+  if (isFloatJob(job)) {
+    const back = jobPawnBack(job, gender);
+    const [backImage, ...layers] = await Promise.all([
+      back.fallback ? undefined : decodeImage(back.url),
+      ...jobFx(job).map(async (layer) =>
+        (await decodeImage(layer.url)) ? layer : undefined,
+      ),
+    ] as const);
+    return {
+      back: backImage ? back.url : undefined,
+      fx: layers.filter((layer) => layer !== undefined),
+    };
+  }
+  const walk = jobWalkFrames(job, gender);
+  if (
+    walk &&
+    (await Promise.all([...walk.front, ...walk.back].map(decodeImage))).every(
+      Boolean,
+    )
+  )
+    return { walk };
+  return {};
 }

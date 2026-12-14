@@ -166,10 +166,15 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           `${root}-pawn.webp?no-inline`,
         );
         await expect(pawn(page)).toBeVisible();
-        const poses = page.locator(".board-pawn image");
+        const poses = page.locator(".board-pawn image[data-pose]");
+        if (id === "lingzun")
+          await expect(
+            page.locator('.board-pawn image[data-pose="back-1"]'),
+          ).toHaveAttribute("href", `${root}-pawn-back.webp?no-inline`);
         await expect(poses).toHaveCount(18);
         const geometry = await poses.evaluateAll((nodes) =>
           nodes.map((node) => ({
+            pose: node.getAttribute("data-pose"),
             href: node.getAttribute("href"),
             x: Number(node.getAttribute("x")),
             soleY:
@@ -180,7 +185,9 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         );
         const height = viewport.width > viewport.height ? 90 : 76;
         for (const pose of geometry) {
-          expect(pose.href).toBe(`${root}-pawn.webp?no-inline`);
+          expect(pose.href).toBe(
+            `${root}-pawn${id === "lingzun" && pose.pose?.startsWith("back-") ? "-back" : ""}.webp?no-inline`,
+          );
           expect(pose.height).toBe(height);
           expect(pose.x).toBeCloseTo((-height * 116) / 197 / 2);
           expect(Math.abs(pose.soleY - (-height * 3) / 197)).toBeLessThan(1);
@@ -353,7 +360,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
 
     test("專屬立繪在蓄力、出招與受擊時保留動畫", async ({ page }) => {
       const gender = genders[1 - viewportIndex];
-      await loadPolishSave(page, city(gender, "靈尊", true), { motion: true });
+      await loadPolishSave(page, city(gender, "保全", true), { motion: true });
       const track = page.locator(".board-track");
       await track.evaluate((svg) => {
         const player = svg.querySelector(".board-pawn")!;
@@ -380,7 +387,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await fight(page);
       await decoded(
         hero(page),
-        `/art/jobs/lingzun/${gender}-stand.webp?no-inline`,
+        `/art/jobs/guard/${gender}-stand.webp?no-inline`,
       );
       const actor = page.locator(".battle-hero");
       await actor.evaluate((node) => {
