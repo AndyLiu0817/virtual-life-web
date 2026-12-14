@@ -24,7 +24,7 @@ async function openMapHand(page: Page) {
     await page.locator(".hud-menu-trigger").click();
     await expect(page.locator("#hud-menu #map-hand")).toBeVisible();
   } else {
-    await expect(page.locator(".city-roll-actions #map-hand")).toBeVisible();
+    await expect(page.locator(".hud-menu-buttons #map-hand")).toBeVisible();
   }
   await playButton(page).click();
   await expect(page.locator("#hud-menu")).toBeHidden();

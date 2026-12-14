@@ -66,12 +66,53 @@ test.use({ reducedMotion: "reduce" });
 test("1280×800 橫向骰子固定右下，點數位於骰子上方", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await loadBoard(page);
+  const play = page.locator(".hud-menu-buttons #map-hand");
+  await expect(play).toHaveAccessibleName("出牌・地圖卡 2 張");
+  await expect(play.locator("small")).toHaveText("2");
+  const [menuBox, playBox] = await Promise.all([
+    page.locator(".hud-menu-trigger").boundingBox(),
+    play.boundingBox(),
+  ]);
+  expect(menuBox).not.toBeNull();
+  expect(playBox).not.toBeNull();
+  const menu = menuBox!;
+  const button = playBox!;
+  expect(Math.abs(button.width - menu.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(button.height - menu.height)).toBeLessThanOrEqual(1);
+  expect(button.y).toBe(menu.y);
+  expect(menu.x - (button.x + button.width)).toBeGreaterThanOrEqual(0);
+  expect(menu.x - (button.x + button.width)).toBeLessThanOrEqual(5);
+  expect(button.x).toBeGreaterThanOrEqual(0);
+  expect(button.y).toBeGreaterThanOrEqual(0);
+  expect(button.x + button.width).toBeLessThanOrEqual(1280);
+  expect(button.y + button.height).toBeLessThanOrEqual(800);
+  const [playStyle, menuStyle] = await page
+    .locator(".hud-menu-buttons button")
+    .evaluateAll((buttons) =>
+      buttons.map((element) => {
+        const style = getComputedStyle(element);
+        return [
+          style.fontSize,
+          style.borderRadius,
+          style.borderWidth,
+          style.borderImage,
+        ];
+      }),
+    );
+  expect(playStyle).toEqual(menuStyle);
+
+  const die = page.locator("#roll");
+  const empty = await die.boundingBox();
+  await capture(page, "1280x800-before");
   await rollToCard(page, "共 2 點");
 
   const area = page.locator(".board-roll");
   await expect(area).toHaveCSS("position", "fixed");
   await expect(area).toHaveCSS("flex-direction", "column-reverse");
-  const roll = (await page.locator("#roll").boundingBox())!;
+  const roll = (await die.boundingBox())!;
+  expect(roll).toEqual(empty);
+  expect(roll.width).toBe(92);
+  expect(roll.height).toBe(92);
   const result = (await page.locator(".hud-roll-result").boundingBox())!;
   expect(roll.x + roll.width).toBe(1260);
   expect(roll.y + roll.height).toBe(780);
@@ -81,7 +122,7 @@ test("1280×800 橫向骰子固定右下，點數位於骰子上方", async ({ p
     body: JSON.stringify({ roll, result }),
     contentType: "application/json",
   });
-  await capture(page, "1280x800-player");
+  await capture(page, "1280x800-after");
 });
 
 async function portraitLayout(page: Page) {

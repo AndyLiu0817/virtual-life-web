@@ -13,11 +13,13 @@
 
 #map-hand {
   position: relative;
-  min-height: 44px;
+}
+
+#hud-menu #map-hand {
   padding-inline: 5px;
 }
 
-#map-hand:disabled {
+#hud-menu #map-hand:disabled {
   filter: grayscale(1);
 }
 

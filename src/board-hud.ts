@@ -106,7 +106,9 @@ export const boardHudMarkup = (
         <span id="dice-total"></span>
       </div>
     </div>
-    <button class="hud-clay hud-menu-trigger" type="button" aria-controls="hud-menu" aria-expanded="false">選單</button>
+    <div class="hud-menu-buttons">
+      <button class="hud-clay hud-menu-button hud-menu-trigger" type="button" aria-controls="hud-menu" aria-expanded="false">選單</button>
+    </div>
     <section id="hud-menu" class="hud-menu" aria-label="棋盤選單" hidden>
       <button class="hud-close" type="button" aria-label="關閉選單">
         <img src="${sprite("close-normal-1")}" alt="">
@@ -255,11 +257,12 @@ export function boardHud(root: HTMLElement, turns: number) {
   }
   const mapHand = root.querySelector<HTMLButtonElement>("#map-hand");
   const menuActions = menu.querySelector(".actions")!;
-  const roll = root.querySelector("#roll")!;
+  const menuTrigger = root.querySelector(".hud-menu-trigger")!;
   function placeMapHand() {
     if (!mapHand) return;
+    mapHand.classList.toggle("hud-menu-button", !portrait.matches);
     if (portrait.matches) menuActions.prepend(mapHand);
-    else roll.before(mapHand);
+    else menuTrigger.before(mapHand);
   }
   mapHand?.addEventListener("click", () => {
     if (portrait.matches) closeMenu();
