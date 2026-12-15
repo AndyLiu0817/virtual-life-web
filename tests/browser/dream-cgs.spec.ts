@@ -9,6 +9,7 @@ const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 844 };
 const beforeAwakening = {
   ...ready,
+  turn: 3,
   chenxi: {
     ...ready.chenxi,
     story: { ...ready.chenxi.story, awakened: false },

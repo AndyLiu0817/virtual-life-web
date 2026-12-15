@@ -26,7 +26,7 @@ function city(awakened = true) {
     }),
     cash: 30_000,
   });
-  save.turn = 15;
+  save.turn = awakened ? 15 : 3;
   Object.assign(save.chenxi, {
     introSeen: true,
     beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },
@@ -39,7 +39,9 @@ function city(awakened = true) {
 }
 
 async function openSlot(page: Page) {
-  await button(page, "繼續遊戲").click();
+  const continueButton = page.locator("#continue");
+  await expect(continueButton).toBeEnabled();
+  await continueButton.click();
   await page.locator("#use-0").click();
   await expect(roll(page)).toBeEnabled();
 }

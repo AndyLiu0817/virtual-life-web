@@ -1428,14 +1428,21 @@ export function bindChenxiTurns(
           await mainline.invite();
         await boss.atTurnStart();
       }, false);
-    } else if (!initial.chenxi.introSeen || needsOpeningBeast(initial)) {
+    } else if (
+      !initial.chenxi.introSeen ||
+      needsOpeningBeast(initial) ||
+      shouldAwaken(initial) ||
+      shouldIntroduceShadow(initial)
+    ) {
       void run(async () => {
         if (!getSave().chenxi.introSeen) {
           await playChenxiOpening();
           const save = getSave();
           commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
         }
-        if (needsOpeningBeast(getSave())) await mainline.selectBeast();
+        if (shouldIntroduceShadow(getSave())) await mainline.intro();
+        if (shouldAwaken(getSave())) await mainline.playAwakening();
+        else if (needsOpeningBeast(getSave())) await mainline.selectBeast();
       }, false);
     }
   }
