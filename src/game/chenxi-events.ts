@@ -19,12 +19,13 @@ export function drawChenxiEvent(
   save: Save;
   outcome: EventOutcome;
   jobBonus?: ValueChange;
+  cashLoss?: number;
 } {
   const save = {
     ...initial,
     experience: initial.experience + chenxiEvent.experience,
   };
-  let result: { save: Save; outcome: EventOutcome };
+  let result: { save: Save; outcome: EventOutcome; cashLoss?: number };
   if (random() < chenxiEvent.deityChance) {
     result = drawEventDeity(save, random);
   } else {
@@ -43,6 +44,7 @@ export function drawChenxiEvent(
     );
     result = {
       save: changed.save,
+      cashLoss: kind === "bad" && target === "cash" ? amount : undefined,
       outcome: { kind, story, change: changed.change },
     };
   }

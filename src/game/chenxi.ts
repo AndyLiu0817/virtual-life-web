@@ -1,3 +1,4 @@
+import { closedDistrict, districtCharge } from "./map-card-state";
 import { drawMapCard, grantCard } from "./card-draw";
 import { mapCardsDefaults } from "./map-card-schema";
 import { bossDefaults, resultDefaults } from "./boss-schema";
@@ -220,7 +221,7 @@ export function toll(
   payerJob?: string,
 ) {
   const property = save.chenxi.districts[tile];
-  if (!property) return 0;
+  if (!property || closedDistrict(save, tile)) return 0;
   const monopoly = districtAt(tile)?.tiles.every(
     (id) => save.chenxi.districts[id]?.owner === property.owner,
   );
@@ -297,14 +298,27 @@ export function districtOwnerName(owner: string): string {
   return owner === rivalOwner ? "影" : owner;
 }
 
-export function settleRivalToll(save: Save, tile: number, ownerJob?: string) {
+export function rivalToll(save: Save, tile: number, ownerJob?: string) {
   const property = save.chenxi.districts[tile];
   const amount =
     property && property.owner !== "player"
       ? toll(save, tile, ownerJob, save.chenxi.job)
       : 0;
+  return districtCharge(save, tile, "player", amount);
+}
+
+export function settleRivalToll(
+  save: Save,
+  tile: number,
+  ownerJob?: string,
+  defendedAmount?: number,
+) {
+  const property = save.chenxi.districts[tile];
+  const charge = rivalToll(save, tile, ownerJob);
+  const amount = defendedAmount ?? charge.amount;
+  save = charge.save;
   const { dividend } = amount
-    ? tollDividend(save, tile, amount, property.owner)
+    ? tollDividend(save, tile, amount, property!.owner)
     : { dividend: 0 };
   const settled = amount ? payToll(save, amount) : save;
   const stockSales = stocksByPlayerValue(save).flatMap((id) => {
@@ -407,7 +421,14 @@ export const ownedBeastLots = (save: Save) =>
     (id) => save.chenxi.economy?.lots[id]?.owner === "player",
   ).length;
 export const progress = (save: Save) => [
-  { label: "職級", value: save.chenxi.jobLevel, target: 2 },
+  {
+    label: "職級",
+    value: Math.max(
+      save.chenxi.jobLevel,
+      ...Object.values(save.chenxi.history).map((level) => level ?? 0),
+    ),
+    target: 2,
+  },
   { label: "街區", value: ownedDistricts(save), target: 3 },
   { label: "父親線索", value: save.chenxi.clues, target: 3 },
 ];
@@ -418,7 +439,11 @@ export function finishChenxiTurn(save: Save): Save {
     ...save,
     turn: save.turn + 1,
     cash: save.cash + spouseSalary(save),
-    chenxi: { ...save.chenxi, hp: turnHp(save), mapCards: mapCardsDefaults() },
+    chenxi: {
+      ...save.chenxi,
+      hp: turnHp(save),
+      mapCards: { ...save.chenxi.mapCards, armed: null, extraRoll: false },
+    },
     deity:
       activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,
     updatedAt: new Date().toISOString(),

@@ -1,3 +1,17 @@
+import {
+  planShadowCard as chooseShadowCard,
+  shopForShadow,
+  type ShadowMove,
+} from "./shadow-card-plan";
+import { reverseChenxiStep } from "./chenxi-map-cards";
+import {
+  cardHand,
+  consumeCard,
+  defendPayment,
+  districtCharge,
+  logCard,
+  thaw,
+} from "./map-card-state";
 import { drawMapCard } from "./card-draw";
 import { mintBeast, releaseBeastGear } from "./beast-party";
 import { beastStats } from "../data/beasts";
@@ -78,44 +92,86 @@ const canBuyOut = (save: Save, price: number, random: () => number) =>
   save.chenxi.shadow.cash - price >= config.buyoutReserve &&
   random() < config.buyoutChance;
 
-function districtLanding(save: Save, tile: number, random: () => number) {
-  const district = districtAt(tile)!;
-  const { districts, shadow } = save.chenxi;
-  const property = districts[tile];
-  const name = districtLabel(tile);
-  if (property?.owner === "player") {
-    const payment = payPlayer(
-      save,
-      toll(save, tile, undefined, shadow.job),
-      tile,
-    );
-    save = payment.save;
-    const notice = payment.dividend
-      ? `影付給你過路費 ${chenxiMoney(payment.paid)}（大股東影分走 ${chenxiMoney(payment.dividend)}）。`
-      : `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
-    if (!canBuyOut(save, property.invested * 2, random))
-      return { save, notice };
+type ShadowBuyout = {
+  tile: number;
+  card: "lawyer" | "beastcharm";
+  name: string;
+  price: number;
+};
+type ShadowLanding = {
+  save: Save;
+  notice?: string;
+  buyout?: { name: string; price: number };
+  pending?: ShadowBuyout;
+  defenses?: ("waiver" | "insurance")[];
+};
+
+export function completeShadowBuyout(
+  save: Save,
+  pending: ShadowBuyout,
+  use: boolean,
+): ShadowLanding {
+  const { tile, card, name, price } = pending;
+  const { chenxi } = save;
+  const blocked = use && cardHand(save, "player").includes(card);
+  if (card === "lawyer") {
+    const property = chenxi.districts[tile];
+    if (property?.owner !== "player") return { save };
     const purchase = forcedPurchase(
       property,
       rivalOwner,
-      save.chenxi.shadow.cash,
-      false,
+      chenxi.shadow.cash,
+      blocked,
     );
-    const updated = withShadow(
-      {
-        ...save,
-        cash: save.cash + purchase.price,
-        chenxi: {
-          ...save.chenxi,
-          districts: { ...save.chenxi.districts, [tile]: purchase.property },
+    if (blocked) return { save: consumeCard(save, "player", card) };
+    if (!purchase.price || purchase.price !== price) return { save };
+    save = {
+      ...save,
+      chenxi: {
+        ...chenxi,
+        districts: { ...chenxi.districts, [tile]: purchase.property },
+      },
+    };
+  } else {
+    const lot = chenxi.economy.lots[tile];
+    if (lot?.owner !== "player") return { save };
+    if (blocked) return { save: consumeCard(save, "player", card) };
+    if (chenxi.shadow.cash < price || price !== lotBuyoutPrice(lot))
+      return { save };
+    const economy = releaseBeastGear(chenxi.economy, lot.id);
+    save = {
+      ...save,
+      chenxi: {
+        ...chenxi,
+        economy: {
+          ...economy,
+          lots: { ...economy.lots, [tile]: { ...lot, owner: rivalOwner } },
         },
       },
-      { cash: save.chenxi.shadow.cash - purchase.price },
-    );
-    return { save: updated, notice, buyout: { name, price: purchase.price } };
+    };
   }
+  return {
+    save: withShadow(
+      { ...save, cash: save.cash + price },
+      { cash: chenxi.shadow.cash - price },
+    ),
+    buyout: { name, price },
+  };
+}
+
+function offerBuyout(save: Save, pending: ShadowBuyout, ask: boolean) {
+  if (ask && cardHand(save, "player").includes(pending.card))
+    return { save, pending };
+  return completeShadowBuyout(save, pending, false);
+}
+
+function goodDistrict(save: Save, tile: number, cash: number) {
+  const district = districtAt(tile);
+  if (!district) return false;
+  const { districts } = save.chenxi;
+  const property = districts[tile];
   if (property && (property.owner !== rivalOwner || property.level === 3))
-    return { save };
+    return false;
   const owned = district.tiles.filter(
     (id) => districts[id]?.owner === rivalOwner,
   ).length;
@@ -126,7 +182,67 @@ function districtLanding(save: Save, tile: number, random: () => number) {
     : owned
       ? 0
       : config.reserve;
-  if (shadow.cash - district.price < reserve) return { save };
+  return cash - district.price >= reserve;
+}
+
+export function planShadowCard(
+  save: Save,
+  random = Math.random,
+  dice?: () => number[],
+) {
+  return chooseShadowCard(save, random, goodDistrict, dice);
+}
+
+function districtLanding(
+  save: Save,
+  tile: number,
+  random: () => number,
+  ask: boolean,
+): ShadowLanding {
+  const district = districtAt(tile)!;
+  const { districts, shadow } = save.chenxi;
+  const property = districts[tile];
+  const name = districtLabel(tile);
+  if (property?.owner === "player") {
+    const charge = districtCharge(
+      save,
+      tile,
+      "shadow",
+      toll(save, tile, undefined, shadow.job),
+    );
+    const waiver = defendPayment(
+      charge.save,
+      "shadow",
+      charge.amount,
+      "waiver",
+    );
+    const insurance = defendPayment(
+      waiver.save,
+      "shadow",
+      waiver.amount,
+      "insurance",
+    );
+    const defenses: ShadowLanding["defenses"] = waiver.used
+      ? ["waiver"]
+      : insurance.used
+        ? ["insurance"]
+        : [];
+    const payment = insurance.amount
+      ? payPlayer(insurance.save, insurance.amount, tile)
+      : { save: insurance.save, paid: 0, dividend: 0 };
+    save = payment.save;
+    const notice = payment.dividend
+      ? `影付給你過路費 ${chenxiMoney(payment.paid)}（大股東影分走 ${chenxiMoney(payment.dividend)}）。`
+      : `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
+    const price = property.invested * 2;
+    if (!canBuyOut(save, price, random)) return { save, notice, defenses };
+    return {
+      ...offerBuyout(save, { tile, name, price, card: "lawyer" }, ask),
+      notice,
+      defenses,
+    };
+  }
+  if (!goodDistrict(save, tile, shadow.cash)) return { save };
   const updated = withShadow(
     {
       ...save,
@@ -181,7 +297,12 @@ function jobLanding(save: Save, random: () => number) {
   };
 }
 
-function lotLanding(save: Save, tile: number, random: () => number) {
+function lotLanding(
+  save: Save,
+  tile: number,
+  random: () => number,
+  ask: boolean,
+): ShadowLanding {
   const lot = save.chenxi.economy.lots[tile];
   function setLot(current: Save, updated: BeastLot): Save {
     const { economy } = current.chenxi;
@@ -211,21 +332,13 @@ function lotLanding(save: Save, tile: number, random: () => number) {
   const notice = `影付給你過路費 ${chenxiMoney(payment.paid)}。`;
   const price = lotBuyoutPrice(lot);
   if (!canBuyOut(save, price, random)) return { save, notice };
-  const released = {
-    ...save,
-    chenxi: {
-      ...save.chenxi,
-      economy: releaseBeastGear(save.chenxi.economy, lot.id),
-    },
-  };
-  const updated = setLot(released, { ...lot, owner: rivalOwner });
   return {
-    save: withShadow(
-      { ...updated, cash: updated.cash + price },
-      { cash: save.chenxi.shadow.cash - price },
+    ...offerBuyout(
+      save,
+      { tile, name: "靈獸格", price, card: "beastcharm" },
+      ask,
     ),
     notice,
-    buyout: { name: "靈獸格", price },
   };
 }
 
@@ -240,9 +353,38 @@ export function canDuelShadow(save: Save, turn = save.turn) {
   );
 }
 
-export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
+export function shadowTurn(
+  save: Save,
+  dice?: number[],
+  random = Math.random,
+  options: { cardPlay?: ShadowMove; askBuyout?: boolean } = {},
+) {
   if (!save.chenxi.shadow.active || !canRollChenxi(save)) return null;
-  const values = dice ?? rollDice(2, random);
+  if (save.chenxi.shadow.frozen) {
+    return {
+      save: thaw(save, "shadow"),
+      dice: [],
+      path: [save.chenxi.shadow.tile],
+      notice: "影被凍結了，這回合沒有動作",
+      duel: false,
+      rested: true,
+    } as ShadowLanding & {
+      dice: number[];
+      path: number[];
+      duel: boolean;
+      rested: boolean;
+    };
+  }
+  const { cardPlay } = options;
+  if (cardPlay) {
+    save = consumeCard(save, "shadow", cardPlay.id);
+    save = logCard(
+      withShadow(save, { usedTurn: save.turn }),
+      "shadow",
+      cardPlay.id,
+    );
+  }
+  const values = cardPlay?.dice ?? dice ?? rollDice(2, random);
   const { shadow } = save.chenxi;
   const path = [shadow.tile];
   const mapHand = [...shadow.mapHand];
@@ -254,10 +396,16 @@ export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
     cash: shadow.cash,
   };
   for (
-    let steps = values.reduce((sum, value) => sum + value, 0);
+    let steps =
+      cardPlay?.steps ?? values.reduce((sum, value) => sum + value, 0);
     steps > 0;
     steps--
   ) {
+    if (cardPlay?.id === "backtrack") {
+      walker = reverseChenxiStep(walker, steps).save;
+      path.push(walker.boardTile);
+      continue;
+    }
     const choices = directions(chenxiBoard, walker);
     walker.nextTile =
       choices.length > 1
@@ -277,20 +425,35 @@ export function shadowTurn(save: Save, dice?: number[], random = Math.random) {
   const kind = chenxiBoard.tiles[tile].kind;
   if (kind === "card") mapHand.push(drawMapCard(random));
   save = withShadow(save, { mapHand });
-  const result: {
-    save: Save;
-    notice?: string;
-    buyout?: { name: string; price: number };
-  } =
-    kind === "district"
-      ? districtLanding(save, tile, random)
-      : kind === "job"
-        ? jobLanding(save, random)
-        : save.chenxi.story.awakened &&
-            chenxiLot.tiles.some((id) => id === tile)
-          ? lotLanding(save, tile, random)
-          : { save };
-  return { ...result, dice: values, path, duel: canDuelShadow(result.save) };
+  let result: ShadowLanding;
+  if (kind === "district")
+    result = districtLanding(save, tile, random, !!options.askBuyout);
+  else if (kind === "job") result = jobLanding(save, random);
+  else if (
+    save.chenxi.story.awakened &&
+    chenxiLot.tiles.some((id) => id === tile)
+  )
+    result = lotLanding(save, tile, random, !!options.askBuyout);
+  else {
+    const purchase = kind === "shop" ? shopForShadow(save, random) : null;
+    result = purchase
+      ? {
+          save: withShadow(save, {
+            cash: save.chenxi.shadow.cash - purchase.price,
+            mapHand: [...save.chenxi.shadow.mapHand, purchase.id],
+          }),
+        }
+      : { save };
+  }
+  const settled = withShadow(result.save, { lost: false });
+  return {
+    ...result,
+    save: settled,
+    dice: values,
+    path,
+    duel: canDuelShadow(settled),
+    rested: false,
+  };
 }
 
 export const shadowLevel = (turn: number) =>

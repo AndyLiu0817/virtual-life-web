@@ -1,3 +1,5 @@
+import { insureCashEvent } from "./chenxi-tiles/map-card-turn";
+import { createMapStatusFx } from "./chenxi-tiles/map-status";
 import { chenxiMainline } from "./data/chenxi-mainline";
 import { openAudioDialog, playEffect } from "./audio";
 import { collectStory } from "./game/main-story";
@@ -185,6 +187,7 @@ function showBoard(
     view.setDistricts(save.chenxi.districts);
     view.setBeastLots(save.chenxi.economy.lots);
   }
+  const mapStatus = createMapStatusFx();
   let facing = 1;
   let landed = save.boardTile;
   let pose: "stand" | "win" = "stand";
@@ -223,6 +226,7 @@ function showBoard(
     }
     if (city && save.chenxi.shadow.active)
       view.placeRival(save.chenxi.shadow.tile, rivalPose);
+    if (city) mapStatus.sync(save, track);
     positionRoutes();
     syncOverview(true);
   });
@@ -440,7 +444,23 @@ function showBoard(
   }
 
   async function playEvent() {
-    const { save: updated, outcome } = drawEvent(save);
+    const before = save;
+    let { save: updated, outcome, cashLoss } = drawEvent(before);
+    if (cashLoss && outcome.kind === "bad") {
+      updated = (
+        await insureCashEvent(
+          (title, detail, choices, cancel) =>
+            prompt(title, detail, choices, false, cancel),
+          before,
+          updated,
+          cashLoss,
+        )
+      ).save;
+      outcome = {
+        ...outcome,
+        change: { target: "cash", amount: updated.cash - before.cash },
+      };
+    }
     save = updated;
     status();
     const presentation = await eventPresentation(outcome, save.gender);
@@ -599,15 +619,30 @@ function showBoard(
     notice.textContent = "";
     total.textContent = "";
     persist(false);
+    const beforeDeity = save;
     const effect = deityTurnEffect(save);
-    save = effect.save;
+    save = effect.cashLoss
+      ? (
+          await insureCashEvent(
+            (title, detail, choices, cancel) =>
+              prompt(title, detail, choices, false, cancel),
+            save,
+            effect.save,
+            effect.cashLoss,
+          )
+        ).save
+      : effect.save;
+    const deityCashChange = save.cash - beforeDeity.cash;
     const draw = beforeRoll(save);
     save = draw.save;
     status();
     if (draw.notice) await prompt(draw.notice);
     const deity = activeDeity(save);
     if (effect.change && deity) {
-      await prompt(deities[deity.id].name, changeText(effect.change));
+      const change = effect.cashLoss
+        ? { ...effect.change, amount: deityCashChange }
+        : effect.change;
+      await prompt(deities[deity.id].name, changeText(change));
     }
 
     const count = diceCount(save);
@@ -715,6 +750,7 @@ function showBoard(
   if (board.stage === "chenxi") {
     view.setRivalAwake(save.chenxi.story.awakened);
     view.placeRival(save.chenxi.shadow.active ? save.chenxi.shadow.tile : null);
+    mapStatus.sync(save, track);
     bindChenxiTurns({
       app,
       prompt: (title, detail, choices, cancel) =>
@@ -734,11 +770,16 @@ function showBoard(
         view.setRivalAwake(save.chenxi.story.awakened);
         if (lotsChanged) view.setBeastLots(save.chenxi.economy.lots);
         if (districtsChanged) view.setDistricts(save.chenxi.districts);
+        mapStatus.sync(save, track);
         if (refresh) status();
       },
       place: () => placePawn("stand"),
       animateStep,
-      placeRival: (tile, pose) => view.placeRival(tile, pose),
+      placeRival(tile, pose) {
+        view.placeRival(tile, pose);
+        mapStatus.sync(save, track);
+      },
+      pulseMapShield: mapStatus.pulse,
       animateRival,
       rivalDice(values) {
         showDice(values);

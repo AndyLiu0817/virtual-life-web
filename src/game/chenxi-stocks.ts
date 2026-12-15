@@ -140,7 +140,7 @@ export function stocksByPlayerValue(save: Save) {
 const adjustedPrice = (price: number, pct: number) =>
   Math.max(rules.priceFloor, Math.round(price * (1 + pct)));
 
-function movePrice(save: Save, id: StockId, pct: number) {
+export function movePrice(save: Save, id: StockId, pct: number) {
   const stock = save.chenxi.stocks.market[id];
   return withEntry(save, id, {
     ...stock,
@@ -194,14 +194,18 @@ function tradeForShadow(save: Save) {
   return save;
 }
 
-export function stockRoundEnd(save: Save, random = Math.random) {
+export function stockRoundEnd(
+  save: Save,
+  random = Math.random,
+  shadowRested = false,
+) {
   const { lastTickTurn } = save.chenxi.stocks;
   if (!save.chenxi.story.awakened) return save;
   if (lastTickTurn === null)
     return withStocks(save, { ...save.chenxi.stocks, lastTickTurn: save.turn });
   if (save.turn <= lastTickTurn) return save;
 
-  save = tradeForShadow(save);
+  if (!shadowRested && !save.chenxi.shadow.frozen) save = tradeForShadow(save);
   const market = { ...save.chenxi.stocks.market };
   for (const id of stockIds) {
     const { price, net, history } = market[id];

@@ -1,3 +1,20 @@
+import {
+  bindMapCardTurn,
+  askPayment,
+  cardBanner,
+  defenseSound,
+  insureCashEvent,
+  insureBattle,
+  type BattleSettlement,
+} from "./chenxi-tiles/map-card-turn";
+import {
+  consumeCard,
+  setCardStatus,
+  thaw,
+  type CardSide,
+} from "./game/map-card-state";
+import { isTrap, type TrapPlay } from "./game/map-card-traps";
+import { rivalToll } from "./game/chenxi";
 import { jobArt, preloadJobArt, preloadJobMotion } from "./chenxi-job-art";
 import {
   offerCapture,
@@ -126,6 +143,7 @@ interface CityControls {
   placeRival?(tile: number | null, pose?: StillPose): void;
   animateRival?(from: number, to: number): Promise<void>;
   rivalDice?(values: number[]): void;
+  pulseMapShield?(side: CardSide): void;
   animateStep(from: number, to: number): Promise<void>;
   chooseRoute(steps: number): Promise<void>;
   follow(active: boolean): void;
@@ -164,7 +182,8 @@ export function bindChenxiTurns(
   function syncMapButtons() {
     const save = getSave();
     const locked = busy || roll.disabled || save.chenxi.mapCards.extraRoll;
-    mapButton.disabled = locked || !save.chenxi.mapHand.length;
+    mapButton.disabled =
+      locked || save.chenxi.mapCards.frozen || !save.chenxi.mapHand.length;
     armedButton.disabled = locked;
   }
   function setCardState(changes: Partial<Save["chenxi"]["mapCards"]>) {
@@ -186,7 +205,8 @@ export function bindChenxiTurns(
     persist(false);
   }
 
-  const mainline = bindMainline({ ...controls, commit });
+  const playTrap = bindMapCardTurn(controls);
+  const mainline = bindMainline({ ...controls, commit, playTrap });
   const boss = bindBoss({
     ...controls,
     commit,
@@ -442,11 +462,23 @@ export function bindChenxiTurns(
   async function rivalDistrict(tile: number, owner: string) {
     const name = districtLabel(tile);
     const ownerName = districtOwnerName(owner);
-    const payment = settleRivalToll(
-      getSave(),
-      tile,
-      shadowJob(getSave(), owner),
+    const before = getSave();
+    const job = shadowJob(before, owner);
+    const charge = rivalToll(before, tile, job);
+    const waiver = await askPayment(
+      prompt,
+      charge.save,
+      charge.amount,
+      "waiver",
     );
+    const insurance = await askPayment(prompt, waiver.save, waiver.amount);
+    const payment = settleRivalToll(
+      insurance.save,
+      tile,
+      job,
+      insurance.amount,
+    );
+    if (!payment.amount && payment.save !== before) commit(payment.save);
     if (payment.amount) {
       await prompt(
         `${name}・過路費`,
@@ -478,7 +510,6 @@ export function bindChenxiTurns(
       if (details.length) await prompt("過路費結算", details.join("\n"));
     }
 
-    // 之後由律師函卡傳入是否阻擋收購。
     const purchase = buyOutRival(getSave(), tile, false);
     if (!purchase) return;
     const price = `NT$${purchase.price.toLocaleString("zh-TW")}`;
@@ -491,6 +522,17 @@ export function bindChenxiTurns(
       )) !== 0
     )
       return;
+    const current = getSave();
+    if (
+      owner === "shadow" &&
+      current.chenxi.shadow.mapHand.includes("lawyer") &&
+      !buyOutRival(current, tile, true)
+    ) {
+      commit(consumeCard(current, "shadow", "lawyer"));
+      defenseSound("lawyer");
+      await cardBanner(app, "影使用了「律師函」，擋下了強制收購", "lawyer");
+      return;
+    }
     commit(creditRival(purchase.save, owner, purchase.price));
     rivalPaid(owner, purchase.price);
   }
@@ -553,13 +595,16 @@ export function bindChenxiTurns(
       "",
       ["親自戰鬥", "自動戰鬥"],
     );
-    await playBattle(app, battle, mode === 1, () => {
-      const result = settle();
+    const apply = (result: BattleSettlement) => {
       if (result.save.chenxi.weaknesses > battle.save.chenxi.weaknesses)
         playEffect(bossTuning.audio.weakness);
       update(result.save, false);
       persist(false);
       return result;
+    };
+    await playBattle(app, battle, mode === 1, () => {
+      const result = insureBattle(prompt, battle.save, settle());
+      return result instanceof Promise ? result.then(apply) : apply(result);
     });
   }
 
@@ -724,9 +769,9 @@ export function bindChenxiTurns(
     if (shouldIntroduceShadow(getSave())) await mainline.intro();
     if (shouldAwaken(getSave())) await mainline.playAwakening();
     if (shouldInvite(getSave())) await mainline.invite();
-    await mainline.playShadowTurn();
+    const shadowRested = await mainline.playShadowTurn();
     const save = getSave();
-    const settled = stockRoundEnd(save);
+    const settled = stockRoundEnd(save, Math.random, shadowRested);
     if (settled !== save) commit(settled);
   }
 
@@ -778,10 +823,17 @@ export function bindChenxiTurns(
     const effect = deityTurnEffect(save);
     const deity = activeDeity(effect.save);
     if (effect.change && deity) {
-      update(effect.save);
+      const adjusted = effect.cashLoss
+        ? (await insureCashEvent(prompt, save, effect.save, effect.cashLoss))
+            .save
+        : effect.save;
+      update(adjusted);
       setCardState({ deityTurn: save.turn });
       persist(false);
-      await prompt(deities[deity.id].name, changeText(effect.change));
+      const change = effect.cashLoss
+        ? { ...effect.change, amount: adjusted.cash - save.cash }
+        : effect.change;
+      await prompt(deities[deity.id].name, changeText(change));
     }
   }
 
@@ -842,12 +894,17 @@ export function bindChenxiTurns(
     setCardState({ extraRoll: false });
     await walk(mapCardSteps(getSave(), steps));
     await landing(getSave().turn + 1);
+    setCardState({ lost: false });
   }
 
   roll.onclick = () =>
     void run(async () => {
       const { shadow, mapCards: state } = getSave().chenxi;
       if (shadow.active) controls.placeRival?.(shadow.tile);
+      if (state.frozen) {
+        update(thaw(getSave(), "player"));
+        return;
+      }
       if (state.extraRoll) return extraMovement();
       await applyTurnDeity();
       const id = state.armed?.id;
@@ -860,6 +917,7 @@ export function bindChenxiTurns(
         persist(false);
       }
       await landing(getSave().turn + 1);
+      setCardState({ lost: false });
       if (id === "extraturn") await extraMovement();
     });
 
@@ -867,6 +925,16 @@ export function bindChenxiTurns(
     if (busy || mapButton.disabled) return;
     const play = await showMapHand(app, getSave());
     if (!play) return;
+    if (isTrap(play.id)) {
+      await run(
+        async () => {
+          await playTrap(play as TrapPlay, "player");
+        },
+        false,
+        { showNotice: false },
+      );
+      return;
+    }
     const armed = isArmedMapCard(play.id);
     await run(
       async () => {
@@ -1008,7 +1076,13 @@ export function bindChenxiTurns(
           { showNotice: false },
         ),
       shadowTurn: (dice?: number[]) =>
-        run(() => mainline.playShadowTurn(dice), false, { showNotice: false }),
+        run(
+          async () => {
+            await mainline.playShadowTurn(dice);
+          },
+          false,
+          { showNotice: false },
+        ),
       meet: () =>
         run(
           async () => {
@@ -1323,7 +1397,7 @@ export function bindChenxiTurns(
   }
   const initial = getSave();
   syncMapButtons();
-  if (initial.chenxi.mapCards.extraRoll) {
+  if (initial.chenxi.mapCards.extraRoll && !initial.chenxi.mapCards.frozen) {
     void run(extraMovement);
   } else if (
     initial.chenxi.boss.phase === "cleared" ||

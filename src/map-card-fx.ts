@@ -1,3 +1,4 @@
+import { mapCardTuning as tuning } from "./data/map-card-tuning";
 import { mapCardFxArt } from "./map-card-art";
 import { mapCardFace } from "./map-card-face";
 import type { MapCardId } from "./data/map-cards";
@@ -7,7 +8,12 @@ import "./map-card-fx.css";
 const svgNS = "http://www.w3.org/2000/svg";
 type Handle = { stop(): void };
 
-function mount(host: SVGGElement, name: string) {
+function mount(
+  host: SVGGElement,
+  name: string,
+  placement: "front" | "back" = "front",
+  onStop?: () => void,
+) {
   const root = document.createElementNS(svgNS, "g");
   root.classList.add("map-status-fx");
   root.dataset.mapStatus = name;
@@ -28,8 +34,9 @@ function mount(host: SVGGElement, name: string) {
       Math.hypot(tileTransform.a, tileTransform.c)
     : 0.45;
   if (name === "rentup" && tileFace) tileFace.after(root);
+  else if (placement === "back") host.prepend(root);
   else host.append(root);
-  const motion = effectMotion(root);
+  const motion = effectMotion(root, onStop);
 
   function sprite(
     name: string,
@@ -520,8 +527,12 @@ export function showLost(pawn: SVGGElement): Handle {
 export function playBeastAway(
   tile: SVGGElement,
   options: { beastArt?: Element } = {},
-): Handle {
-  const layer = mount(tile, "beastaway");
+): Handle & { done: Promise<void> } {
+  let finish!: () => void;
+  const done = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const layer = mount(tile, "beastaway", "front", finish);
   const { size, motion } = layer;
   const trail = layer.sprite(
     "beastaway_trail",
@@ -573,5 +584,118 @@ export function playBeastAway(
     rise(layer, "sparkle_gold", 7, size * 0.16, size * 0.78, 0, 1750, "spark");
     motion.expire(2600);
   }
-  return { stop: motion.stop };
+  return { stop: motion.stop, done };
+}
+
+export function frozenFlakes(size: number) {
+  return Array.from({ length: tuning.frozenFlakes }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / tuning.frozenFlakes;
+    return {
+      x: Math.cos(angle) * size * 0.58,
+      y: (Math.sin(angle) * 0.48 - 0.55) * size,
+      r: size * (0.034 + (i % 3) * 0.009),
+      delay: -i * 470,
+      duration: 3000 + (i % 4) * 310,
+    };
+  });
+}
+
+export function showFrozen(pawn: SVGGElement): Handle {
+  const back = mount(pawn, "frozen", "back");
+  const front = mount(pawn, "frozen");
+  back.root.dataset.part = "back";
+  front.root.dataset.part = "front";
+  pawn.classList.add("map-status-frozen-pawn");
+  const { size } = back;
+  const width = size * tuning.frozenScale;
+  const y = width * (0.5 - tuning.frozenAnchor);
+  const fallback = oval("map-status-frozen-outline", 0.88);
+  const handleFallback = () => {
+    for (const layer of [back, front]) {
+      const name = `frozen_${layer.root.dataset.part}`;
+      layer.root
+        .querySelector(`[data-layer="${name}"]`)
+        ?.parentElement?.remove();
+    }
+    if (!back.root.querySelector(".map-status-frozen-outline"))
+      back.sprite("frozen_outline", width * 0.65, 0, y, fallback);
+  };
+  if (mapCardFxArt("frozen_back") && mapCardFxArt("frozen_front")) {
+    back.sprite("frozen_back", width, 0, y, undefined, width, handleFallback);
+    front.sprite("frozen_front", width, 0, y, undefined, width, handleFallback);
+  } else handleFallback();
+
+  const mistId = `map-status-frost-${++gradientId}`;
+  const mist = back.sprite(
+    "frost_mist",
+    width * 0.62,
+    0,
+    -size * 0.08,
+    (parent, diameter) => {
+      oval("map-status-frost-mist", 0.22)(parent, diameter);
+      parent.firstElementChild!.setAttribute("fill", `url(#${mistId})`);
+      parent.insertAdjacentHTML(
+        "afterbegin",
+        `<radialGradient id="${mistId}">
+      <stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>`,
+      );
+    },
+  );
+  if (mist) mist.style.opacity = "0.35";
+  loop(
+    back,
+    mist,
+    [
+      { transform: "scale(0.9)", opacity: 0.25 },
+      { transform: "scale(1.12)", opacity: 0.45 },
+      { transform: "scale(0.9)", opacity: 0.25 },
+    ],
+    3600,
+  );
+
+  for (const flake of frozenFlakes(size)) {
+    const node = front.sprite(
+      "snowflake",
+      flake.r * 2,
+      flake.x,
+      flake.y,
+      (parent) => {
+        for (let i = 0; i < 6; i++) {
+          const ray = document.createElementNS(svgNS, "path");
+          const r = flake.r;
+          ray.setAttribute(
+            "d",
+            `M0 0V${-r} M${-r * 0.23} ${-r * 0.68}L0 ${-r * 0.46}L${r * 0.23} ${-r * 0.68}`,
+          );
+          ray.setAttribute("transform", `rotate(${i * 60})`);
+          ray.setAttribute("stroke-width", String(r * 0.16));
+          parent.append(ray);
+        }
+      },
+    );
+    loop(
+      front,
+      node,
+      [
+        { transform: "scale(0.85)", opacity: 0.42 },
+        {
+          transform: `translate(${size * 0.06}px,${size * 0.1}px) scale(1.1)`,
+          opacity: 1,
+        },
+        { transform: "scale(0.85)", opacity: 0.42 },
+      ],
+      flake.duration,
+      flake.delay,
+    );
+  }
+
+  front.sprite("frozen_label", size * 0.23, 0, size * 0.19, label("凍結中"));
+  return {
+    stop() {
+      back.motion.stop();
+      front.motion.stop();
+      pawn.classList.remove("map-status-frozen-pawn");
+    },
+  };
 }

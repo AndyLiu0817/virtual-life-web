@@ -1,3 +1,10 @@
+import { beastStats, isBeastId } from "../data/beasts";
+import { districtLabel } from "../data/chenxi-board";
+import { stocks, type StockId } from "../data/chenxi-stocks";
+import { chenxiMoney } from "../data/chenxi-story";
+import { mapCardTuning, trapCosts } from "../data/map-card-tuning";
+import { toll } from "../game/chenxi";
+import { isTrap, trapTargets } from "../game/map-card-traps";
 import { openAudioDialog } from "../audio";
 import { removeFailedCardImage } from "../battle-card-face";
 import {
@@ -38,12 +45,54 @@ export function showMapHand(
   let steps = 2;
   let tile = jobDestinations[0];
   let result: MapCardPlay | null = null;
+  let trapTarget: number | StockId | undefined;
+
+  function targetOptions(id: MapCardId) {
+    if (!isTrap(id)) return [];
+    return trapTargets(save, id, "shadow").map((value) => {
+      if (typeof value === "string") {
+        const { price, shadow } = save.chenxi.stocks.market[value];
+        return {
+          value,
+          text: `${stocks.find((stock) => stock.id === value)!.name}・現價 ${chenxiMoney(price)}・影持 ${shadow} 股`,
+        };
+      }
+      if (id === "closure")
+        return {
+          value,
+          text: `${districtLabel(value)}・Lv${save.chenxi.districts[value].level}・過路費 ${chenxiMoney(toll(save, value, save.chenxi.shadow.job))}`,
+        };
+      const { species, level } = save.chenxi.economy.lots[value];
+      const name = isBeastId(species)
+        ? beastStats(species, level).name
+        : "靈獸";
+      return { value, text: `第 ${value + 1} 格・${name} Lv ${level}` };
+    });
+  }
+
+  function trapSummary(id: MapCardId) {
+    const name = mapCards[id].name;
+    const [cost] = trapCosts[mapCards[id].grade];
+    let detail: string = mapCards[id].description;
+    if (id === "closure" && typeof trapTarget === "number")
+      detail = `影的${districtLabel(trapTarget)} ${mapCardTuning.closureTurns} 回合不收過路費。`;
+    if (id === "beastaway" && typeof trapTarget === "number")
+      detail = `影的第 ${trapTarget + 1} 格靈獸會離開。`;
+    if (id === "bearrumor" && typeof trapTarget === "string") {
+      const stock = stocks.find((stock) => stock.id === trapTarget)!;
+      const shares = save.chenxi.stocks.market[trapTarget].player;
+      detail = `${stock.name}立即下跌 ${mapCardTuning.bearSwing * 100}%。${shares ? `你持有 ${shares} 股，也會受影響。` : ""}`;
+    }
+    return `使用「${name}」：${detail}代價：隨機一項四維 −${cost}。`;
+  }
 
   function render(focus?: string) {
     const cards = [...new Set(hand)].filter(
       (id) => mapCards[id].category === category,
     );
     const reason = selected ? mapCardRestriction(save, selected) : "";
+    const targets = confirming && selected ? targetOptions(selected) : [];
+    const trap = selected && isTrap(selected);
     dialog.innerHTML = `<header><h2>地圖卡手牌</h2><button data-action="close">關閉</button></header>
       <nav aria-label="卡片類別">${mapCardCategories
         .map(
@@ -62,7 +111,19 @@ export function showMapHand(
       ${
         selected
           ? `<section class="map-hand-detail">
-        ${confirming ? `<p>確定使用「${mapCards[selected].name}」？</p>` : `<p>${mapCards[selected].description}</p>`}
+        ${
+          confirming
+            ? trap
+              ? `<p data-trap-summary aria-live="polite">${trapSummary(selected)}</p>`
+              : `<p>確定使用「${mapCards[selected].name}」？</p>`
+            : `<p>${mapCards[selected].description}</p>`
+        }
+        ${
+          targets.length
+            ? `<label>${selected === "closure" ? "街區" : selected === "beastaway" ? "靈獸格" : "股票"}
+          <select data-trap-target>${targets.map(({ value, text }) => `<option value="${value}" ${value === trapTarget ? "selected" : ""}>${text}</option>`).join("")}</select></label>`
+            : ""
+        }
         ${reason ? `<p>${reason}</p>` : ""}
         ${
           confirming && selected === "fixeddice"
@@ -89,6 +150,7 @@ export function showMapHand(
 
   function select(id: MapCardId) {
     selected = id;
+    trapTarget = targetOptions(id)[0]?.value;
     confirming = false;
     const scroll = dialog.querySelector(".map-hand-grid")!.scrollTop;
     render(`[data-pick="${id}"]`);
@@ -103,8 +165,9 @@ export function showMapHand(
     if (!selected || mapCardRestriction(save, selected) || locked) return;
     locked = true;
     const id = selected;
-    result =
-      id === "fixeddice"
+    result = isTrap(id)
+      ? { id, target: trapTarget }
+      : id === "fixeddice"
         ? { id, steps }
         : id === "backdoor"
           ? { id, tile }
@@ -139,6 +202,13 @@ export function showMapHand(
       dialog.querySelector("output")!.textContent =
         `落在：${fixedDicePreview(save, steps)}`;
     }
+    if (selected && target.matches("[data-trap-target]")) {
+      trapTarget = targetOptions(selected).find(
+        ({ value }) => String(value) === target.value,
+      )?.value;
+      dialog.querySelector("[data-trap-summary]")!.textContent =
+        trapSummary(selected);
+    }
     if (target.matches("[data-destination]")) tile = Number(target.value);
   });
   dialog.addEventListener("click", (event) => {
@@ -171,7 +241,9 @@ export function showMapHand(
             ? "[data-steps]"
             : selected === "backdoor"
               ? "[data-destination]"
-              : '[data-action="confirm"]',
+              : selected && targetOptions(selected).length
+                ? "[data-trap-target]"
+                : '[data-action="confirm"]',
         );
         break;
       case "confirm":

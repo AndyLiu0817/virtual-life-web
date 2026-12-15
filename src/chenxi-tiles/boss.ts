@@ -1,3 +1,4 @@
+import { insureCashEvent } from "./map-card-turn";
 import { playEffect } from "../audio";
 import { bossArt } from "../boss-art";
 import { bossArenaArt, playBossBattle } from "../boss-battle-view";
@@ -255,7 +256,14 @@ export function bindBoss({
     if (battle.outcome === "win") {
       await win();
     } else if (battle.outcome === "loss") {
-      commit(defeatByBoss(getSave()));
+      const before = getSave();
+      const defeated = defeatByBoss(before);
+      const loss = before.cash - defeated.cash;
+      commit(
+        loss
+          ? (await insureCashEvent(prompt, before, defeated, loss)).save
+          : defeated,
+      );
       await playHunter(
         getSave().chenxi.boss.attempts >= 2
           ? repeatDefeat()
