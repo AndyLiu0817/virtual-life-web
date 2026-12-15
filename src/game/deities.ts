@@ -91,7 +91,10 @@ export function changeValue(save: Save, target: Stat | "cash", delta: number) {
 
 export type ValueChange = ReturnType<typeof changeValue>["change"];
 
-export function deityTurnEffect(save: Save, random = Math.random) {
+export function deityTurnEffect(
+  save: Save,
+  random = Math.random,
+): { save: Save; change: ValueChange | null; cashLoss?: number } {
   switch (activeDeity(save)?.id) {
     case "sky-elder":
       return changeValue(save, randomStat(random), randomInt(8, 15, random));
@@ -99,8 +102,10 @@ export function deityTurnEffect(save: Save, random = Math.random) {
       return changeValue(save, "cash", randomInt(400, 800, random));
     case "rain-crone":
       return changeValue(save, randomStat(random), -randomInt(8, 15, random));
-    case "empty-bag":
-      return changeValue(save, "cash", -randomInt(300, 700, random));
+    case "empty-bag": {
+      const cashLoss = randomInt(300, 700, random);
+      return { ...changeValue(save, "cash", -cashLoss), cashLoss };
+    }
     default:
       return { save, change: null };
   }

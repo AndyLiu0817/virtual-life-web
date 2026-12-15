@@ -1,3 +1,4 @@
+import { shadowDefaults } from "./chenxi-shadow-schema";
 import { mapCardsDefaults } from "./map-card-schema";
 import { grantBeast, ownedBeasts } from "./beast-party";
 import { battleTuning } from "../data/battle-tuning";
@@ -137,6 +138,14 @@ export function withOutcome(
     chenxi: {
       ...save.chenxi,
       mapCards: mapCardsDefaults(),
+      shadow: {
+        ...save.chenxi.shadow,
+        frozen: false,
+        lost: false,
+        freezeImmuneUntil: null,
+        usedTurn: null,
+        lastTrapTurn: null,
+      },
       result: { outcome },
     },
   };
@@ -162,6 +171,8 @@ export function restartChenxi(save: Save): Save {
     chenxi: {
       ...structuredClone(start.chenxi),
       introSeen: true,
+      mapCards: mapCardsDefaults(),
+      shadow: shadowDefaults(),
       beastSeq: Math.max(start.chenxi.beastSeq, save.chenxi.beastSeq),
       boss: bossDefaults(),
       result: resultDefaults(),

@@ -110,6 +110,8 @@ for (const viewport of sizes) {
     test("手牌、定心骰預覽、就位保存、收回、順風鞋擲骰", async ({ page }) => {
       const save = bossFixture();
       save.boardTile = 1;
+      save.chenxi.shadow.active = true;
+      save.chenxi.shadow.mapHand = ["shield"];
       save.chenxi.mapHand = [
         "swiftshoes",
         "swiftshoes",
@@ -137,17 +139,16 @@ for (const viewport of sizes) {
         .toBe(true);
       await expect(panel.getByText("×2")).toBeVisible();
       await polishCapture(page, "map-cards-hand");
-      for (const [tab, card] of [
-        ["防禦", "防護罩"],
-        ["陷害", "燒牌"],
-      ]) {
-        await panel.getByRole("button", { name: tab, exact: true }).click();
-        await panel.getByRole("button", { name: new RegExp(card) }).click();
-        await expect(panel.getByText("效果將於下一版開放")).toBeVisible();
-        await expect(
-          panel.getByRole("button", { name: "使用", exact: true }),
-        ).toBeDisabled();
-      }
+      await panel.getByRole("button", { name: "防禦", exact: true }).click();
+      await panel.getByRole("button", { name: /防護罩/ }).click();
+      await expect(
+        panel.getByText("防禦卡不能主動使用，被打到時會自動詢問你。"),
+      ).toBeVisible();
+      const use = panel.getByRole("button", { name: "使用", exact: true });
+      await expect(use).toBeDisabled();
+      await panel.getByRole("button", { name: "陷害", exact: true }).click();
+      await panel.getByRole("button", { name: /燒牌/ }).click();
+      await expect(use).toBeEnabled();
       await panel.getByRole("button", { name: "移動", exact: true }).click();
       await panel.getByRole("button", { name: /定心骰/ }).click();
       await panel.getByRole("button", { name: "使用", exact: true }).click();

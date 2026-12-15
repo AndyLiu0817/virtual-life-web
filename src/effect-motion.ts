@@ -11,7 +11,7 @@ function watchRemoval(root: Element, stop: () => void) {
   observer.observe(root.ownerDocument, { childList: true, subtree: true });
 }
 
-export function effectMotion(root: Element) {
+export function effectMotion(root: Element, onStop?: () => void) {
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   const animations = new Set<Animation>();
   let timer: number | undefined;
@@ -29,6 +29,7 @@ export function effectMotion(root: Element) {
       observer = undefined;
     }
     root.remove();
+    onStop?.();
   };
   const updateMotion = () => {
     if (media.matches) {

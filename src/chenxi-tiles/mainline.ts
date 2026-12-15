@@ -1,8 +1,20 @@
+import { mapCards } from "../data/map-cards";
+import { rollDice } from "../game/board";
+import type { TrapPlay } from "../game/map-card-traps";
+import {
+  askDefense,
+  cardBanner,
+  defenseSound,
+  insureBattle,
+  type BattleSettlement,
+} from "./map-card-turn";
 import { mintBeast, withParty } from "../game/beast-party";
 import type { StillPose } from "../board-view";
 import { Battle, settleBattle } from "../game/battle";
 import {
   canDuelShadow,
+  completeShadowBuyout,
+  planShadowCard,
   settleShadowDuel,
   shadowDialogue,
   shadowEnemy,
@@ -24,6 +36,7 @@ type MainlineControls = {
   app: HTMLElement;
   getSave(): Save;
   commit(save: Save): void;
+  playTrap(play: TrapPlay, by: "shadow"): Promise<boolean>;
   placeRival?(tile: number | null, pose?: StillPose): void;
   animateRival?(from: number, to: number): Promise<void>;
   rivalDice?(values: number[]): void;
@@ -39,6 +52,7 @@ export function bindMainline({
   app,
   getSave,
   commit,
+  playTrap,
   prompt,
   placeRival,
   animateRival,
@@ -125,8 +139,7 @@ export function bindMainline({
       "block",
     );
     let clueScenes: Scene[] = [];
-    await playBattle(app, battle, mode === 1, () => {
-      const result = settleBattle(battle);
+    const apply = (result: BattleSettlement) => {
       const duel = settleShadowDuel(
         result.save,
         battle.outcome!,
@@ -136,6 +149,10 @@ export function bindMainline({
       clueScenes = duel.scenes;
       commit(duel.save);
       return { ...result, cash: result.cash + duel.cash };
+    };
+    await playBattle(app, battle, mode === 1, () => {
+      const result = insureBattle(prompt, battle.save, settleBattle(battle));
+      return result instanceof Promise ? result.then(apply) : apply(result);
     });
     if (battle.outcome === "win") await play(dialogue.win);
     if (battle.outcome === "loss") await play(dialogue.loss);
@@ -148,17 +165,57 @@ export function bindMainline({
   }
 
   async function playShadowTurn(dice?: number[]) {
-    const result = shadowTurn(getSave(), dice);
-    if (!result) return;
-    rivalDice?.(result.dice);
+    let baseDice = dice;
+    const plan = planShadowCard(
+      getSave(),
+      Math.random,
+      () => (baseDice ??= rollDice(2)),
+    );
+    const notice = app.querySelector("#notice");
+    const usedTrap = plan?.kind === "trap" && (await playTrap(plan, "shadow"));
+    const trapNotice = usedTrap ? notice?.textContent : "";
+    if (plan?.kind === "move")
+      await cardBanner(app, `影使用了「${mapCards[plan.id].name}」`, plan.id);
+    const result = shadowTurn(getSave(), baseDice, Math.random, {
+      cardPlay: plan?.kind === "move" ? plan : undefined,
+      askBuyout: true,
+    });
+    if (!result) return false;
+    if (result.dice.length) rivalDice?.(result.dice);
     for (let i = 1; i < result.path.length; i++)
       await animateRival?.(result.path[i - 1], result.path[i]);
     commit(result.save);
     placeRival?.(result.save.chenxi.shadow.tile);
-    const notice = app.querySelector("#notice");
-    if (notice) notice.textContent = result.notice ?? "影走完了這一回合。";
-    if (result.buyout) {
-      const { name, price } = result.buyout;
+    if (notice)
+      notice.textContent =
+        [trapNotice, result.notice].filter(Boolean).join(" ") ||
+        "影走完了這一回合。";
+    if (result.rested) {
+      await cardBanner(app, result.notice!);
+      return true;
+    }
+    for (const card of result.defenses ?? []) {
+      defenseSound(card);
+      await cardBanner(app, `影使用了「${mapCards[card].name}」`, card);
+    }
+    let buyout = result.buyout;
+    if (result.pending) {
+      const { card, name } = result.pending;
+      const use = await askDefense(prompt, card, `影要強制收購${name}。`);
+      const completed = completeShadowBuyout(getSave(), result.pending, use);
+      commit(completed.save);
+      buyout = completed.buyout;
+      if (use) {
+        defenseSound(card);
+        await cardBanner(
+          app,
+          `你使用了「${mapCards[card].name}」，擋下了強制收購`,
+          card,
+        );
+      }
+    }
+    if (buyout) {
+      const { name, price } = buyout;
       await prompt(
         `影強制收購了${name}`,
         `他付給你 ${chenxiMoney(price)}。`,
@@ -168,6 +225,7 @@ export function bindMainline({
       placeRival?.(result.save.chenxi.shadow.tile, "win");
     }
     if (result.duel) await shadowDuel();
+    return false;
   }
 
   return {

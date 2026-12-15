@@ -102,10 +102,10 @@ export function recallBeast(save: Save, tile: number): Save {
   });
 }
 
-export function payLotToll(save: Save, tile: number) {
+export function payLotToll(save: Save, tile: number, defendedAmount?: number) {
   const lot = cityEconomy(save)?.lots[tile];
   if (!lot || lot.owner === "player") return null;
-  const price = lotToll(lot);
+  const price = defendedAmount ?? lotToll(lot);
   const updated = payToll(save, price);
   const sold =
     Object.keys(save.chenxi.districts).length -

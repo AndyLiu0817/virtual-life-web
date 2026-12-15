@@ -1,6 +1,7 @@
+import { closedDistrict } from "./game/map-card-state";
 import { removeFailedCardImage } from "./battle-card-face";
 import { mapCardBack } from "./map-card-face";
-import { mapCards } from "./data/map-cards";
+import { isMapCardId, mapCards } from "./data/map-cards";
 import { jobArt } from "./chenxi-job-art";
 import { openAudioSettings } from "./audio-settings";
 import { chenxiMoney } from "./data/chenxi-story";
@@ -99,6 +100,7 @@ export const boardHudMarkup = (
       <button id="roll" type="button" aria-label="擲骰">
         <img class="hud-die" src="${sprite("dice-disabled-1")}" alt="">
         ${hudRing}
+        ${city ? '<span class="map-rest-label" hidden>休息一回合</span>' : ""}
       </button>
       ${city ? "</div>" : ""}
       <div class="hud-roll-result">
@@ -115,7 +117,7 @@ export const boardHudMarkup = (
       </button>
       <p class="hud-love" hidden><img alt=""><span></span></p>
       <dl class="hud-badges hud-badges-drawer"></dl>
-      ${city ? '<p class="hud-rival" hidden></p>' : ""}
+      ${city ? '<p class="hud-rival" hidden></p><span id="map-player-status" hidden></span>' : ""}
       <div class="actions">
         ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
@@ -342,12 +344,47 @@ export function boardHud(root: HTMLElement, turns: number) {
         const count = (properties: Record<string, { owner: string }>) =>
           Object.values(properties).filter(({ owner }) => owner === "shadow")
             .length;
-        rival.innerHTML = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊<span class="hud-rival-cards">${mapCardBack()}影的地圖卡 ${shadow.mapHand.length} 張</span>`;
+        const closed = Object.entries(districts).filter(
+          ([tile, { owner }]) =>
+            owner === "shadow" && closedDistrict(save, Number(tile)),
+        ).length;
+        const last = [...save.chenxi.mapCards.log]
+          .reverse()
+          .find(({ by }) => by === "shadow")?.id;
+        const states = [
+          shadow.frozen && "凍結中",
+          closed > 0 && `停業街區 ${closed} 塊`,
+          save.chenxi.mapCards.rentUp.player && "房租 ×2 待生效",
+          last && isMapCardId(last) && `最近出牌：${mapCards[last].name}`,
+        ].filter(Boolean);
+        rival.innerHTML = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊<span class="hud-rival-cards">${mapCardBack()}影的地圖卡 ${shadow.mapHand.length} 張</span>${states.length ? `<span class="hud-rival-cards">${states.join("・")}</span>` : ""}`;
       }
       const play = root.querySelector<HTMLButtonElement>("#map-hand")!;
       const armed = root.querySelector<HTMLButtonElement>("#map-armed")!;
       const id = save.chenxi.mapCards.armed?.id;
       const handCount = save.chenxi.mapHand.length;
+      const frozen = save.chenxi.mapCards.frozen;
+      const roll = root.querySelector<HTMLButtonElement>("#roll")!;
+      roll.toggleAttribute("data-frozen", frozen);
+      roll.setAttribute("aria-label", frozen ? "休息一回合" : "擲骰");
+      play.toggleAttribute("data-frozen", frozen);
+      const freezeReason = "你被凍結了，這回合不能出牌";
+      if (frozen) {
+        play.title = freezeReason;
+        play.setAttribute("aria-describedby", "map-player-status");
+      } else {
+        play.removeAttribute("title");
+        play.removeAttribute("aria-describedby");
+      }
+      const playerStatus =
+        root.querySelector<HTMLElement>("#map-player-status")!;
+      playerStatus.textContent = [
+        frozen && freezeReason,
+        save.chenxi.mapCards.rentUp.shadow && "房租 ×2 待生效",
+      ]
+        .filter(Boolean)
+        .join("・");
+      playerStatus.hidden = !playerStatus.textContent;
       play.querySelector("small")!.textContent = String(handCount);
       play.setAttribute("aria-label", `出牌・地圖卡 ${handCount} 張`);
       armed.hidden = !id;

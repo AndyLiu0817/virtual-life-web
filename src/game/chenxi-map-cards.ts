@@ -11,10 +11,20 @@ import { walkingSteps } from "./deities";
 import { isArmedMapCard, type ArmedMapCard } from "./map-card-schema";
 import type { Save } from "./saves";
 
-export type MapCardPlay =
+import {
+  isTrap,
+  resolveTrap,
+  trapRestriction,
+  type TrapPlay,
+} from "./map-card-traps";
+import { logCard } from "./map-card-state";
+
+export type MoveCardPlay =
   | { id: ArmedMapCard | "homing" | "metropass" }
   | { id: "fixeddice"; steps: number }
   | { id: "backdoor"; tile: number };
+
+export type MapCardPlay = MoveCardPlay | TrapPlay;
 
 export const jobDestinations = chenxiBoard.tiles.flatMap(({ kind }, tile) =>
   kind === "job" ? [tile] : [],
@@ -25,17 +35,33 @@ export function mapCardRestriction(
   id: MapCardId,
   available = true,
 ) {
-  if (mapCards[id].category !== "移動") return "效果將於下一版開放";
-  const { armed, usedTurn, extraRoll } = save.chenxi.mapCards;
+  if (mapCards[id].category === "防禦")
+    return "防禦卡不能主動使用，被打到時會自動詢問你。";
+  const { armed, usedTurn, extraRoll, frozen } = save.chenxi.mapCards;
+  if (frozen) return "你被凍結了，這回合不能出牌";
   if (armed) return "已有一張卡就位中";
   if (usedTurn === save.turn) return "這回合已出過牌";
   if (!available || extraRoll || !save.chenxi.mapHand.includes(id))
     return "現在不能出牌";
+  if (isTrap(id))
+    return save.chenxi.shadow.active
+      ? trapRestriction(save, id, "player")
+      : "影還沒登場";
   return "";
 }
 
-export function playMapCard(save: Save, play: MapCardPlay) {
+export function playMapCard(
+  save: Save,
+  play: MapCardPlay,
+  random = Math.random,
+) {
   if (mapCardRestriction(save, play.id)) return save;
+  if (isTrap(play.id))
+    return resolveTrap(save, play as TrapPlay, {
+      by: "player",
+      defense: "decline",
+      random,
+    }).save;
   if (
     play.id === "fixeddice" &&
     (!Number.isInteger(play.steps) || play.steps < 2 || play.steps > 12)
@@ -47,26 +73,38 @@ export function playMapCard(save: Save, play: MapCardPlay) {
   const mapHand = [...chenxi.mapHand];
   mapHand.splice(mapHand.indexOf(play.id), 1);
   const armed = isArmedMapCard(play.id) ? { id: play.id } : null;
-  return {
-    ...save,
-    chenxi: {
-      ...chenxi,
-      mapHand,
-      mapCards: { ...chenxi.mapCards, usedTurn: turn, armed },
+  return logCard(
+    {
+      ...save,
+      chenxi: {
+        ...chenxi,
+        mapHand,
+        mapCards: { ...chenxi.mapCards, usedTurn: turn, armed },
+      },
     },
-  };
+    "player",
+    play.id,
+  );
 }
 
 export function recallMapCard(save: Save) {
   const { chenxi } = save;
-  const { armed } = chenxi.mapCards;
+  const { armed, log } = chenxi.mapCards;
   if (!armed) return save;
   return {
     ...save,
     chenxi: {
       ...chenxi,
       mapHand: [...chenxi.mapHand, armed.id],
-      mapCards: { ...chenxi.mapCards, usedTurn: null, armed: null },
+      mapCards: {
+        ...chenxi.mapCards,
+        usedTurn: null,
+        armed: null,
+        log: log.filter(
+          ({ by, id, turn }) =>
+            !(by === "player" && id === armed.id && turn === save.turn),
+        ),
+      },
     },
   };
 }

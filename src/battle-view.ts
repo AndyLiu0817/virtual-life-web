@@ -150,6 +150,7 @@ const hpBar = (label: string, hp: number, max: number) =>
     <strong>${hp}／${max}</strong></div></div>`;
 
 type Settlement = ReturnType<typeof settleBattle>;
+type SettleBattle = () => Settlement | Promise<Settlement>;
 const outcomes = { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤退" };
 const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
 
@@ -189,7 +190,7 @@ export function playBattle(
   parent: HTMLElement,
   battle: Battle,
   automatic: boolean,
-  settle: () => Settlement,
+  settle: SettleBattle,
 ) {
   const { gender, chenxi } = battle.save;
   const art = jobArt(chenxi.job, gender, "stand");
@@ -209,7 +210,7 @@ function renderBattle(
   parent: HTMLElement,
   battle: Battle,
   automatic: boolean,
-  settle: () => Settlement,
+  settle: SettleBattle,
   heroArt: ReturnType<typeof jobArt>,
 ) {
   const ally = battle.ally;
@@ -636,10 +637,15 @@ function renderBattle(
       finishRound(focus, true);
     }
 
-    function finishRound(focus?: string, animated = false) {
+    async function finishRound(focus?: string, animated = false) {
       window.clearTimeout(cueTimer);
       if (battle.outcome && !result) {
-        result = settle();
+        const settlement = settle();
+        if (settlement instanceof Promise) {
+          animating = true;
+          result = await settlement;
+          animating = false;
+        } else result = settlement;
         if (result.drop) playEffect("card_draw");
       }
       displayedHealth = battle;

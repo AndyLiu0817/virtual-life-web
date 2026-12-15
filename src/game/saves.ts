@@ -440,7 +440,16 @@ export function importSave(text: string): Save {
   );
 
   if (!parsed.success) throw new Error("存檔內容不完整或格式不正確。");
-  return legacy ? snapshotStage(parsed.data) : parsed.data;
+  const save = parsed.data;
+  save.chenxi.mapCards.closed = Object.fromEntries(
+    Object.entries(save.chenxi.mapCards.closed).filter(
+      ([tile, until]) =>
+        chenxiBoard.tiles[Number(tile)]?.kind === "district" &&
+        String(Number(tile)) === tile &&
+        until >= save.turn,
+    ),
+  );
+  return legacy ? snapshotStage(save) : save;
 }
 
 export function saveStorage(storage: Pick<Storage, "getItem" | "setItem">) {

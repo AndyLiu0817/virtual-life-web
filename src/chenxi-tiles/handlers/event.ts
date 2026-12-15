@@ -1,3 +1,4 @@
+import { insureCashEvent } from "../map-card-turn";
 import { chenxiEvent } from "../../data/chenxi-economy";
 import { openAudioDialog, playEffect } from "../../audio";
 import { changeText, eventPresentation } from "../../event-view";
@@ -20,7 +21,15 @@ export default {
       );
       return;
     }
-    const { save, outcome, jobBonus } = drawChenxiEvent(getSave());
+    const before = getSave();
+    let { save, outcome, jobBonus, cashLoss } = drawChenxiEvent(before);
+    if (cashLoss && outcome.kind === "bad") {
+      save = (await insureCashEvent(prompt, before, save, cashLoss)).save;
+      outcome = {
+        ...outcome,
+        change: { target: "cash", amount: save.cash - before.cash },
+      };
+    }
     commit(save);
     const presentation = await eventPresentation(
       outcome,

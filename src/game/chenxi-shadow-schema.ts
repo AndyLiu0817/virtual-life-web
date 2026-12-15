@@ -2,12 +2,14 @@ import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
 import { chenxiMainline } from "../data/chenxi-mainline";
 
-import { mapHandSchema } from "./map-card-schema";
+import { cardStatusFields, mapHandSchema } from "./map-card-schema";
 
 const count = z.number().int().nonnegative();
 const jobLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
 export const shadowSchema = z.object({
+  ...cardStatusFields,
+  lastTrapTurn: count.nullable().default(null),
   mapHand: mapHandSchema,
   active: z.boolean().default(false),
   tile: count.default(chenxiMainline.shadow.startTile),

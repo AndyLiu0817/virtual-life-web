@@ -49,3 +49,33 @@
   width: 100%;
   height: 100%;
 }
+
+.map-status-frozen-pawn .pawn-art {
+  filter: saturate(0.55) brightness(1.1) sepia(0.3) hue-rotate(170deg);
+}
+
+[data-job-motion="float"] .map-status-frozen-pawn .pawn-art,
+.map-status-frozen-pawn .pawn-float-ring,
+.map-status-frozen-pawn .pawn-float-orbit {
+  animation: none;
+}
+
+.map-status-frozen-outline {
+  fill: #b7ecff44;
+  stroke: #c7f1ff;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px #a6dfff);
+}
+
+.map-status-fx [data-layer="snowflake"] path {
+  fill: none;
+  stroke: #effcff;
+  stroke-linecap: round;
+}
+
+.map-status-fx [data-layer="frozen_label"] text {
+  fill: #e6faff;
+  stroke: #204961;
+  stroke-width: 2px;
+  paint-order: stroke;
+}

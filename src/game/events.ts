@@ -54,7 +54,7 @@ export function drawEventDeity(save: Save, random: () => number) {
 export function drawEvent(
   initial: Save,
   random = Math.random,
-): { save: Save; outcome: EventOutcome } {
+): { save: Save; outcome: EventOutcome; cashLoss?: number } {
   const deity = activeDeity(initial);
   const save = { ...initial, experience: initial.experience + 5 };
   const roll = random();
@@ -93,5 +93,9 @@ export function drawEvent(
       : 1;
   const delta = Math.round(randomInt(range[0], range[1], random) * multiplier);
   const result = changeValue(save, target, kind === "good" ? delta : -delta);
-  return { save: result.save, outcome: { kind, story, change: result.change } };
+  return {
+    save: result.save,
+    outcome: { kind, story, change: result.change },
+    cashLoss: kind === "bad" && cash ? delta : undefined,
+  };
 }

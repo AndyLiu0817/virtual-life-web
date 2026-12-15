@@ -1,3 +1,5 @@
+import { askPayment, cardBanner, defenseSound } from "../map-card-turn";
+import { consumeCard } from "../../game/map-card-state";
 import { beastLabel } from "../../game/beast-party";
 import { showBeastGrowth } from "../../beast-evolution";
 import { creditRival } from "../../game/chenxi-shadow";
@@ -116,9 +118,16 @@ export default {
       ],
       true,
     );
-    const paid = payLotToll(getSave(), tile);
+    const insurance = await askPayment(prompt, getSave(), toll);
+    const paid = payLotToll(insurance.save, tile, insurance.amount);
     if (!paid) return;
-    const bought = selected === 1 ? buyOutLot(paid.save, tile) : null;
+    const canBuy = selected === 1 && paid.save.cash >= price;
+    const blocked =
+      canBuy &&
+      paid.owner === "shadow" &&
+      paid.save.chenxi.shadow.mapHand.includes("beastcharm");
+    if (blocked) paid.save = consumeCard(paid.save, "shadow", "beastcharm");
+    const bought = canBuy ? buyOutLot(paid.save, tile, blocked) : null;
     const settled = creditRival(
       bought?.save ?? paid.save,
       paid.owner,
@@ -128,6 +137,10 @@ export default {
     onRivalPaid(paid.owner, paid.price);
     if (bought) onRivalPaid(bought.owner, bought.price);
     playEffect("loss");
+    if (blocked) {
+      defenseSound("beastcharm");
+      await cardBanner(app, "影使用了「靈獸護符」，擋下了收買", "beastcharm");
+    }
     if (paid.sold || paid.debtAdded) {
       const lines = [];
       if (paid.sold) lines.push(`已賣掉 ${paid.sold} 塊街區抵過路費。`);
