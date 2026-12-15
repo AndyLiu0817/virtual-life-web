@@ -26,7 +26,7 @@ function city(awakened = true) {
     }),
     cash: 30_000,
   });
-  save.turn = awakened ? 15 : 5;
+  save.turn = awakened ? 15 : 3;
   Object.assign(save.chenxi, {
     introSeen: true,
     beast: { id: "b1", species: "shuoxin", level: 1, xp: 0 },

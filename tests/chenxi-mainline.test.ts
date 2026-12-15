@@ -75,22 +75,22 @@ it("第 3 回合結束時影登場，第二張線索強制邀請一次", () => {
   ).toBe(false);
 });
 
-it("第 7 回合開始時達到覺醒門檻，已覺醒就不再觸發", () => {
-  expect(chenxiMainline.awakenTurn).toBe(6);
+it("第 5 回合開始時達到覺醒門檻，已覺醒就不再觸發", () => {
+  expect(chenxiMainline.awakenTurn).toBe(4);
   expect(chenxiMainline.shadowIntroTurn).toBeLessThan(
     chenxiMainline.awakenTurn,
   );
   expect(chenxiMainline.awakenTurn).toBeLessThan(chenxiBoard.turns);
-  expect(seed(6).turn + 1).toBe(7);
-  expect(shouldAwaken(seed(5))).toBe(false);
-  expect(shouldAwaken(seed(6))).toBe(true);
-  expect(shouldAwaken(seed(7))).toBe(true);
-  expect(shouldAwaken(seed(6, { awakened: true }))).toBe(false);
+  expect(seed(4).turn + 1).toBe(5);
+  expect(shouldAwaken(seed(3))).toBe(false);
+  expect(shouldAwaken(seed(4))).toBe(true);
+  expect(shouldAwaken(seed(5))).toBe(true);
+  expect(shouldAwaken(seed(4, { awakened: true }))).toBe(false);
   expect(shouldAwaken(seed(60, { awakened: true }))).toBe(false);
 });
 
 it("未覺醒但已有靈獸仍補播，已覺醒但缺靈獸只補選", () => {
-  const unawakened = seed(6);
+  const unawakened = seed(4);
   const withBeast = {
     ...unawakened,
     chenxi: {
@@ -101,7 +101,7 @@ it("未覺醒但已有靈獸仍補播，已覺醒但缺靈獸只補選", () => {
   expect(shouldAwaken(withBeast)).toBe(true);
   expect(needsOpeningBeast(withBeast)).toBe(false);
 
-  const withoutBeast = seed(6, { awakened: true });
+  const withoutBeast = seed(4, { awakened: true });
   expect(shouldAwaken(withoutBeast)).toBe(false);
   expect(needsOpeningBeast(withoutBeast)).toBe(true);
 });

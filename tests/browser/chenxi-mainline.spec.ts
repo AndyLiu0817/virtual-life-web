@@ -223,7 +223,7 @@ for (const [orientation, viewport] of [
     });
 
     test("未覺醒踩平常戰格只出現旁白", async ({ page }) => {
-      await load(page, { ...ready, turn: 4, boardTile: 6 }, false);
+      await load(page, { ...ready, turn: 2, boardTile: 6 }, false);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText(
         new RegExp(detourLines.join("|")),
@@ -233,18 +233,19 @@ for (const [orientation, viewport] of [
       await confirm(page);
     });
 
-    test("第 5 回合結束後仍未覺醒，靈獸選單為空且股市隱藏", async ({
+    test("第 4 回合開始時仍未覺醒，靈獸選單為空且股市隱藏", async ({
       page,
     }) => {
-      await load(page, { ...ready, turn: 4, boardTile: 4 }, false);
+      await load(page, { ...ready, turn: 2, boardTile: 4 }, false);
       await rollToCard(page);
       await expect(page.locator("#roll")).toBeEnabled();
+      await expect(page.locator(".hud-turn dd")).toHaveText("第 4 ／ 60 回");
       await expect(script(page)).toHaveCount(0);
       await expect(selectBeast(page)).toHaveCount(0);
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          turn: 5,
+          turn: 3,
           chenxi: { beast: null, story: { awakened: false } },
         });
       await menu(page);
@@ -255,10 +256,10 @@ for (const [orientation, viewport] of [
       ).toContainText("還沒有靈獸");
     });
 
-    test("第七回合開始先播覺醒、選靈獸，再存警察選擇", async ({ page }) => {
+    test("第五回合開始先播覺醒、選靈獸，再存警察選擇", async ({ page }) => {
       await load(page, {
         ...ready,
-        turn: 5,
+        turn: 3,
         boardTile: 4,
         chenxi: {
           ...ready.chenxi,
@@ -274,8 +275,8 @@ for (const [orientation, viewport] of [
         "星光夜市的人很多，烤肉煙一路飄到巷口。",
       );
       await expect(roll).toBeDisabled();
-      await expect(turnLabel).toHaveText("第 7 ／ 60 回");
-      await expect.poll(async () => (await saved(page)).turn).toBe(6);
+      await expect(turnLabel).toHaveText("第 5 ／ 60 回");
+      await expect.poll(async () => (await saved(page)).turn).toBe(4);
       await capture(page, "05-夜市首句", await turnLabel.innerText());
       await next(page);
       await next(page);
@@ -314,11 +315,11 @@ for (const [orientation, viewport] of [
       await expect(roll).toBeDisabled();
       await skip(page);
       await expect(roll).toBeEnabled();
-      await expect(turnLabel).toHaveText("第 7 ／ 60 回");
+      await expect(turnLabel).toHaveText("第 5 ／ 60 回");
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          turn: 6,
+          turn: 4,
           chenxi: {
             story: { awakened: true, policeChoice: "police" },
             beast,
@@ -337,8 +338,8 @@ for (const [orientation, viewport] of [
       await expect(script(page)).toHaveCount(0);
     });
 
-    test("第 7 回合存檔載入後在擲骰前補播覺醒", async ({ page }) => {
-      await load(page, { ...ready, turn: 6 }, false);
+    test("第 5 回合存檔載入後在擲骰前補播覺醒", async ({ page }) => {
+      await load(page, { ...ready, turn: 4 }, false);
       const roll = page.locator("#roll");
       await showScene(page, "awaken-market");
       await expect(roll).toBeDisabled();
@@ -349,7 +350,7 @@ for (const [orientation, viewport] of [
       await finishAwakening(page);
       await expect(roll).toBeEnabled();
       expect(await saved(page)).toMatchObject({
-        turn: 6,
+        turn: 4,
         chenxi: { beast, story: { awakened: true, policeChoice: "release" } },
       });
     });
@@ -394,14 +395,14 @@ for (const [orientation, viewport] of [
       await expect(page.locator("#roll")).toBeEnabled();
     });
 
-    test("第 7 回合已覺醒的存檔載入、擲骰與再載入都不重播", async ({
+    test("第 5 回合已覺醒的存檔載入、擲骰與再載入都不重播", async ({
       page,
     }) => {
       await load(
         page,
         {
           ...ready,
-          turn: 6,
+          turn: 4,
           boardTile: 4,
           chenxi: {
             ...ready.chenxi,
@@ -417,7 +418,7 @@ for (const [orientation, viewport] of [
       await rollToCard(page);
       await expect(roll).toBeEnabled();
       await expect(script(page)).toHaveCount(0);
-      expect((await saved(page)).turn).toBe(7);
+      expect((await saved(page)).turn).toBe(5);
       await page.reload();
       await openSlot(page);
       await expect(roll).toBeEnabled();
@@ -425,7 +426,7 @@ for (const [orientation, viewport] of [
     });
 
     test("選完靈獸中斷，讀檔補播並保留唯一一隻靈獸", async ({ page }) => {
-      await load(page, { ...ready, turn: 6 }, false);
+      await load(page, { ...ready, turn: 4 }, false);
       await showScene(page, "awaken-market");
       await skip(page);
       await expect(selectBeast(page)).toBeVisible();
@@ -440,7 +441,7 @@ for (const [orientation, viewport] of [
       await skip(page);
       await finishAwakening(page);
       expect(await saved(page)).toMatchObject({
-        turn: 6,
+        turn: 4,
         chenxi: {
           beast: before.chenxi.beast,
           beastSeq: before.chenxi.beastSeq,
