@@ -72,7 +72,7 @@ art/map-cards/fx/mirror.webp 256x256 7846B 09f83a2a18da9b108ce2bbedceabc5b3
 art/map-cards/fx/rentup_badge_x2.webp 256x256 5746B 888c9ed30989adbcb3372ab269758255
 art/map-cards/fx/rentup_coin.webp 256x256 8644B c6cb2c2f0318640835132696b6ca12fd
 art/map-cards/fx/rentup_ring.webp 512x512 27858B 083a7756904e047e115b41cf14c01e30
-art/map-cards/fx/shield_bubble.webp 512x512 38692B 8bd52a3d3bd522fa2501067444a4a20d
+art/map-cards/fx/shield_bubble.webp 512x512 31404B 1592f928c157fc2a9422792f96e06a5e
 art/map-cards/fx/sparkle_gold.webp 128x128 5698B b435a71926f95062a104aa29800efe9a
 art/map-cards/fx/sparkle_white.webp 128x128 2660B 9cc0c729ade50d5c9442c6f63b152e66
 art/jobs/beastmaster/boy-pawn-back.webp 232x394 23260B fd2ad4a8e7eac6814ece695c36103174

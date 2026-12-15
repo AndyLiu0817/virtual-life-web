@@ -58,6 +58,7 @@ import "./event-view.css";
 
 const walkStepMs = 550;
 interface BoardNavigation {
+  showStarterCards?: boolean;
   autoSave: (save: Save) => void;
   manualSave: (save: Save) => void;
   exportSave: (save: Save) => void;
@@ -757,6 +758,7 @@ function showBoard(
         prompt(title, detail, choices, false, cancel),
       roll,
       debug: debugChenxi,
+      showStarterCards: actions.showStarterCards,
       home: actions.home,
       persist,
       getSave: () => save,

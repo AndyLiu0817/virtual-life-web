@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mapCardTuning } from "../../src/data/map-card-tuning";
-import type { Save } from "../../src/game/saves";
+import { createSave, type Save } from "../../src/game/saves";
 import { bossFixture } from "../boss-fixtures";
 import {
+  confirmStarterCards,
+  starterCards,
   jumpPolishTile,
   loadPolishSave,
   polishCapture,
@@ -59,7 +61,7 @@ function city(hand: string[], shadowHand: string[] = []) {
   return save;
 }
 const hand = (page: Page) => page.getByRole("dialog", { name: "地圖卡手牌" });
-async function openHand(page: Page) {
+async function openHand(page: Page, category = "陷害") {
   const button = page.locator("#map-hand");
   if (page.viewportSize()!.width === 390) {
     await page.locator(".hud-menu-trigger").click();
@@ -71,7 +73,7 @@ async function openHand(page: Page) {
     );
   }
   await button.click();
-  await hand(page).getByRole("button", { name: "陷害", exact: true }).click();
+  await hand(page).getByRole("button", { name: category, exact: true }).click();
 }
 
 async function selectTrap(page: Page, name: string) {
@@ -94,6 +96,16 @@ async function selectTrap(page: Page, name: string) {
 }
 const confirm = (page: Page) =>
   hand(page).getByRole("button", { name: "確定使用" }).click();
+
+async function playShield(page: Page) {
+  await openHand(page, "防禦");
+  await hand(page)
+    .getByRole("button", { name: /防護罩/ })
+    .click();
+  await hand(page).getByRole("button", { name: "使用", exact: true }).click();
+  await confirm(page);
+  await expect(roll(page)).toBeEnabled();
+}
 
 async function bounds(dialog: Locator) {
   const box = (await dialog.boundingBox())!;
@@ -144,6 +156,121 @@ for (const viewport of [
 ]) {
   test.describe(`PR-B ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
+
+    test("首次進城顯示兩張卡，鎖住骰子，讀檔後不再出現", async ({ page }) => {
+      await loadPolishSave(page, {
+        ...createSave({
+          name: "晨曦旅人",
+          gender: "girl",
+          birthday: { month: 5, day: 13 },
+          bloodType: "A",
+        }),
+        stage: "earlyExit",
+        education: "high",
+        ending: "universityExamFail",
+      });
+      await page.getByRole("button", { name: "前往晨曦市" }).click();
+      const reward = starterCards(page);
+      await expect(reward).toBeVisible();
+      await expect(roll(page)).toBeDisabled();
+      await expect(status(page, "shield")).toHaveCount(0);
+      await expect(reward.locator("li")).toHaveCount(2);
+      await bounds(reward);
+      const dialog = (await reward.boundingBox())!;
+      const confirmBox = (await reward
+        .getByRole("button", { name: "確認" })
+        .boundingBox())!;
+      expect(
+        dialog.y + dialog.height - confirmBox.y - confirmBox.height,
+      ).toBeLessThan(32);
+      expect(dialog.x + dialog.width / 2).toBeCloseTo(viewport.width / 2, 0);
+      expect(dialog.y + dialog.height / 2).toBeCloseTo(viewport.height / 2, 0);
+      for (const [id, name] of [
+        ["swiftshoes", "順風鞋"],
+        ["shield", "防護罩"],
+      ]) {
+        const card = reward.locator(`[data-map-card-id="${id}"]`);
+        await expect(card.getByRole("heading")).toHaveText(name);
+        await expect(card.locator("p")).not.toBeEmpty();
+        const image = card.locator("img");
+        await expect
+          .poll(() =>
+            image.evaluate((img: HTMLImageElement) => img.naturalWidth),
+          )
+          .toBeGreaterThan(0);
+        await expect(image).toHaveCSS("object-fit", "contain");
+        await expect(image).toBeInViewport({ ratio: 1 });
+      }
+      await page.keyboard.press("Escape");
+      await expect(reward).toBeVisible();
+      await confirmStarterCards(page);
+      await expect(reward).toHaveCount(0);
+      await use(page, "確定").click();
+      await reopen(page);
+      await expect(roll(page)).toBeEnabled();
+      await expect(reward).toHaveCount(0);
+      await expect(status(page, "shield")).toHaveCount(0);
+      expect((await read(page)).chenxi.mapHand).toEqual([
+        "swiftshoes",
+        "shield",
+      ]);
+    });
+
+    test("打出防護罩會包住棋子，讀檔保留，擋一次後消失", async ({ page }) => {
+      const save = city(["shield", "shield"], ["audit"]);
+      await loadPolishSave(page, save, { motion: true });
+      const player = pawn(page, "player");
+      const bubble = status(player, "shield");
+      await expect(roll(page)).toBeEnabled();
+      await expect(bubble).toHaveCount(0);
+      await playShield(page);
+      await expect(bubble).toHaveCount(1);
+      await expect(bubble.locator("ellipse")).toHaveCount(0);
+      const glass = bubble.locator('[data-layer="shield_bubble"] image');
+      await svgImage(glass);
+      await expect
+        .poll(async () => {
+          const box = (await glass.boundingBox())!;
+          const pawnBox = (await player
+            .locator('image[data-pose="stand"]')
+            .boundingBox())!;
+          return box.height / pawnBox.height;
+        })
+        .toBeCloseTo(1.25, 1);
+      const box = (await glass.boundingBox())!;
+      const pawnBox = (await player
+        .locator('image[data-pose="stand"]')
+        .boundingBox())!;
+      expect(box.width).toBeCloseTo(box.height, 0);
+      expect(box.y).toBeLessThan(pawnBox.y);
+      expect(box.y + box.height).toBeGreaterThan(pawnBox.y + pawnBox.height);
+      expect(await read(page)).toMatchObject({
+        turn: save.turn,
+        boardTile: save.boardTile,
+        chenxi: { mapHand: ["shield"], mapCards: { shielded: true } },
+      });
+      await reopen(page);
+      await expect(bubble).toHaveCount(1);
+      await openHand(page, "防禦");
+      await hand(page)
+        .getByRole("button", { name: /防護罩/ })
+        .click();
+      await expect(
+        hand(page).getByRole("button", { name: "使用", exact: true }),
+      ).toBeDisabled();
+      await expect(hand(page)).toContainText("防護罩已經張開");
+      await hand(page).getByRole("button", { name: "關閉" }).click();
+      await shadowTurn(page);
+      await expect(banner(page)).toContainText("你的防護罩擋下了「查稅」");
+      await expect(bubble).toHaveCount(0);
+      await reopen(page);
+      await expect(roll(page)).toBeEnabled();
+      await expect(bubble).toHaveCount(0);
+      expect(await read(page)).toMatchObject({
+        cash: save.cash,
+        chenxi: { mapHand: ["shield"], mapCards: { shielded: false } },
+      });
+    });
 
     test("玩家選卡、支付四維、保留回合限制與影手牌隱私", async ({ page }) => {
       const save = city(["burn", "closure"], ["waiver"]);
@@ -237,11 +364,12 @@ for (const viewport of [
     });
 
     for (const reflect of [true, false]) {
-      test(`影橫幅後先問反彈鏡、${reflect ? "彈回" : "承受後用防護罩"}`, async ({
+      test(`影橫幅後先問反彈鏡、${reflect ? "彈回" : "交由已張開的防護罩擋下"}`, async ({
         page,
       }) => {
         const save = city(["mirror", "shield"], ["audit"]);
         await loadPolishSave(page, save);
+        await playShield(page);
         await page.clock.install({ time: new Date("2026-12-15T00:00:00Z") });
         await page.clock.pauseAt(new Date("2026-12-15T00:00:10Z"));
         await shadowTurn(page);
@@ -263,15 +391,15 @@ for (const viewport of [
           );
           await expect(status(page, "mirror")).toHaveCount(0);
         } else {
-          await expect(boardDialog(page)).toContainText("要使用「防護罩」嗎？");
-          await use(page, "使用").click();
+          await expect(boardDialog(page)).toHaveCount(0);
           await expect(banner(page)).toContainText("你的防護罩擋下了「查稅」");
         }
         await advance(page);
         await expect(roll(page)).toBeEnabled();
         const settled = await read(page);
         expect(settled.cash).toBe(save.cash);
-        expect(settled.chenxi.mapHand).toEqual([reflect ? "shield" : "mirror"]);
+        expect(settled.chenxi.mapHand).toEqual(reflect ? [] : ["mirror"]);
+        expect(settled.chenxi.mapCards.shielded).toBe(reflect);
         await reopen(page);
         await page.locator(".hud-menu-trigger").click();
         await expect(page.locator(".hud-rival")).toContainText(
@@ -533,7 +661,8 @@ for (const viewport of [
       test(`常駐狀態重載與漲房租用完、停業到期（${motion ? "動態" : "減少動態"}）`, async ({
         page,
       }) => {
-        const save = city(["shield"], ["shield"]);
+        const save = city([], []);
+        save.chenxi.mapCards.shielded = save.chenxi.shadow.shielded = true;
         save.boardTile = 34;
         save.chenxi.districts = {
           31: property("player"),
@@ -649,15 +778,27 @@ for (const viewport of [
     });
 
     test("影用防護罩擋下搶牌後泡泡會消失", async ({ page }) => {
-      const save = city(["snatch", "mirror"], ["shield"]);
+      const save = city(["snatch", "mirror"], ["shield", "waiver"]);
       await loadPolishSave(page, save);
+      await expect(roll(page)).toBeEnabled();
+      await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(0);
+      await shadowTurn(page);
+      await expect(banner(page)).toHaveText("影使用了「防護罩」");
+      await expect(roll(page)).toBeEnabled();
+      expect((await read(page)).chenxi.shadow).toMatchObject({
+        shielded: true,
+        mapHand: ["waiver"],
+      });
       await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(1);
       await selectTrap(page, "搶牌");
       await confirm(page);
       await expect(notice(page)).toContainText("影的防護罩擋下了「搶牌」");
       await expect(roll(page)).toBeEnabled();
       await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(0);
-      expect((await read(page)).chenxi.shadow.mapHand).toEqual([]);
+      expect((await read(page)).chenxi.shadow).toMatchObject({
+        shielded: false,
+        mapHand: ["waiver"],
+      });
     });
 
     test("影的靈獸出走在動畫後送回玩家的靈獸之家", async ({ page }) => {

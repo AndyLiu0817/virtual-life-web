@@ -1,7 +1,11 @@
 import { cardPrices, drawGraded, shopCardWeights } from "../data/card-grades";
 import { chenxiBoard } from "../data/chenxi-board";
 import { mapCards, mapCardIds } from "../data/map-cards";
-import { shadowTrapRules, stockHoldings } from "../data/map-card-ai";
+import {
+  shouldEquipShadowShield,
+  shadowTrapRules,
+  stockHoldings,
+} from "../data/map-card-ai";
 import { mapCardTuning as tuning, trapCosts } from "../data/map-card-tuning";
 import { directions, rollDice, walkStep } from "./board";
 import { reverseChenxiStep } from "./chenxi-map-cards";
@@ -16,7 +20,9 @@ export type ShadowMove = {
   cost: 0;
 };
 export type ShadowCardPlan =
-  ({ kind: "trap"; cost: number } & TrapPlay) | ShadowMove;
+  | ({ kind: "trap"; cost: number } & TrapPlay)
+  | { kind: "defense"; id: "shield"; cost: 0 }
+  | ShadowMove;
 type GoodDistrict = (save: Save, tile: number, cash: number) => boolean;
 
 function wealth(save: Save, side: "player" | "shadow") {
@@ -46,6 +52,8 @@ export function planShadowCard(
     !shadow.mapHand.length
   )
     return null;
+  if (shouldEquipShadowShield(save))
+    return { kind: "defense", id: "shield", cost: 0 };
   const hand = shadow.mapHand;
   const playerWealth = wealth(save, "player");
   const shadowWealth = wealth(save, "shadow");

@@ -17,6 +17,7 @@ export const mapHandSchema = z
   .default([])
   .transform((ids): string[] => ids.filter(isMapCardId));
 export const cardStatusFields = {
+  shielded: z.boolean().default(false),
   frozen: z.boolean().default(false),
   lost: z.boolean().default(false),
   freezeImmuneUntil: z.number().int().nonnegative().nullable().default(null),

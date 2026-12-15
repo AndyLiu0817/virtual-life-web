@@ -272,3 +272,57 @@
 #roll[data-frozen] .map-rest-label {
   display: grid;
 }
+
+.map-hand.starter-map-cards[open] {
+  display: block;
+  width: min(456px, calc(100% - 24px));
+  height: fit-content;
+  margin: auto;
+  border-radius: 20px;
+  padding: clamp(14px, 4vw, 24px);
+  animation: none;
+  text-align: center;
+}
+
+.starter-map-cards form {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.starter-map-cards ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.starter-map-cards li {
+  padding: 8px;
+  border: 1px solid #cfb990;
+  border-radius: 12px;
+  background: #fff4dd;
+}
+
+.starter-map-card-art {
+  display: block;
+  width: 100%;
+  height: clamp(72px, 25dvh, 160px);
+  object-fit: contain;
+}
+
+.starter-map-cards h3 {
+  margin: 8px 0 4px;
+}
+
+.starter-map-cards p {
+  font-size: 0.9rem;
+}
+
+.map-hand.starter-map-cards button {
+  min-width: 96px;
+  min-height: 44px;
+}

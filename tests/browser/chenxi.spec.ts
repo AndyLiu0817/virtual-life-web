@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { confirmStarterCards } from "./polish-fixtures";
 import manifest from "../../docs/battle-art/manifest.json" with { type: "json" };
 import { cardIds } from "../../src/data/battle-cards";
 import { enterChenxi } from "../../src/game/chenxi";
@@ -81,6 +82,7 @@ for (const [direction, viewport] of [
       await page.goto("/?debug=chenxi");
       await page.getByText("其他", { exact: true }).click();
       await page.getByRole("button", { name: "除錯：前往晨曦市" }).click();
+      await confirmStarterCards(page);
       await expect(prompt(page)).toContainText(
         "大學的日子告一段落，你提著行李走進晨曦市。",
       );
@@ -514,6 +516,7 @@ test("舊版聯考落榜存檔從結局進入晨曦市（橫向）", async ({ pa
       quality: 87,
     });
   await page.getByRole("button", { name: "前往晨曦市" }).click();
+  await confirmStarterCards(page);
   await confirm(page);
   await expect(page.getByRole("dialog", { name: "選擇你的靈獸" })).toHaveCount(
     0,

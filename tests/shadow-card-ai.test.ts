@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { shadowTrapRules } from "../src/data/map-card-ai";
 import { mapCards } from "../src/data/map-cards";
 import { planShadowCard, shadowTurn } from "../src/game/chenxi-shadow";
+import { activateShield } from "../src/game/map-card-state";
 import { shopForShadow } from "../src/game/shadow-card-plan";
 import { bossFixture } from "./boss-fixtures";
 
@@ -25,6 +26,26 @@ function active(hand: string[]) {
   save.chenxi.mapHand = [];
   return save;
 }
+
+test("影回合開始會打出防護罩，保護中則選其他卡", () => {
+  const save = active(["shield", "shield", "audit"]);
+  expect(planShadowCard(save, zero)).toEqual({
+    kind: "defense",
+    id: "shield",
+    cost: 0,
+  });
+  const played = activateShield(save, "shadow");
+  expect(played.chenxi.shadow).toMatchObject({
+    mapHand: ["shield", "audit"],
+    shielded: true,
+    usedTurn: save.turn,
+    cash: save.chenxi.shadow.cash,
+  });
+  expect(planShadowCard(played, zero)).toBeNull();
+  const later = { ...played, turn: played.turn + 1 };
+  expect(planShadowCard(later, zero)?.id).toBe("audit");
+  expect(activateShield(later, "shadow")).toBe(later);
+});
 
 test("影只在身價與覺醒條件通過時抽籤，測試兩個機率邊界", () => {
   const save = active(["audit"]);

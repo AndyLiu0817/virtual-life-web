@@ -117,6 +117,7 @@ for (const viewport of sizes) {
         "swiftshoes",
         "fixeddice",
         "shield",
+        "mirror",
         "burn",
       ];
       await loadPolishSave(page, save);
@@ -141,10 +142,12 @@ for (const viewport of sizes) {
       await polishCapture(page, "map-cards-hand");
       await panel.getByRole("button", { name: "防禦", exact: true }).click();
       await panel.getByRole("button", { name: /防護罩/ }).click();
+      const use = panel.getByRole("button", { name: "使用", exact: true });
+      await expect(use).toBeEnabled();
+      await panel.getByRole("button", { name: /反彈鏡/ }).click();
       await expect(
         panel.getByText("防禦卡不能主動使用，被打到時會自動詢問你。"),
       ).toBeVisible();
-      const use = panel.getByRole("button", { name: "使用", exact: true });
       await expect(use).toBeDisabled();
       await panel.getByRole("button", { name: "陷害", exact: true }).click();
       await panel.getByRole("button", { name: /燒牌/ }).click();

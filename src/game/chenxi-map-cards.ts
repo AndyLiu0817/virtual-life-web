@@ -17,10 +17,10 @@ import {
   trapRestriction,
   type TrapPlay,
 } from "./map-card-traps";
-import { logCard } from "./map-card-state";
+import { activateShield, logCard } from "./map-card-state";
 
 export type MoveCardPlay =
-  | { id: ArmedMapCard | "homing" | "metropass" }
+  | { id: ArmedMapCard | "homing" | "metropass" | "shield" }
   | { id: "fixeddice"; steps: number }
   | { id: "backdoor"; tile: number };
 
@@ -35,9 +35,10 @@ export function mapCardRestriction(
   id: MapCardId,
   available = true,
 ) {
-  if (mapCards[id].category === "防禦")
+  if (id !== "shield" && mapCards[id].category === "防禦")
     return "防禦卡不能主動使用，被打到時會自動詢問你。";
-  const { armed, usedTurn, extraRoll, frozen } = save.chenxi.mapCards;
+  const { armed, usedTurn, extraRoll, frozen, shielded } = save.chenxi.mapCards;
+  if (id === "shield" && shielded) return "防護罩已經張開";
   if (frozen) return "你被凍結了，這回合不能出牌";
   if (armed) return "已有一張卡就位中";
   if (usedTurn === save.turn) return "這回合已出過牌";
@@ -56,6 +57,7 @@ export function playMapCard(
   random = Math.random,
 ) {
   if (mapCardRestriction(save, play.id)) return save;
+  if (play.id === "shield") return activateShield(save, "player");
   if (isTrap(play.id))
     return resolveTrap(save, play as TrapPlay, {
       by: "player",

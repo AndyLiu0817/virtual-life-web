@@ -7,11 +7,8 @@
   transform-origin: center;
 }
 
-.map-status-shield {
-  fill: #80d9ff40;
-  stroke: #a8e8ff;
-  stroke-width: 2px;
-  filter: drop-shadow(0 0 5px #669fff);
+[data-map-status="shield"] [data-layer="shield_bubble"] {
+  filter: drop-shadow(0 0 2px #a8e8ff50);
 }
 
 .map-status-mirror {

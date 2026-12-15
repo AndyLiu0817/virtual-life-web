@@ -23,10 +23,12 @@ export const mapCardTuning = {
   insuranceFraction: 0.5,
   logLimit: 5,
   bannerMs: 1200,
+  shieldImpactMs: 240,
   frozenFlakes: 8,
   frozenScale: 1.5,
   frozenAnchor: 398 / 512,
   shadow: {
+    shieldAtTurnStart: true,
     wealthFloor: 0.5,
     trapChanceBehind: 0.6,
     trapChanceAhead: 0.25,

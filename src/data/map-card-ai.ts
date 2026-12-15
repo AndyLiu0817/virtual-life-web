@@ -52,6 +52,11 @@ const playerHasCards = (save: Save) => save.chenxi.mapHand.length > 0;
 const best = <T>(values: readonly T[], score: (value: T) => number) =>
   [...values].sort((a, b) => score(b) - score(a))[0];
 
+export const shouldEquipShadowShield = (save: Save) =>
+  tuning.shadow.shieldAtTurnStart &&
+  !save.chenxi.shadow.shielded &&
+  save.chenxi.shadow.mapHand.includes("shield");
+
 export const shadowTrapRules: readonly Rule[] = [
   // 玩家占有更多街區時才凍結。
   {

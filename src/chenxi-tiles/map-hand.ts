@@ -3,10 +3,10 @@ import { districtLabel } from "../data/chenxi-board";
 import { stocks, type StockId } from "../data/chenxi-stocks";
 import { chenxiMoney } from "../data/chenxi-story";
 import { mapCardTuning, trapCosts } from "../data/map-card-tuning";
-import { toll } from "../game/chenxi";
+import { starterMapCards, toll } from "../game/chenxi";
 import { isTrap, trapTargets } from "../game/map-card-traps";
 import { openAudioDialog } from "../audio";
-import { removeFailedCardImage } from "../battle-card-face";
+import { artImage, removeFailedCardImage } from "../battle-card-face";
 import {
   mapCardCategories,
   mapCards,
@@ -19,11 +19,46 @@ import {
   jobDestinations,
   mapCardRestriction,
   type MapCardPlay,
+  type MoveCardPlay,
 } from "../game/chenxi-map-cards";
-import type { ArmedMapCard } from "../game/map-card-schema";
 import type { Save } from "../game/saves";
+import { mapCardArt } from "../map-card-art";
 import { mapCardFace, mapCardLabel } from "../map-card-face";
 import "./map-hand.css";
+
+export function showStarterMapCards(parent: HTMLElement) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "map-hand starter-map-cards";
+  dialog.setAttribute("aria-labelledby", "starter-map-cards-title");
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="starter-map-cards-title">獲得 ${starterMapCards.length} 張卡片</h2>
+    <ul>${starterMapCards
+      .map((id) => {
+        const { name, description } = mapCards[id];
+        return `<li data-map-card-id="${id}">
+          ${artImage(mapCardArt(id), "starter-map-card-art")}
+          <h3>${name}</h3>
+          <p>${description}</p>
+        </li>`;
+      })
+      .join("")}</ul>
+    <button autofocus>確認</button>
+  </form>`;
+  dialog.addEventListener("error", removeFailedCardImage, true);
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+  parent.append(dialog);
+  return new Promise<void>((resolve) => {
+    dialog.addEventListener(
+      "close",
+      () => {
+        dialog.remove();
+        resolve();
+      },
+      { once: true },
+    );
+    openAudioDialog(dialog);
+  });
+}
 
 export function showMapHand(
   parent: HTMLElement,
@@ -171,7 +206,7 @@ export function showMapHand(
         ? { id, steps }
         : id === "backdoor"
           ? { id, tile }
-          : { id: id as ArmedMapCard | "homing" | "metropass" };
+          : { id: id as Exclude<MoveCardPlay["id"], "fixeddice" | "backdoor"> };
     const face = dialog.querySelector<HTMLElement>(
       `[data-pick="${id}"] .battle-card-face`,
     )!;

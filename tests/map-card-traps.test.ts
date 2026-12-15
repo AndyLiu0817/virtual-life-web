@@ -8,8 +8,9 @@ import {
   settleRivalToll,
   toll,
 } from "../src/game/chenxi";
-import { mapCardRestriction } from "../src/game/chenxi-map-cards";
+import { mapCardRestriction, playMapCard } from "../src/game/chenxi-map-cards";
 import {
+  activateShield,
   cardHand,
   cardStatus,
   opposite,
@@ -65,6 +66,34 @@ function fixture(by: CardSide, id: TrapId) {
   ]);
 }
 
+test("護罩手牌無效，打出後只能擋一次，期間不能疊加", () => {
+  const initial = setHand(fixture("shadow", "freeze"), "player", [
+    "shield",
+    "shield",
+  ]);
+  const attack = (save: typeof initial) =>
+    resolveTrap(save, { id: "freeze" }, { by: "shadow", random });
+  const unprotected = attack(initial);
+  expect(unprotected.pending).toBeUndefined();
+  expect(unprotected.save.chenxi.mapCards.frozen).toBe(true);
+  expect(unprotected.save.chenxi.mapHand).toEqual(["shield", "shield"]);
+
+  const active = playMapCard(initial, { id: "shield" });
+  expect(active.chenxi.mapHand).toEqual(["shield"]);
+  expect(active.chenxi.mapCards).toMatchObject({
+    shielded: true,
+    usedTurn: active.turn,
+  });
+  const later = finishChenxiTurn(active);
+  expect(mapCardRestriction(later, "shield")).toBe("防護罩已經張開");
+  expect(playMapCard(later, { id: "shield" })).toBe(later);
+  const blocked = attack(later);
+  expect(blocked.save.chenxi.mapCards.shielded).toBe(false);
+  expect(blocked.save.chenxi.mapCards.frozen).toBe(false);
+  const next = finishChenxiTurn(setHand(blocked.save, "shadow", ["freeze"]));
+  expect(attack(next).save.chenxi.mapCards.frozen).toBe(true);
+});
+
 for (const by of ["player", "shadow"] as const) {
   const target = opposite(by);
   const cases: TrapPlay[] = [
@@ -79,6 +108,23 @@ for (const by of ["player", "shadow"] as const) {
     { id: "beastaway", target: by === "player" ? 29 : 20 },
     { id: "bearrumor", target: stockIds[0] },
   ];
+  test.each(cases)(`${by} $id 被已張開的防護罩擋下`, (play) => {
+    const original = fixture(by, play.id);
+    const ready = setHand(original, target, [
+      "shield",
+      ...cardHand(original, target),
+    ]);
+    const protectedSave = activateShield(ready, target);
+    const { save, events, pending } = resolveTrap(protectedSave, play, {
+      by,
+      random,
+    });
+    expect(pending).toBeUndefined();
+    expect(events.map(({ kind }) => kind)).toEqual(["played", "blocked"]);
+    expect(cardStatus(save, target).shielded).toBe(false);
+    expect(cardHand(save, target)).toEqual(cardHand(original, target));
+  });
+
   test.each(cases)(`${by} $id 消耗卡、支付代價、只可出一次並結算`, (play) => {
     const original = fixture(by, play.id);
     const { save, events } = resolveTrap(original, play, { by, random });

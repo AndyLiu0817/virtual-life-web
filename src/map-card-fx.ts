@@ -236,46 +236,34 @@ function rise(
 export function showShield(pawn: SVGGElement) {
   const layer = mount(pawn, "shield");
   const { size, motion } = layer;
-  const diameter =
-    size * (matchMedia("(orientation: landscape)").matches ? 1.2 : 1.3);
-  const anchor = layer.sprite(
-    "shield_bubble",
-    diameter,
-    0,
-    -size * 0.58,
-    oval("map-status-shield"),
-  );
-  if (anchor) {
-    anchor.style.opacity = "0.6";
+  const diameter = size * 1.25;
+  const centerY = -size * 0.55;
+  const bubble = layer.sprite("shield_bubble", diameter, 0, centerY);
+  if (bubble) {
+    bubble.style.opacity = "0.75";
     loop(
       layer,
-      anchor,
-      [
-        { opacity: 0.5, transform: "scale(1)" },
-        { opacity: 0.65, transform: "scale(1.025)" },
-        { opacity: 0.5, transform: "scale(1)" },
-      ],
+      bubble,
+      [{ opacity: 0.7 }, { opacity: 0.8 }, { opacity: 0.7 }],
       1600,
     );
-  }
-  if (anchor && !motion.reduced) {
-    const popup = layer.root;
-    motion.play(
-      popup,
-      [
-        { transform: "scale(0.6)", opacity: 0 },
-        { transform: "scale(1.05)", opacity: 1 },
-        { transform: "scale(1)", opacity: 1 },
-      ],
-      300,
-    );
+    if (!motion.reduced)
+      motion.play(
+        bubble,
+        [
+          { transform: "scale(0.6)" },
+          { transform: "scale(1.05)", offset: 0.7 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 300, easing: "ease-out" },
+      );
   }
   orbit(
     layer,
     "sparkle_white",
     6,
     size * 0.11,
-    -size * 0.58,
+    centerY,
     diameter * 0.42,
     diameter * 0.46,
     7000,
@@ -283,15 +271,15 @@ export function showShield(pawn: SVGGElement) {
   return {
     stop: motion.stop,
     pulse() {
-      if (anchor && !motion.reduced)
+      if (bubble && !motion.reduced)
         motion.play(
-          anchor,
+          layer.root,
           [
-            { opacity: 0.6, transform: "scale(1)" },
-            { opacity: 0.85, transform: "scale(1.08)" },
-            { opacity: 0.6, transform: "scale(1)" },
+            { opacity: 1, filter: "brightness(1)" },
+            { opacity: 1, filter: "brightness(1.7)", offset: 0.25 },
+            { opacity: 0, filter: "brightness(1.15)" },
           ],
-          200,
+          { duration: tuning.shieldImpactMs, fill: "forwards" },
         );
     },
   };
