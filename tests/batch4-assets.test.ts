@@ -22,9 +22,9 @@ function dimensions(bytes: Buffer) {
   return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
 }
 
-test("批次四清單包含 77 個不同檔案", () => {
-  expect(assets).toHaveLength(77);
-  expect(new Set(assets.map(([path]) => path)).size).toBe(77);
+test("批次四清單包含 133 個不同檔案", () => {
+  expect(assets).toHaveLength(133);
+  expect(new Set(assets.map(([path]) => path)).size).toBe(133);
 });
 
 test.each(assets)("%s 尺寸與 MD5 符合原始素材", (path, size, count, md5) => {
