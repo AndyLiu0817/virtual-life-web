@@ -6,6 +6,7 @@ import {
   showShield,
   pulseShield,
 } from "../map-card-fx";
+import { mapCardFxArt } from "../map-card-art";
 import { ownedTiles } from "../game/map-card-traps";
 import {
   cardStatus,
@@ -34,7 +35,76 @@ export function mapStatusTile(
   );
 }
 
-export function createMapStatusFx() {
+export function createRivalShieldEdge(
+  viewport: HTMLElement,
+  following: () => boolean,
+) {
+  const edge = document.createElement("div");
+  edge.dataset.rivalShieldEdge = "";
+  edge.setAttribute("aria-hidden", "true");
+  edge.title = "影有護罩";
+  const art = mapCardFxArt("shield_bubble");
+  if (art) edge.style.setProperty("--shield-art", `url("${art}")`);
+  viewport.append(edge);
+  edge.hidden = true;
+  let shielded = false;
+  let frame: number | undefined;
+
+  function refresh() {
+    frame = undefined;
+    if (!viewport.isConnected) return;
+    const stand =
+      shielded && following()
+        ? viewport.querySelector('.board-rival image[data-pose="stand"]')
+        : null;
+    const pawn = stand?.getBoundingClientRect();
+    if (!pawn?.width || !pawn.height) {
+      edge.hidden = true;
+      return;
+    }
+    const board = viewport.getBoundingClientRect();
+    const radius = 18;
+    const inset = radius + 8;
+    if (
+      board.width < inset * 2 ||
+      board.height < inset * 2 ||
+      (pawn.right > board.left &&
+        pawn.left < board.right &&
+        pawn.bottom > board.top &&
+        pawn.top < board.bottom)
+    ) {
+      edge.hidden = true;
+      return;
+    }
+
+    const x = pawn.x + pawn.width / 2 - board.x;
+    const y = pawn.y + pawn.height / 2 - board.y;
+    const edgeX = Math.max(inset, Math.min(board.width - inset, x));
+    const edgeY = Math.max(inset, Math.min(board.height - inset, y));
+    edge.style.left = `${edgeX - radius}px`;
+    edge.style.top = `${edgeY - radius}px`;
+    edge.style.setProperty(
+      "--shield-direction",
+      `${Math.atan2(y - edgeY, x - edgeX)}rad`,
+    );
+    edge.hidden = false;
+  }
+
+  function schedule() {
+    frame ??= requestAnimationFrame(refresh);
+  }
+
+  return {
+    sync(active: boolean) {
+      shielded = active;
+      if (!active) edge.hidden = true;
+      schedule();
+    },
+    schedule,
+  };
+}
+
+export function createMapStatusFx(onRivalShield?: (active: boolean) => void) {
   const effects = new Map<string, Mounted>();
   return {
     sync(save: Save, board: Element) {
@@ -78,6 +148,7 @@ export function createMapStatusFx() {
         effect.handle.stop();
         effects.delete(key);
       }
+      onRivalShield?.(save.chenxi.shadow.active && save.chenxi.shadow.shielded);
     },
     pulse(side: CardSide) {
       const handle = effects.get(`shield-${side}`)?.handle;

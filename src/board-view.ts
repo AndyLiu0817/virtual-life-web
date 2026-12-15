@@ -508,6 +508,7 @@ export function boardView(
   const player = bindPawn("pawn");
   const rival = city ? bindPawn("rival") : undefined;
   rival?.layer.remove();
+  let rivalLocation: Point | undefined;
   let rivalFacing = 1;
   let rivalMotion: { from: number; to: number; progress: number } | undefined;
   let rivalPose: StillPose = "stand";
@@ -624,8 +625,9 @@ export function boardView(
     if (from !== to) rivalFacing = step.facing;
     const walking = progress > 0 && progress < 1;
     rivalMotion = walking ? { from, to, progress } : undefined;
+    rivalLocation = step.point;
     rival.draw(
-      step.point,
+      rivalLocation,
       walking ? step.pose : rivalPose,
       walking ? step.walkFacing : rivalFacing,
     );
@@ -636,13 +638,15 @@ export function boardView(
     rivalMotion = undefined;
     rivalPose = pose;
     if (id === null) {
+      rivalLocation = undefined;
       rival.layer.remove();
       delete rival.group.dataset.tile;
       return;
     }
     if (!rival.layer.parentNode) player.layer.after(rival.layer);
     rival.group.dataset.tile = String(id);
-    rival.draw(rivalPosition(id), pose, rivalFacing);
+    rivalLocation = rivalPosition(id);
+    rival.draw(rivalLocation, pose, rivalFacing);
   }
 
   function setRivalAwake(awake: boolean) {
@@ -665,6 +669,10 @@ export function boardView(
       placeRival(Number(rival.group.dataset.tile), rivalPose);
   }
 
+  function normalized(point: Point) {
+    return { x: point.x / layout.width, y: point.y / layout.height };
+  }
+
   function draw(point: Point, pose: Pose, facing: number, progress = 0) {
     const stride =
       playerJobUrl && motionMode === "still" && !reducedMotion.matches
@@ -677,7 +685,7 @@ export function boardView(
       stride * layout.pawnHeight * 0.03,
       stride * Math.sin(2 * Math.PI * progress) * facing * 2,
     );
-    follow({ x: point.x / layout.width, y: point.y / layout.height });
+    follow(normalized(point));
   }
 
   function place(id: number, pose: StillPose, facing: number) {
@@ -830,6 +838,7 @@ export function boardView(
     },
     place,
     placeRival,
+    rivalPoint: () => rivalLocation && normalized(rivalLocation),
     get rivalPose() {
       return rivalPose;
     },

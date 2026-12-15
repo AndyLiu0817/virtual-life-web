@@ -1,9 +1,15 @@
 type Point = { x: number; y: number };
 
-export function boardCamera(world: HTMLElement, reducedMotion: boolean) {
+export function boardCamera(
+  world: HTMLElement,
+  reducedMotion: boolean,
+  onRender?: () => void,
+) {
   const followZoom = 2.3;
   let fullMap = false;
   let pawn: Point = { x: 0.5, y: 0.5 };
+  let peekPoint: Point | undefined;
+  let peekTimer: number | undefined;
   let current: { x: number; y: number; zoom: number } | undefined;
   let frame: number | undefined;
   let previousTime = 0;
@@ -24,9 +30,10 @@ export function boardCamera(world: HTMLElement, reducedMotion: boolean) {
     const y = world.offsetTop / height;
     const clamp = (value: number, start: number, extent: number) =>
       Math.max(extent - start - zoom, Math.min(-start, value));
+    const focus = peekPoint ?? pawn;
     return {
-      x: clamp(horizontal / 2 - x - pawn.x * zoom, x, horizontal),
-      y: clamp(0.57 * vertical - y - pawn.y * zoom, y, vertical),
+      x: clamp(horizontal / 2 - x - focus.x * zoom, x, horizontal),
+      y: clamp(0.57 * vertical - y - focus.y * zoom, y, vertical),
       zoom,
     };
   }
@@ -34,6 +41,7 @@ export function boardCamera(world: HTMLElement, reducedMotion: boolean) {
   function render({ x, y, zoom }: NonNullable<typeof current>) {
     world.style.setProperty("--board-zoom", String(zoom));
     world.style.transform = `translate(${x * 100}%, ${y * 100}%) scale(${zoom})`;
+    onRender?.();
   }
 
   function tick(time: number) {
@@ -78,8 +86,22 @@ export function boardCamera(world: HTMLElement, reducedMotion: boolean) {
       pawn = point;
       if (!fullMap) update();
     },
+    peek(point: Point, ms: number) {
+      if (fullMap) return;
+      window.clearTimeout(peekTimer);
+      peekPoint = point;
+      update();
+      peekTimer = window.setTimeout(() => {
+        peekPoint = undefined;
+        if (world.isConnected) update();
+      }, ms);
+    },
     setOverview(active: boolean, immediate = false) {
       fullMap = active;
+      if (active) {
+        window.clearTimeout(peekTimer);
+        peekPoint = undefined;
+      }
       update(immediate);
     },
     snap() {

@@ -25,6 +25,12 @@ export type DefensePrompt = (
   cancel?: "block",
 ) => Promise<number>;
 
+const shieldPeeks = new WeakMap<Element, (ms: number) => void>();
+
+export function bindShieldPeek(board: Element, peek: (ms: number) => void) {
+  shieldPeeks.set(board, peek);
+}
+
 export async function cardBanner(
   app: HTMLElement,
   text: string,
@@ -38,7 +44,10 @@ export async function cardBanner(
   const line = document.createElement("span");
   line.textContent = text;
   banner.append(line);
-  (app.querySelector(".board-map") ?? app).append(banner);
+  const board = app.querySelector(".board-map") ?? app;
+  board.append(banner);
+  // The shadow's defense turn raises the shield before announcing it here.
+  if (id === "shield") shieldPeeks.get(board)?.(mapCardTuning.shieldPeekMs);
   await pause(mapCardTuning.bannerMs);
   banner.remove();
 }

@@ -22,6 +22,10 @@ const status = (host: Page | Locator, name: string) =>
 const tile = (page: Page, id: number) =>
   page.locator(`.board-tile[data-tile="${id}"]`);
 const banner = (page: Page) => page.locator(".map-card-banner");
+const standing = (page: Page, side: "player" | "shadow") =>
+  pawn(page, side).locator('image[data-pose="stand"]');
+const rivalShieldEdge = (page: Page) =>
+  page.locator("[data-rival-shield-edge]");
 async function closeDraw(page: Page) {
   await page
     .getByRole("dialog", { name: /抽到(戰鬥|地圖)卡/ })
@@ -150,6 +154,67 @@ async function svgImage(image: Locator) {
     .toBeGreaterThan(0);
 }
 
+async function shieldPixelDifference(
+  page: Page,
+  before: Buffer,
+  after: Buffer,
+) {
+  return page.evaluate(
+    async ({ before, after }) => {
+      async function pixels(base64: string) {
+        const image = new Image();
+        image.src = `data:image/png;base64,${base64}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 140;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, 140, 140).data;
+      }
+      const [a, b] = await Promise.all([pixels(before), pixels(after)]);
+      const annulus = { sum: 0, count: 0 };
+      const center = { sum: 0, count: 0 };
+      for (let y = 0; y < 140; y++) {
+        for (let x = 0; x < 140; x++) {
+          const radius = Math.hypot(x + 0.5 - 70, y + 0.5 - 70);
+          const region =
+            radius <= 14
+              ? center
+              : radius >= 30 && radius <= 50
+                ? annulus
+                : null;
+          if (!region) continue;
+          const i = (y * 140 + x) * 4;
+          region.sum +=
+            (Math.abs(a[i] - b[i]) +
+              Math.abs(a[i + 1] - b[i + 1]) +
+              Math.abs(a[i + 2] - b[i + 2])) /
+            3;
+          region.count++;
+        }
+      }
+      return {
+        annulus: annulus.sum / annulus.count,
+        center: center.sum / center.count,
+      };
+    },
+    { before: before.toString("base64"), after: after.toString("base64") },
+  );
+}
+
+async function placeSavedRival(
+  page: Page,
+  state: Partial<Save["chenxi"]["shadow"]>,
+) {
+  await page.evaluate((state) => {
+    const key = "virtual-life-web:v3:slot:0";
+    const save = JSON.parse(localStorage.getItem(key)!) as Save;
+    Object.assign(save.chenxi.shadow, state);
+    localStorage.setItem(key, JSON.stringify(save));
+  }, state);
+  await reopen(page);
+}
+
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
@@ -226,6 +291,20 @@ for (const viewport of [
       await playShield(page);
       await expect(bubble).toHaveCount(1);
       await expect(bubble.locator("ellipse")).toHaveCount(0);
+      await expect(
+        bubble.locator('circle[data-layer="shield_glass"]'),
+      ).toHaveCount(1);
+      const stars = bubble.locator('[data-layer="sparkle_white"] image');
+      await expect(stars).toHaveCount(6);
+      await svgImage(stars.first());
+      await expect
+        .poll(async () => {
+          const widths = await stars.evaluateAll((images) =>
+            images.map((image) => image.getBoundingClientRect().width),
+          );
+          return Math.min(...widths);
+        })
+        .toBeGreaterThanOrEqual(viewport.width === 390 ? 10 : 12);
       const glass = bubble.locator('[data-layer="shield_bubble"] image');
       await svgImage(glass);
       await expect
@@ -236,7 +315,7 @@ for (const viewport of [
             .boundingBox())!;
           return box.height / pawnBox.height;
         })
-        .toBeCloseTo(1.25, 1);
+        .toBeCloseTo(1.35, 1);
       const box = (await glass.boundingBox())!;
       const pawnBox = (await player
         .locator('image[data-pose="stand"]')
@@ -271,6 +350,118 @@ for (const viewport of [
         chenxi: { mapHand: ["shield"], mapCards: { shielded: false } },
       });
     });
+
+    test("防護罩的亮邊清楚，球心保留棋子細節", async ({ page }) => {
+      await loadPolishSave(page, city(["shield"]));
+      const player = standing(page, "player");
+      await svgImage(player);
+      const box = (await player.boundingBox())!;
+      const clip = {
+        x: Math.round(box.x + box.width / 2 - 70),
+        y: Math.round(box.y + box.height * 0.45 - 70),
+        width: 140,
+        height: 140,
+      };
+      const before = await page.screenshot({ clip });
+      await playShield(page);
+      const shield = status(pawn(page, "player"), "shield");
+      await svgImage(shield.locator('[data-layer="shield_bubble"] image'));
+      const stars = shield.locator('[data-layer="sparkle_white"] image');
+      await expect(stars).toHaveCount(6);
+      await svgImage(stars.first());
+      expect(
+        await shield.evaluate(
+          (node) => node.getAnimations({ subtree: true }).length,
+        ),
+      ).toBe(0);
+      const after = await page.screenshot({ clip });
+      const diff = await shieldPixelDifference(page, before, after);
+      expect(diff.annulus, JSON.stringify(diff)).toBeGreaterThanOrEqual(25);
+      expect(diff.center, JSON.stringify(diff)).toBeLessThanOrEqual(22);
+      await polishCapture(page, "shield-sphere");
+    });
+
+    test("影的護罩在棋盤邊緣依照位置和鏡頭模式顯示", async ({ page }) => {
+      const save = city(["snatch"], ["waiver"]);
+      save.chenxi.shadow.tile = 40;
+      save.chenxi.shadow.shielded = true;
+      await loadPolishSave(page, save);
+      const edge = rivalShieldEdge(page);
+      const overview = page.locator("#overview");
+      const toggleOverview = async () => {
+        if (!(await overview.isVisible()))
+          await page.locator(".hud-menu-trigger").click();
+        await overview.click();
+      };
+      if (viewport.width === 1280) {
+        await expect(overview).toHaveAttribute("aria-pressed", "true");
+        await expect(standing(page, "shadow")).toBeInViewport({ ratio: 1 });
+        await expect(edge).toBeHidden();
+        await toggleOverview();
+      }
+      await expect(edge).toBeVisible();
+      const box = (await edge.boundingBox())!;
+      const board = (await page.locator(".board-map").boundingBox())!;
+      expect(box.width).toBe(36);
+      expect(box.height).toBe(36);
+      expect(box.x - board.x).toBeGreaterThanOrEqual(8);
+      expect(box.y - board.y).toBeGreaterThanOrEqual(8);
+      expect(board.x + board.width - box.x - box.width).toBeGreaterThanOrEqual(
+        8,
+      );
+      expect(
+        board.y + board.height - box.y - box.height,
+      ).toBeGreaterThanOrEqual(8);
+      await toggleOverview();
+      await expect(edge).toBeHidden();
+      await toggleOverview();
+      await expect(edge).toBeVisible();
+
+      await selectTrap(page, "搶牌");
+      await confirm(page);
+      await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(0);
+      await expect(edge).toBeHidden();
+
+      await placeSavedRival(page, { tile: 22, shielded: true });
+      await expect(standing(page, "shadow")).toBeInViewport({ ratio: 1 });
+      if (viewport.width === 1280) await toggleOverview();
+      await expect(edge).toBeHidden();
+    });
+
+    if (viewport.width === 390) {
+      for (const motion of [true, false]) {
+        test(`影升起護罩時暫時切換鏡頭（${motion ? "一般動態" : "減少動態"}）`, async ({
+          page,
+        }) => {
+          const save = city([], ["shield"]);
+          save.chenxi.shadow.tile = 40;
+          await loadPolishSave(page, save, { motion });
+          const player = standing(page, "player");
+          const rival = standing(page, "shadow");
+          await expect(player).toBeInViewport({ ratio: 1 });
+          await expect(rival).not.toBeInViewport();
+          await page.clock.install();
+          await page.clock.pauseAt(new Date(Date.now() + 1000));
+          await shadowTurn(page);
+          await expect(banner(page)).toHaveText("影使用了「防護罩」");
+          await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(1);
+          if (motion) await page.clock.runFor(500);
+          await expect(rival).toBeInViewport({ ratio: 1 });
+          await expect(rivalShieldEdge(page)).toBeHidden();
+          await page.clock.runFor(
+            mapCardTuning.shieldPeekMs - (motion ? 501 : 1),
+          );
+          await expect(banner(page)).toBeVisible();
+          await expect(rival).toBeInViewport({ ratio: 1 });
+          await page.clock.runFor(motion ? 501 : 1);
+          await expect(banner(page)).toHaveCount(0);
+          await expect(player).toBeInViewport({ ratio: 1 });
+          await expect(rival).not.toBeInViewport();
+          await page.clock.runFor(16);
+          await expect(rivalShieldEdge(page)).toBeVisible();
+        });
+      }
+    }
 
     test("玩家選卡、支付四維、保留回合限制與影手牌隱私", async ({ page }) => {
       const save = city(["burn", "closure"], ["waiver"]);
@@ -777,28 +968,47 @@ for (const viewport of [
       expect(settled.cash).toBe(save.cash - 150 - amount);
     });
 
-    test("影用防護罩擋下搶牌後泡泡會消失", async ({ page }) => {
-      const save = city(["snatch", "mirror"], ["shield", "waiver"]);
+    test("影的護罩跨回合和讀檔保留，擋下搶牌後消失", async ({ page }) => {
+      const save = city(["snatch"], ["shield", "waiver"]);
+      save.boardTile = 20;
+      save.deity = { id: "lost-envoy", remainingTurns: 3 };
       await loadPolishSave(page, save);
-      await expect(roll(page)).toBeEnabled();
-      await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(0);
+      const shield = status(pawn(page, "shadow"), "shield");
+      await expect(shield).toHaveCount(0);
       await shadowTurn(page);
       await expect(banner(page)).toHaveText("影使用了「防護罩」");
+      await expect(shield).toHaveCount(1);
       await expect(roll(page)).toBeEnabled();
+      await expect(shield).toHaveCount(1);
+
+      await roll(page).click();
+      await expect(pawn(page, "player")).toHaveAttribute("data-tile", "21");
+      await closeDraw(page);
+      await expect(roll(page)).toBeEnabled();
+      await expect(shield).toHaveCount(1);
+
+      await shadowTurn(page);
+      await expect(roll(page)).toBeEnabled();
+      await expect(shield).toHaveCount(1);
+      await reopen(page);
+      await expect(shield).toHaveCount(1);
+      await expect(
+        status(pawn(page, "shadow"), "shield").locator(
+          '[data-layer="sparkle_white"] image',
+        ),
+      ).toHaveCount(6);
       expect((await read(page)).chenxi.shadow).toMatchObject({
         shielded: true,
         mapHand: ["waiver"],
       });
-      await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(1);
+
       await selectTrap(page, "搶牌");
       await confirm(page);
       await expect(notice(page)).toContainText("影的防護罩擋下了「搶牌」");
       await expect(roll(page)).toBeEnabled();
-      await expect(status(pawn(page, "shadow"), "shield")).toHaveCount(0);
-      expect((await read(page)).chenxi.shadow).toMatchObject({
-        shielded: false,
-        mapHand: ["waiver"],
-      });
+      await expect(shield).toHaveCount(0);
+      await expect(rivalShieldEdge(page)).toBeHidden();
+      expect((await read(page)).chenxi.shadow.shielded).toBe(false);
     });
 
     test("影的靈獸出走在動畫後送回玩家的靈獸之家", async ({ page }) => {
