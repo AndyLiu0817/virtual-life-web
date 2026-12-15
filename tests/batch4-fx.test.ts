@@ -76,16 +76,27 @@ test.each([
   expect(target.children).toHaveLength(0);
 });
 
-test("防護罩可以脈衝，缺圖後使用 SVG 外框", () => {
+test("防護罩使用正圓圖像及彈出動畫，命中閃亮後淡出", () => {
   reduce = false;
   const target = boardTarget(true);
   const handle = showShield(target);
+  const bubble = target.querySelector('[data-layer="shield_bubble"] image')!;
+  expect(bubble.getAttribute("width")).toBe("112.5");
+  expect(bubble.getAttribute("height")).toBe("112.5");
+  expect(target.querySelector("ellipse")).toBeNull();
+  expect(frames).toContainEqual([
+    { opacity: 0.7 },
+    { opacity: 0.8 },
+    { opacity: 0.7 },
+  ]);
+  expect(frames).toContainEqual([
+    { transform: "scale(0.6)" },
+    { transform: "scale(1.05)", offset: 0.7 },
+    { transform: "scale(1)" },
+  ]);
   pulseShield(handle);
-  expect(frames.at(-1)?.[1]).toMatchObject({ opacity: 0.85 });
-  target
-    .querySelector('[data-layer="shield_bubble"] image')!
-    .dispatchEvent(new Event("error"));
-  expect(target.querySelector(".map-status-shield")).not.toBeNull();
+  expect(frames.at(-1)?.[1]).toMatchObject({ filter: "brightness(1.7)" });
+  expect(frames.at(-1)?.at(-1)).toMatchObject({ opacity: 0 });
   handle.stop();
   expect(target.children).toHaveLength(0);
 });

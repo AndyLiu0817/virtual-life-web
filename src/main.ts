@@ -363,11 +363,11 @@ function confirmOpening(profile: Profile) {
   });
 }
 
-function board(save: Save, message = ""): void {
+function board(save: Save, message = "", showStarterCards = false): void {
   rememberStory(save);
   if (save.stage === "chenxi") {
     setMusic(boardMusic(save.stage));
-    void loadChenxi(save, message);
+    void loadChenxi(save, message, { ...boardNavigation(), showStarterCards });
     return;
   }
   if (save.examResultPending) return schoolResult(save, message);
@@ -419,7 +419,9 @@ function openBoard(save: Save, school: SchoolBoard, message: string) {
 async function loadChenxi(
   save: Save,
   message: string,
-  navigation = boardNavigation(),
+  navigation: ReturnType<typeof boardNavigation> & {
+    showStarterCards?: boolean;
+  } = boardNavigation(),
 ) {
   // Preload the story CGs beside the existing board loading, outside its gate.
   preloadHunterCgs(save.gender);
@@ -732,7 +734,7 @@ function arriveChenxi(save: Save) {
   } catch {
     message = "無法自動存檔，請確認瀏覽器允許儲存網站資料。";
   }
-  board(city, message);
+  board(city, message, city !== save && !save.chenxiStart);
 }
 
 function startFreshChenxiDebug() {
@@ -752,6 +754,7 @@ function startChenxiDebug(save: Save) {
   void loadChenxi(enterChenxi(save), "", {
     ...navigation,
     autoSave: (updated) => debugSlots.write(0, updated),
+    showStarterCards: save.stage !== "chenxi" && !save.chenxiStart,
   });
 }
 

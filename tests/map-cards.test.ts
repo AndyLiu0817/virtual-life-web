@@ -149,7 +149,8 @@ describe("移動卡", () => {
     });
     expect(armed.chenxi.mapHand).not.toContain("swiftshoes");
     expect(mapCardRestriction(armed, "swiftshoes")).toBe("已有一張卡就位中");
-    expect(mapCardRestriction(armed, "shield")).toBe(
+    expect(mapCardRestriction(armed, "shield")).toBe("已有一張卡就位中");
+    expect(mapCardRestriction(armed, "mirror")).toBe(
       "防禦卡不能主動使用，被打到時會自動詢問你。",
     );
     expect(importSave(exportSave(armed)).chenxi.mapCards).toEqual(

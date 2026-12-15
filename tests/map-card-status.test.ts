@@ -113,6 +113,9 @@ test("同步器依存檔重建，重複更新不疊加，旗標清除時把持�
   save.chenxi.mapHand = ["shield"];
   save.chenxi.shadow.active = true;
   save.chenxi.shadow.mapHand = ["shield"];
+  view.sync(save, svg);
+  expect(svg.querySelectorAll('[data-map-status="shield"]')).toHaveLength(0);
+  save.chenxi.mapCards.shielded = save.chenxi.shadow.shielded = true;
   save.chenxi.shadow.frozen = true;
   save.chenxi.mapCards.frozen = save.chenxi.mapCards.lost = true;
   save.chenxi.districts = {
@@ -134,7 +137,7 @@ test("同步器依存檔重建，重複更新不疊加，旗標清除時把持�
       count,
     );
   save.turn++;
-  save.chenxi.mapHand = save.chenxi.shadow.mapHand = [];
+  save.chenxi.mapCards.shielded = save.chenxi.shadow.shielded = false;
   save.chenxi.mapCards.lost =
     save.chenxi.mapCards.frozen =
     save.chenxi.shadow.frozen =

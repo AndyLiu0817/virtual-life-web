@@ -140,6 +140,7 @@ export function withOutcome(
       mapCards: mapCardsDefaults(),
       shadow: {
         ...save.chenxi.shadow,
+        shielded: false,
         frozen: false,
         lost: false,
         freezeImmuneUntil: null,

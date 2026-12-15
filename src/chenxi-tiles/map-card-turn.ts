@@ -154,7 +154,7 @@ export function bindMapCardTurn({
           defenseSound("shield");
           pulseMapShield?.(event.side);
           if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-            await pause(200);
+            await pause(mapCardTuning.shieldImpactMs);
           if (event.notice && by === "shadow") {
             update(result.save);
             await cardBanner(app, event.notice, id);

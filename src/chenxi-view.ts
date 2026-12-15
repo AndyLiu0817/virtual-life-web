@@ -70,7 +70,7 @@ import {
   reverseChenxiStep,
 } from "./game/chenxi-map-cards";
 import { isArmedMapCard, type ArmedMapCard } from "./game/map-card-schema";
-import { showMapHand } from "./chenxi-tiles/map-hand";
+import { showMapHand, showStarterMapCards } from "./chenxi-tiles/map-hand";
 import { Battle, settleBattle } from "./game/battle";
 import {
   captureGuardian,
@@ -135,6 +135,7 @@ interface CityControls {
   ): Promise<number>;
   roll: HTMLButtonElement;
   debug: boolean;
+  showStarterCards?: boolean;
   home(): void;
   persist(showNotice?: boolean): void;
   getSave(): Save;
@@ -943,6 +944,10 @@ export function bindChenxiTurns(
         const save = playMapCard(before, play);
         if (save === before) return;
         update(save);
+        if (play.id === "shield") {
+          notice.textContent = "已張開防護罩";
+          return;
+        }
         const teleport = !armed && play.id !== "fixeddice";
         playEffect(teleport ? "card_teleport" : "card_move");
         if (armed) {
@@ -965,7 +970,7 @@ export function bindChenxiTurns(
         }
         await landing(getSave().turn + 1);
       },
-      !armed,
+      !armed && play.id !== "shield",
       { showNotice: false },
     );
   };
@@ -1395,32 +1400,46 @@ export function bindChenxiTurns(
           await landing();
         }, false);
   }
-  const initial = getSave();
-  syncMapButtons();
-  if (initial.chenxi.mapCards.extraRoll && !initial.chenxi.mapCards.frozen) {
-    void run(extraMovement);
-  } else if (
-    initial.chenxi.boss.phase === "cleared" ||
-    !canRollChenxi(initial) ||
-    bossAtTurnStart(initial)
-  ) {
-    void run(async () => {
-      if (
-        bossAtTurnStart(getSave()) &&
-        !getSave().chenxi.boss.battle &&
-        shouldInvite(getSave())
-      )
-        await mainline.invite();
-      await boss.atTurnStart();
-    }, false);
-  } else if (!initial.chenxi.introSeen || needsOpeningBeast(initial)) {
-    void run(async () => {
-      if (!getSave().chenxi.introSeen) {
-        await playChenxiOpening();
-        const save = getSave();
-        commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
-      }
-      if (needsOpeningBeast(getSave())) await mainline.selectBeast();
-    }, false);
+  async function startBoard() {
+    if (controls.showStarterCards) {
+      await run(
+        async () => {
+          persist(false);
+          await showStarterMapCards(app);
+        },
+        false,
+        { showNotice: false },
+      );
+    }
+    const initial = getSave();
+    if (initial.chenxi.mapCards.extraRoll && !initial.chenxi.mapCards.frozen) {
+      void run(extraMovement);
+    } else if (
+      initial.chenxi.boss.phase === "cleared" ||
+      !canRollChenxi(initial) ||
+      bossAtTurnStart(initial)
+    ) {
+      void run(async () => {
+        if (
+          bossAtTurnStart(getSave()) &&
+          !getSave().chenxi.boss.battle &&
+          shouldInvite(getSave())
+        )
+          await mainline.invite();
+        await boss.atTurnStart();
+      }, false);
+    } else if (!initial.chenxi.introSeen || needsOpeningBeast(initial)) {
+      void run(async () => {
+        if (!getSave().chenxi.introSeen) {
+          await playChenxiOpening();
+          const save = getSave();
+          commit({ ...save, chenxi: { ...save.chenxi, introSeen: true } });
+        }
+        if (needsOpeningBeast(getSave())) await mainline.selectBeast();
+      }, false);
+    }
   }
+
+  syncMapButtons();
+  void startBoard();
 }

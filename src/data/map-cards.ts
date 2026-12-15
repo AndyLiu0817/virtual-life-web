@@ -151,8 +151,8 @@ export const mapCards = {
     name: "防護罩",
     category: "防禦",
     grade: "B",
-    short: "擋陷害一次",
-    description: "擋下一次對你的陷害卡。",
+    short: "主動防護一次",
+    description: "打出後張開防護罩，擋下下一次對你的卡片攻擊。",
   },
   mirror: {
     id: "mirror",

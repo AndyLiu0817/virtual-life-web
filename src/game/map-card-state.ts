@@ -18,7 +18,12 @@ export function setCardStatus(
   change: Partial<
     Pick<
       Save["chenxi"]["shadow"],
-      "frozen" | "lost" | "freezeImmuneUntil" | "usedTurn" | "lastTrapTurn"
+      | "shielded"
+      | "frozen"
+      | "lost"
+      | "freezeImmuneUntil"
+      | "usedTurn"
+      | "lastTrapTurn"
     >
   >,
 ): Save {
@@ -70,6 +75,28 @@ export function logCard(save: Save, by: CardSide, id: MapCardId) {
   return setMapCards(save, {
     log: [...log, { by, id, turn: save.turn }].slice(-tuning.logLimit),
   });
+}
+
+export function activateShield(save: Save, side: CardSide) {
+  const { frozen, shielded, usedTurn } = cardStatus(save, side);
+  if (
+    frozen ||
+    shielded ||
+    usedTurn === save.turn ||
+    !cardHand(save, side).includes("shield") ||
+    (side === "shadow" && !save.chenxi.shadow.active) ||
+    (side === "player" &&
+      (save.chenxi.mapCards.armed || save.chenxi.mapCards.extraRoll))
+  )
+    return save;
+  return logCard(
+    setCardStatus(consumeCard(save, side, "shield"), side, {
+      shielded: true,
+      usedTurn: save.turn,
+    }),
+    side,
+    "shield",
+  );
 }
 
 export const closedDistrict = (save: Save, tile: number) =>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { confirmStarterCards } from "./polish-fixtures";
 import { detourLines } from "../../src/data/chenxi-mainline";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
@@ -149,6 +150,7 @@ for (const [orientation, viewport] of [
       await choice(page, "查看結算").click();
       await choice(page, "繼續").click();
       await choice(page, "前往晨曦市").click();
+      await confirmStarterCards(page);
       await expect(dialog(page)).toContainText("大學的日子告一段落");
       await confirm(page);
       await expect(page.locator("#roll")).toBeEnabled();

@@ -14,7 +14,8 @@ import { completeShadowBuyout, shadowTurn } from "../src/game/chenxi-shadow";
 import { deityTurnEffect } from "../src/game/deities";
 import { drawEvent } from "../src/game/events";
 import { answerTrap, resolveTrap } from "../src/game/map-card-traps";
-import { defendPayment } from "../src/game/map-card-state";
+import { playMapCard } from "../src/game/chenxi-map-cards";
+import { activateShield, defendPayment } from "../src/game/map-card-state";
 import { buyProduct, recoveryStock } from "../src/game/chenxi-shop";
 import { bossFixture } from "./boss-fixtures";
 
@@ -48,8 +49,16 @@ function saveWith(mapHand: string[], shadowHand: string[] = []) {
   return save;
 }
 
-test("先反彈、再防護；彈回可以擋但不能再次反彈", () => {
-  const save = saveWith(["shield", "mirror"], ["freeze", "mirror", "shield"]);
+test("先反彈、再由已張開的護罩擋下攻擊；彈回不能再次反彈", () => {
+  const initial = saveWith(
+    ["shield", "mirror"],
+    ["freeze", "mirror", "shield"],
+  );
+  const equipped = activateShield(
+    playMapCard(initial, { id: "shield" }),
+    "shadow",
+  );
+  const save = { ...equipped, turn: equipped.turn + 1 };
   const incoming = resolveTrap(
     save,
     { id: "freeze" },
@@ -61,17 +70,20 @@ test("先反彈、再防護；彈回可以擋但不能再次反彈", () => {
     "reflected",
     "blocked",
   ]);
-  expect(reflected.save.chenxi.shadow.mapHand).toEqual(["mirror"]);
-  expect(reflected.save.chenxi.mapHand).toEqual(["shield"]);
-  expect(reflected.save.chenxi.shadow.cash).toBe(90000);
-  const offered = answerTrap(incoming.save, incoming.pending!, false, zero);
-  expect(offered.pending?.card).toBe("shield");
-  const blocked = answerTrap(offered.save, offered.pending!, true, zero);
-  expect(blocked.save.chenxi.mapHand).toEqual(["mirror"]);
-  expect(blocked.save.chenxi.mapCards.frozen).toBe(false);
-  const declined = answerTrap(offered.save, offered.pending!, false, zero);
-  expect(declined.save.chenxi.mapHand).toEqual(["shield", "mirror"]);
-  expect(declined.save.chenxi.mapCards.frozen).toBe(true);
+  expect(reflected.save.chenxi.shadow).toMatchObject({
+    mapHand: ["mirror"],
+    shielded: false,
+    cash: 90000,
+  });
+  expect(reflected.save.chenxi.mapCards.shielded).toBe(true);
+  const accepted = answerTrap(incoming.save, incoming.pending!, false, zero);
+  expect(accepted.pending).toBeUndefined();
+  expect(accepted.events.at(-1)?.kind).toBe("blocked");
+  expect(accepted.save.chenxi.mapHand).toEqual(["mirror"]);
+  expect(accepted.save.chenxi.mapCards).toMatchObject({
+    shielded: false,
+    frozen: false,
+  });
 });
 
 test("反彈停業令與靈獸出走會改選自己的目標，沒目標則落空", () => {

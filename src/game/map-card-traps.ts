@@ -28,7 +28,7 @@ export type TrapId = {
     : never;
 }[MapCardId];
 export type TrapPlay = { id: TrapId; target?: number | StockId };
-type Defense = "mirror" | "shield" | "insurance";
+type Defense = "mirror" | "insurance";
 type DefenseChoice = "ask" | "use" | "decline";
 type PendingTrap = {
   play: TrapPlay;
@@ -188,23 +188,32 @@ function continueTrap(
 ): TrapResult {
   const side = opposite(by);
   const hand = cardHand(save, side);
-  const eligible: Defense[] = [];
-  if (!reflected) eligible.push("mirror");
-  eligible.push("shield");
+  const afterInsurance = after === "insurance";
+  const mirror = !reflected && !after && hand.includes("mirror");
+  if (!mirror && !afterInsurance && cardStatus(save, side).shielded) {
+    const actor = side === "player" ? "你的" : "影的";
+    return {
+      save: setCardStatus(save, side, { shielded: false }),
+      events: [
+        ...events,
+        {
+          kind: "blocked",
+          play,
+          side,
+          notice: `${actor}防護罩擋下了「${mapCards[play.id].name}」。`,
+        },
+      ],
+    };
+  }
   const amount = play.id === "audit" ? auditAmount(save, side) : 0;
-  if (amount) eligible.push("insurance");
-  const start = after ? eligible.indexOf(after) + 1 : 0;
-  const card = eligible
-    .slice(start)
-    .find(
-      (id) =>
-        hand.includes(id) &&
-        (id !== "insurance" ||
-          side === "player" ||
-          defendPayment(save, side, amount, id).used),
-    );
+  const insurance =
+    !afterInsurance &&
+    amount > 0 &&
+    hand.includes("insurance") &&
+    (side === "player" || defendPayment(save, side, amount, "insurance").used);
+  const card = mirror ? "mirror" : insurance ? "insurance" : null;
   if (!card) return applyTrap(save, play, by, random, events, amount);
-  const pending = { play, by, reflected, card, amount };
+  const pending: PendingTrap = { play, by, reflected, card, amount };
   if (side === "player" && defense === "ask") return { save, events, pending };
   return answerTrap(
     save,
@@ -240,19 +249,6 @@ export function answerTrap(
   save = consumeCard(save, side, card);
   const name = mapCards[play.id].name;
   const actor = side === "player" ? "你的" : "影的";
-  if (card === "shield")
-    return {
-      save,
-      events: [
-        ...events,
-        {
-          kind: "blocked",
-          play,
-          side,
-          notice: `${actor}防護罩擋下了「${name}」。`,
-        },
-      ],
-    };
   if (card === "insurance")
     return applyTrap(
       save,

@@ -1,5 +1,6 @@
 import { mapCards } from "../data/map-cards";
 import { rollDice } from "../game/board";
+import { activateShield } from "../game/map-card-state";
 import type { TrapPlay } from "../game/map-card-traps";
 import {
   askDefense,
@@ -174,7 +175,8 @@ export function bindMainline({
     const notice = app.querySelector("#notice");
     const usedTrap = plan?.kind === "trap" && (await playTrap(plan, "shadow"));
     const trapNotice = usedTrap ? notice?.textContent : "";
-    if (plan?.kind === "move")
+    if (plan?.kind === "defense") commit(activateShield(getSave(), "shadow"));
+    if (plan && plan.kind !== "trap")
       await cardBanner(app, `影使用了「${mapCards[plan.id].name}」`, plan.id);
     const result = shadowTurn(getSave(), baseDice, Math.random, {
       cardPlay: plan?.kind === "move" ? plan : undefined,

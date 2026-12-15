@@ -8,7 +8,6 @@ import {
 } from "../map-card-fx";
 import { ownedTiles } from "../game/map-card-traps";
 import {
-  cardHand,
   cardStatus,
   closedDistrict,
   opposite,
@@ -56,7 +55,7 @@ export function createMapStatusFx() {
         const pawn = mapStatusPawn(board, side);
         const status = cardStatus(save, side);
         if (pawn && (side === "player" || save.chenxi.shadow.active)) {
-          if (cardHand(save, side).includes("shield"))
+          if (status.shielded)
             mount(`shield-${side}`, [pawn], () => showShield(pawn));
           if (status.frozen)
             mount(`frozen-${side}`, [pawn], () => showFrozen(pawn));

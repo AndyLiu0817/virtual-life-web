@@ -37,6 +37,8 @@ import { shadowDefaults } from "./chenxi-shadow-schema";
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
 
+export const starterMapCards = ["swiftshoes", "shield"] as const;
+
 export function enterChenxi(save: Save): Save {
   if (save.stage === "chenxi") return save;
   const start = {
@@ -52,7 +54,7 @@ export function enterChenxi(save: Save): Save {
       ...battleDefaults(),
       mapHand: save.chenxiStart
         ? [...save.chenxi.mapHand]
-        : ["swiftshoes", "shield", ...save.chenxi.mapHand],
+        : [...starterMapCards, ...save.chenxi.mapHand],
       mapCards: mapCardsDefaults(),
       job: freshman,
       jobLevel: 1 as const,

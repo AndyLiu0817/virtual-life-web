@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { confirmStarterCards } from "./polish-fixtures";
 import { measureTrack } from "../../src/board-track";
 import { schoolBoards, type BoardStage } from "../../src/data/school-board";
 import { chooseClub } from "../../src/game/clubs";
@@ -298,6 +299,7 @@ for (const viewport of [landscape, portrait]) {
         await capture(page, "university-fail-ending");
         await captureChenxiEntry(page, "02-exam-fail-entry", direction);
         await page.getByRole("button", { name: "前往晨曦市" }).click();
+        await confirmStarterCards(page);
         await expect(
           page.getByRole("heading", {
             name: "大學的日子告一段落，你提著行李走進晨曦市。",
@@ -351,6 +353,7 @@ for (const viewport of [landscape, portrait]) {
       await capture(page, `graduation-summary-${direction}`);
       await captureChenxiEntry(page, "01-graduation-entry", direction);
       await page.getByRole("button", { name: "前往晨曦市" }).click();
+      await confirmStarterCards(page);
       await expect(
         page.getByRole("heading", {
           name: "大學的日子告一段落，你提著行李走進晨曦市。",

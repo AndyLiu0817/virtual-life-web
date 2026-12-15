@@ -45,6 +45,12 @@ export async function loadPolishSave(
   await page.locator("#use-0").click();
 }
 
+export const starterCards = (page: Page) =>
+  page.getByRole("dialog", { name: "獲得 2 張卡片" });
+
+export const confirmStarterCards = (page: Page) =>
+  starterCards(page).getByRole("button", { name: "確認", exact: true }).click();
+
 export async function jumpPolishTile(page: Page, tile: number) {
   await expect(page.locator("#roll")).toBeEnabled();
   await page.evaluate((index) => {

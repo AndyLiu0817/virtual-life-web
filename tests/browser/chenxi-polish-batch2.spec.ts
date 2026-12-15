@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { bossFixture } from "../boss-fixtures";
 import { withBoss, withOutcome } from "../../src/game/boss-flow";
 import {
+  confirmStarterCards,
   jumpPolishTile,
   loadPolishSave,
   noHorizontalOverflow,
@@ -79,6 +80,7 @@ for (const viewport of polishViewports) {
       }
       await capture(page, "title");
       await entry.click();
+      await confirmStarterCards(page);
       const opening = page.locator(".board-dialog[open]");
       await expect(opening).toContainText("你提著行李走進晨曦市");
       await button(opening, "確定").click();
@@ -102,6 +104,7 @@ for (const viewport of polishViewports) {
       await expect(entry).toHaveCount(0);
       await page.locator(".title-extras summary").click();
       await button(page, "除錯：前往晨曦市").click();
+      await confirmStarterCards(page);
       await expect(opening).toContainText("你提著行李走進晨曦市");
     });
 
