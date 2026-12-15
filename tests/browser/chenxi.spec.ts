@@ -1204,7 +1204,9 @@ for (const [direction, viewport, rotated] of [
           await expect(tile.locator(".paver-top")).toHaveAttribute(
             "href",
             new RegExp(
-              `chenxi-district${level ? `-${owner}-lv${level}` : ""}-clay`,
+              level
+                ? `blank-${owner}-lv${level}\\.webp`
+                : "chenxi-district-clay",
             ),
           );
           await expect(tile).toHaveAttribute(

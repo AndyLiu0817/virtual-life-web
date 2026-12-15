@@ -49,7 +49,14 @@ import {
 import { battleTimerEnabled } from "./battle-settings";
 import "./battle-view.css";
 import "./battle-motion.css";
-import { battleFx } from "./battle-fx";
+import {
+  battleFx,
+  playDodge,
+  playElementHit,
+  playHeal,
+  playSpecialEffect,
+  playVictory,
+} from "./battle-fx";
 
 const color = (element?: Element) =>
   element ? elementColors[element] : "#667180";
@@ -239,7 +246,21 @@ function renderBattle(
   let cues: { className: string; text: string }[] = [];
   let animating = false;
   let fx: ReturnType<typeof battleFx.begin> | undefined;
-  dialog.addEventListener("close", () => fx?.clear(), { once: true });
+  type Effect = ReturnType<typeof playHeal>;
+  const effects = new Set<NonNullable<Effect>>();
+  function trackEffect(effect: Effect) {
+    for (const existing of effects)
+      if (!existing.active) effects.delete(existing);
+    if (effect) effects.add(effect);
+    return effect;
+  }
+  function clearEffects() {
+    fx?.clear();
+    fx = undefined;
+    for (const effect of effects) effect.stop();
+    effects.clear();
+  }
+  dialog.addEventListener("close", clearEffects, { once: true });
   if (!automatic) void battleFx.preload();
   let displayedHealth: BattleHealth = battle;
   let recentCard: number | undefined;
@@ -352,6 +373,10 @@ function renderBattle(
       const countdown = remaining();
       fx?.clear();
       fx = undefined;
+      const ongoing = showResult
+        ? []
+        : [...effects].filter((effect) => effect.active);
+      if (showResult) clearEffects();
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
           <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", displayedHealth.enemyHp, enemy.hp)}</div>
@@ -418,6 +443,10 @@ function renderBattle(
       dialog.querySelector(".battle-side h2")!.textContent = battle.save.name;
       dialog.dataset.round = String(round);
       enableActionFrames(dialog);
+      const stage = dialog.querySelector(".battle-stage");
+      if (stage) for (const effect of ongoing) stage.append(effect.root);
+      if (appeared && outcome === "win" && !showResult)
+        trackEffect(playVictory(dialog.querySelector(".battle-hero")!));
       const focusTarget = dialog.querySelector<HTMLButtonElement>(
         `[data-battle-action="${focus}"]:not(:disabled)`,
       );
@@ -510,6 +539,7 @@ function renderBattle(
         }
       };
 
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       for (const step of steps) {
         if (!dialog.open) return;
         if (!("actor" in step)) {
@@ -521,26 +551,29 @@ function renderBattle(
               { text: `${step.text} +${gained}`, number: `+${gained}` },
               true,
             );
-            await pause(220);
+            const heal = trackEffect(playHeal(actors.hero));
+            await pause(heal && !reduced ? 1200 : 220);
             reset();
           }
           continue;
         }
         const { actor, hits, reflected } = step;
         const target = actor === "opponent" ? "hero" : "opponent";
-        pose(actor, "charge");
-        if (
-          glow &&
+        const special =
           actor === "hero" &&
-          hits.some(
-            ({ text }) =>
-              text.startsWith("靈能連鎖・") ||
-              text.startsWith(`${battle.special.name} −`),
-          )
-        ) {
+          hits.some(({ text }) => text.startsWith(`${battle.special.name} −`));
+        const elemental =
+          actor === "hero" &&
+          (special || hits.some(({ text }) => text.startsWith("靈能連鎖・")));
+        pose(actor, "charge");
+        if (glow && elemental) {
           actors.hero.style.setProperty("--element", color(glow));
           actors.hero.dataset.glow = "";
         }
+        const specialFx =
+          special && glow && !reduced
+            ? trackEffect(playSpecialEffect(actors.hero, actors.opponent, glow))
+            : undefined;
         if (
           step.skill &&
           actor !== "hero" &&
@@ -559,13 +592,30 @@ function renderBattle(
             subtitle: actor === "ally" ? `${ally!.name} 助攻` : owner,
           });
         }
-        await pause(290);
+        await pause(specialFx ? 1000 : 290);
         if (!dialog.open) return;
         pose(actor, "attack");
-        if (!hits.length) await pause(270);
+        if (!hits.length) {
+          const direction =
+            actors.hero.getBoundingClientRect().left <
+            actors.opponent.getBoundingClientRect().left
+              ? -1
+              : 1;
+          trackEffect(playDodge(actors.hero, direction));
+          await pause(reduced ? 300 : 800);
+        }
         for (const [index, hit] of hits.entries()) {
           impact(target, hit);
-          if (index === 0) fx?.strike();
+          if (index === 0) {
+            fx?.strike();
+            if (glow && elemental) {
+              if (special && reduced)
+                trackEffect(
+                  playSpecialEffect(actors.hero, actors.opponent, glow),
+                );
+              trackEffect(playElementHit(actors[target], glow));
+            }
+          }
           await pause((reflected ? 210 : 270) / hits.length);
           if (index < hits.length - 1) {
             reset();
@@ -580,6 +630,7 @@ function renderBattle(
         reset();
         await pause(90);
       }
+      if (!dialog.open) return;
       roundLog = resolvedLog;
       animating = false;
       finishRound(focus, true);

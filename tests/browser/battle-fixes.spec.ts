@@ -247,7 +247,7 @@ for (const automatic of [false, true]) {
       if (automatic) await click("自動結束");
       else {
         await click("逃脫・土・D・撤退");
-        await page.clock.runFor(36_650);
+        await page.clock.runFor(37_400);
       }
       await expect(dialog.locator(".battle-log")).toContainText("拚命三郎");
       await page.clock.runFor(2_000);

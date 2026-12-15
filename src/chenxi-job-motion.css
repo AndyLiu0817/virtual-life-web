@@ -1,0 +1,90 @@
+[data-job-motion="float"] .pawn-art {
+  animation: pawn-float 2.4s ease-in-out infinite;
+}
+
+.pawn-float-fx {
+  pointer-events: none;
+}
+
+.pawn-float-ring {
+  opacity: 0.8;
+  animation: pawn-float-ring 2.4s ease-in-out infinite;
+}
+
+.pawn-float-orbit {
+  animation: pawn-float-orbit var(--orbit-time) linear var(--orbit-delay)
+    infinite;
+}
+
+@keyframes pawn-float {
+  0%,
+  100% {
+    transform: translateY(var(--float-lift)) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(calc(-1 * var(--float-lift))) rotate(2deg);
+  }
+}
+
+@keyframes pawn-float-ring {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes pawn-float-orbit {
+  0%,
+  100% {
+    transform: translateX(var(--orbit-x)) scale(1);
+  }
+  12.5% {
+    transform: translate(
+      calc(var(--orbit-x) * 0.707),
+      calc(var(--orbit-y) * 0.707)
+    );
+  }
+  25% {
+    transform: translateY(var(--orbit-y));
+  }
+  37.5% {
+    transform: translate(
+      calc(var(--orbit-x) * -0.707),
+      calc(var(--orbit-y) * 0.707)
+    );
+  }
+  50% {
+    transform: translateX(calc(-1 * var(--orbit-x))) scale(1);
+  }
+  62.5% {
+    transform: translate(
+        calc(var(--orbit-x) * -0.707),
+        calc(var(--orbit-y) * -0.707)
+      )
+      scale(0.8);
+  }
+  75% {
+    transform: translateY(calc(-1 * var(--orbit-y))) scale(0.8);
+  }
+  87.5% {
+    transform: translate(
+        calc(var(--orbit-x) * 0.707),
+        calc(var(--orbit-y) * -0.707)
+      )
+      scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-job-motion="float"] .pawn-art,
+  .pawn-float-ring,
+  .pawn-float-orbit {
+    animation: none;
+  }
+  .pawn-float-orbit {
+    transform: translate(var(--rest-x), var(--rest-y));
+  }
+}

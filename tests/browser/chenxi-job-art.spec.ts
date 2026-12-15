@@ -155,8 +155,9 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
 
-    for (const [index, { id, name }] of samples.entries()) {
+    for (const [index, { id, name, tier }] of samples.entries()) {
       const gender = genders[(index + viewportIndex) % genders.length];
+      const floating = tier === 4 || tier === 5;
       test(`${name} ${gender} 的棋盤、HUD 與戰鬥`, async ({ page }) => {
         const root = `/art/jobs/${id}/${gender}`;
         await loadPolishSave(page, city(gender, name, true));
@@ -166,10 +167,15 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           `${root}-pawn.webp?no-inline`,
         );
         await expect(pawn(page)).toBeVisible();
-        const poses = page.locator(".board-pawn image");
+        const poses = page.locator(".board-pawn image[data-pose]");
+        if (floating)
+          await expect(
+            page.locator('.board-pawn image[data-pose="back-1"]'),
+          ).toHaveAttribute("href", `${root}-pawn-back.webp?no-inline`);
         await expect(poses).toHaveCount(18);
         const geometry = await poses.evaluateAll((nodes) =>
           nodes.map((node) => ({
+            pose: node.getAttribute("data-pose"),
             href: node.getAttribute("href"),
             x: Number(node.getAttribute("x")),
             soleY:
@@ -180,7 +186,9 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         );
         const height = viewport.width > viewport.height ? 90 : 76;
         for (const pose of geometry) {
-          expect(pose.href).toBe(`${root}-pawn.webp?no-inline`);
+          expect(pose.href).toBe(
+            `${root}-pawn${floating && pose.pose?.startsWith("back-") ? "-back" : ""}.webp?no-inline`,
+          );
           expect(pose.height).toBe(height);
           expect(pose.x).toBeCloseTo((-height * 116) / 197 / 2);
           expect(Math.abs(pose.soleY - (-height * 3) / 197)).toBeLessThan(1);
@@ -302,6 +310,11 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         exact: true,
       });
       await firefighter.focus();
+      // Layout can send a boundary event even when the pointer has not moved.
+      await prompt(page)
+        .locator(".actions button")
+        .first()
+        .dispatchEvent("pointerover");
       const img = prompt(page).locator(".chenxi-job-prompt-portrait");
       await decoded(
         img,
@@ -353,7 +366,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
 
     test("專屬立繪在蓄力、出招與受擊時保留動畫", async ({ page }) => {
       const gender = genders[1 - viewportIndex];
-      await loadPolishSave(page, city(gender, "靈尊", true), { motion: true });
+      await loadPolishSave(page, city(gender, "保全", true), { motion: true });
       const track = page.locator(".board-track");
       await track.evaluate((svg) => {
         const player = svg.querySelector(".board-pawn")!;
@@ -380,7 +393,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await fight(page);
       await decoded(
         hero(page),
-        `/art/jobs/lingzun/${gender}-stand.webp?no-inline`,
+        `/art/jobs/guard/${gender}-stand.webp?no-inline`,
       );
       const actor = page.locator(".battle-hero");
       await actor.evaluate((node) => {

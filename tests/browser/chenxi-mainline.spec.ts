@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { detourLines } from "../../src/data/chenxi-mainline";
 import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
@@ -192,7 +193,7 @@ for (const [orientation, viewport] of [
       await load(page, { ...ready, boardTile: 6 }, false);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText(
-        "巷口好像有人在吵架，你繞路走了。",
+        new RegExp(detourLines.join("|")),
       );
       await expect(page.locator(".battle-session")).toHaveCount(0);
       await capture(page, "04-繞路");
@@ -555,7 +556,10 @@ for (const [orientation, viewport] of [
       await debugAction(page, "shadowTurn", [1, 1], true);
       await expect(
         page.locator('.board-tile[data-tile="4"] .paver-top'),
-      ).toHaveAttribute("href", /chenxi-district-rival-lv1/);
+      ).toHaveAttribute("href", /blank-rival-lv1\.webp/);
+      await expect(
+        page.locator('.district-house[data-house-tile="4"]'),
+      ).toHaveAttribute("href", /chenxi-houses\/rival-lv1\.webp/);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText("過路費 NT$4,000");
       await confirm(page);

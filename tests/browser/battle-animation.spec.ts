@@ -305,7 +305,7 @@ test("純增益不出招，閃避保持待機，連擊只蓄力一次", async ({
   await expect(enemy).toHaveAttribute("data-pose", "attack");
   await expect(hero.locator(".battle-hero-stand")).toBeVisible();
   await expect(page.locator(".battle-hit")).toHaveCount(0);
-  await page.clock.runFor(360);
+  await page.clock.runFor(890);
 
   await page
     .getByRole("button", { name: /^連擊/ })
@@ -347,7 +347,7 @@ test("對手先動，急救包在還擊之後、助攻之前回血", async ({ pa
   await page.clock.runFor(360);
   await expectHealth(page, 57, 120);
   await expect(page.locator(".battle-recovery")).toHaveText("+42");
-  await page.clock.runFor(220);
+  await page.clock.runFor(1200);
   await expect(
     page.locator('.battle-ally [data-frame="charge"]'),
   ).toBeVisible();

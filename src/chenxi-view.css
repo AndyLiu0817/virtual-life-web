@@ -173,3 +173,29 @@
   translate: calc(-50% + var(--caption-x) * 49px / var(--board-zoom, 1))
     calc(-50% + var(--caption-y) * 49px / var(--board-zoom, 1));
 }
+
+.chenxi-job-choices .action:has(.chenxi-job-choice-portrait) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.chenxi-job-choice-portrait {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.chenxi-job-choices .action span {
+  pointer-events: none;
+}
+
+@media (orientation: landscape) {
+  .chenxi-job-choice-portrait {
+    width: 64px;
+    height: 64px;
+  }
+}

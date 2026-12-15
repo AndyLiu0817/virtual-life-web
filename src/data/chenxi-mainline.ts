@@ -4,7 +4,6 @@ export const chenxiMainline = {
   shadowIntroTurn: 3, // 劇本「約第 3 回合」：第 3 回合結束時插播場次 2
   awakenTurn: 15, // 劇本「約第 15 回合必定觸發」：第 15 回合結束時插播
   beastChoice: "awakening" as "awakening" | "opening", // 暫定：照劇本；"opening" 退回開局選
-  detour: "巷口好像有人在吵架，你繞路走了。", // 設計草案原句，覺醒前的平常戰格
   // 暫定：正式 CG 完成前先用既有事件背景（art/event_*_final.jpg）
   scenes: {
     shadowIntro: "gate_dusk",
@@ -31,3 +30,26 @@ export const chenxiMainline = {
   },
   debugCash: 100000, // 除錯「影：現金 ＋100,000」
 } as const;
+
+export const detourLines = [
+  "巷口好像有人在吵架，你決定繞路走。",
+  "遠處傳來一陣怪叫，你假裝沒聽到，加快腳步。",
+  "兩隻野貓正在對峙，氣氛緊張到你不敢呼吸，只好悄悄退開。",
+  "公園裡有人在比腕力，圍觀的人太多，你擠不進去。",
+  "路邊兩個小學生為了最後一包零食吵起來，你默默走開。",
+  "空氣中有股奇怪的靈氣在流動，你覺得現在還不是時候。",
+  "有人大喊「不服來戰！」，你低頭看看自己空空的手，決定改天。",
+  "一陣強風捲起落葉，好像有什麼東西剛剛打完一架。",
+  "街角的大叔在跟自動販賣機吵架，看起來是販賣機贏了。",
+  "你聽到草叢裡沙沙作響，等了一下，什麼都沒有出來。",
+] as const;
+
+export function createDetourPicker(random: () => number = Math.random) {
+  let previous = -1;
+  return () => {
+    const count = detourLines.length - Number(previous !== -1);
+    const index = Math.floor(random() * count);
+    previous = previous !== -1 && index >= previous ? index + 1 : index;
+    return detourLines[previous];
+  };
+}

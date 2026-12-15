@@ -1,4 +1,4 @@
-import { jobArt, preloadJobArt } from "./chenxi-job-art";
+import { jobArt, preloadJobArt, preloadJobMotion } from "./chenxi-job-art";
 import {
   offerCapture,
   offerGuardianChallenge,
@@ -26,7 +26,7 @@ import { levelUpBeast, type BeastLevelUp } from "./game/beast-growth";
 import { creditRival, shadowJob, withShadow } from "./game/chenxi-shadow";
 import type { StillPose } from "./board-view";
 import { bindMainline } from "./chenxi-tiles/mainline";
-import { chenxiMainline } from "./data/chenxi-mainline";
+import { chenxiMainline, createDetourPicker } from "./data/chenxi-mainline";
 import {
   needsOpeningBeast,
   shouldAwaken,
@@ -303,17 +303,44 @@ export function bindChenxiTurns(
         img.src = jobArt(job.name, gender, "portrait").url;
     }
     const updatePreview = (event: Event) => {
-      if (event.target instanceof HTMLButtonElement)
-        void showPreview(available[Number(event.target.value)]);
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        "button",
+      );
+      if (button) void showPreview(available[Number(button.value)]);
     };
     dialog.addEventListener("focusin", updatePreview, {
       signal: listeners.signal,
     });
-    dialog.addEventListener("pointerover", updatePreview, {
+    // Opening the dialog can put a button under the stationary pointer.
+    // Only pointer movement should take the preview away from keyboard focus.
+    dialog.addEventListener("pointermove", updatePreview, {
       signal: listeners.signal,
     });
     try {
-      return await selection();
+      const choice = selection();
+      const fallback = jobArt("", gender, "portrait").url;
+      for (const button of dialog.querySelectorAll<HTMLButtonElement>(
+        ".actions button",
+      )) {
+        const job = available[Number(button.value)];
+        if (!job) continue;
+        const portrait = document.createElement("img");
+        portrait.className = "chenxi-job-choice-portrait";
+        portrait.alt = "";
+        portrait.decoding = "async";
+        portrait.src = jobArt(job.name, gender, "portrait").url;
+        portrait.addEventListener(
+          "error",
+          () => {
+            portrait.src = fallback;
+          },
+          { once: true },
+        );
+        const label = document.createElement("span");
+        label.textContent = job.name;
+        button.replaceChildren(portrait, label);
+      }
+      return await choice;
     } finally {
       listeners.abort();
       dialog.classList.remove("chenxi-job-choices");
@@ -354,6 +381,7 @@ export function bindChenxiTurns(
         await Promise.all([
           preloadJobArt(changed.chenxi.job, changed.gender, "pawn"),
           preloadJobArt(changed.chenxi.job, changed.gender, "portrait"),
+          preloadJobMotion(changed.chenxi.job, changed.gender),
         ]);
         commit(changed);
         await jobNotice(changed, `轉職成功・${title(changed)}`);
@@ -535,9 +563,11 @@ export function bindChenxiTurns(
     });
   }
 
+  const pickDetour = createDetourPicker(() => Math.random());
+
   async function normalBattle(save: Save) {
     if (!save.chenxi.beast) {
-      await prompt(chenxiMainline.detour);
+      await prompt(pickDetour());
       return;
     }
     const wild = nextWild;
