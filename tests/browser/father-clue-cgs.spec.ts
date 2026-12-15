@@ -301,6 +301,7 @@ test.describe("載入與動畫", () => {
   test("夢境使用直式專屬 CG，無性別分支時線索使用原背景", async ({ page }) => {
     await load(page, {
       ...ready,
+      turn: 5,
       chenxi: {
         ...ready.chenxi,
         story: { ...ready.chenxi.story, awakened: false },

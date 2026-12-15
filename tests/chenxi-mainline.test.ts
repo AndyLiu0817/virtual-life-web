@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { chenxiBoard } from "../src/data/chenxi-board";
 import * as scenes from "../src/data/chenxi-mainline-script";
 import { chenxiMainline } from "../src/data/chenxi-mainline";
 import { starters, beasts } from "../src/data/beasts";
@@ -60,21 +61,49 @@ it("讀取版本 1 舊存檔與影的街區", () => {
   expect(save.chenxi.districts[1].owner).toBe("shadow");
 });
 
-it("在第 3 與第 15 回合插播，第二張線索強制邀請一次", () => {
+it("第 3 回合結束時影登場，第二張線索強制邀請一次", () => {
   expect(shouldIntroduceShadow(seed(2))).toBe(false);
   expect(shouldIntroduceShadow(seed(3))).toBe(true);
   expect(shouldIntroduceShadow(seed(20))).toBe(true);
   expect(shouldIntroduceShadow(seed(20, { shadowIntroSeen: true }))).toBe(
     false,
   );
-  expect(shouldAwaken(seed(14))).toBe(false);
-  expect(shouldAwaken(seed(15))).toBe(true);
-  expect(shouldAwaken(seed(15, { awakened: true }))).toBe(false);
   expect(shouldInvite(seed(15, { awakened: true }, 1))).toBe(false);
   expect(shouldInvite(seed(15, { awakened: true }, 2))).toBe(true);
   expect(
     shouldInvite(seed(15, { awakened: true, gangChoice: "join" }, 2)),
   ).toBe(false);
+});
+
+it("第 7 回合開始時達到覺醒門檻，已覺醒就不再觸發", () => {
+  expect(chenxiMainline.awakenTurn).toBe(6);
+  expect(chenxiMainline.shadowIntroTurn).toBeLessThan(
+    chenxiMainline.awakenTurn,
+  );
+  expect(chenxiMainline.awakenTurn).toBeLessThan(chenxiBoard.turns);
+  expect(seed(6).turn + 1).toBe(7);
+  expect(shouldAwaken(seed(5))).toBe(false);
+  expect(shouldAwaken(seed(6))).toBe(true);
+  expect(shouldAwaken(seed(7))).toBe(true);
+  expect(shouldAwaken(seed(6, { awakened: true }))).toBe(false);
+  expect(shouldAwaken(seed(60, { awakened: true }))).toBe(false);
+});
+
+it("未覺醒但已有靈獸仍補播，已覺醒但缺靈獸只補選", () => {
+  const unawakened = seed(6);
+  const withBeast = {
+    ...unawakened,
+    chenxi: {
+      ...unawakened.chenxi,
+      beast: { id: "b1", species: starters[0], level: 1, xp: 0 },
+    },
+  };
+  expect(shouldAwaken(withBeast)).toBe(true);
+  expect(needsOpeningBeast(withBeast)).toBe(false);
+
+  const withoutBeast = seed(6, { awakened: true });
+  expect(shouldAwaken(withoutBeast)).toBe(false);
+  expect(needsOpeningBeast(withoutBeast)).toBe(true);
 });
 
 it("覺醒後才給線索，首張附老林來訪", () => {

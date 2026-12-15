@@ -46,7 +46,9 @@ const saved = (page: Page): Promise<Save> =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 
 async function openSlot(page: Page) {
-  await choice(page, "繼續遊戲").click();
+  const continueButton = page.locator("#continue");
+  await expect(continueButton).toBeEnabled();
+  await continueButton.click();
   await page.locator("#use-0").click();
 }
 async function load(page: Page, save: Save, debug = true) {
@@ -122,6 +124,22 @@ async function rollToCard(page: Page) {
 async function menu(page: Page) {
   await page.locator("[aria-controls=hud-menu]:visible").first().click();
 }
+async function finishAwakening(page: Page) {
+  const roll = page.locator("#roll");
+  for (const id of ["awaken-beast", "awaken-bookstore", "police-ask"]) {
+    await showScene(page, id);
+    await expect(roll).toBeDisabled();
+    await expect(selectBeast(page)).toHaveCount(0);
+    await skip(page);
+  }
+  await expect(roll).toBeDisabled();
+  await choice(page, "不交給警察").click();
+  await showScene(page, "police-no");
+  await expect(roll).toBeDisabled();
+  await skip(page);
+  await expect(roll).toBeEnabled();
+}
+
 async function finishBattle(page: Page, outcome: string) {
   const result = page.locator(".battle-result");
   await expect(result).toBeVisible({ timeout: 12000 });
@@ -131,17 +149,30 @@ async function finishBattle(page: Page, outcome: string) {
 
 for (const [orientation, viewport] of [
   ["portrait", { width: 390, height: 844 }],
-  ["landscape", { width: 1280, height: 720 }],
+  ["landscape", { width: 1280, height: 800 }],
 ] as const) {
   test.describe(`晨曦主線 ${orientation}`, () => {
     test.use({ viewport });
-    async function capture(page: Page, name: string) {
+    async function capture(page: Page, name: string, turnLabel?: string) {
       if (!process.env.CHENXI_SCREENSHOTS) return;
       await page.screenshot({
         path: `${process.env.CHENXI_SCREENSHOTS}/mainline-${name}-${orientation}.jpg`,
         type: "jpeg",
         quality: 87,
         animations: "disabled",
+        // 劇情以全螢幕蓋住 HUD，相片附上此刻 HUD 的實際回合文字。
+        style: turnLabel
+          ? `.chenxi-script::after {
+              content: ${JSON.stringify(turnLabel)};
+              position: absolute;
+              top: 1rem;
+              left: 1rem;
+              padding: .4rem .7rem;
+              border-radius: .4rem;
+              background: #181522;
+              color: white;
+            }`
+          : undefined,
       });
     }
 
@@ -192,7 +223,7 @@ for (const [orientation, viewport] of [
     });
 
     test("未覺醒踩平常戰格只出現旁白", async ({ page }) => {
-      await load(page, { ...ready, boardTile: 6 }, false);
+      await load(page, { ...ready, turn: 4, boardTile: 6 }, false);
       await page.locator("#roll").click();
       await expect(dialog(page)).toContainText(
         new RegExp(detourLines.join("|")),
@@ -202,27 +233,63 @@ for (const [orientation, viewport] of [
       await confirm(page);
     });
 
-    test("第十五回合先選靈獸，再存警察選擇", async ({ page }) => {
+    test("第 5 回合結束後仍未覺醒，靈獸選單為空且股市隱藏", async ({
+      page,
+    }) => {
+      await load(page, { ...ready, turn: 4, boardTile: 4 }, false);
+      await rollToCard(page);
+      await expect(page.locator("#roll")).toBeEnabled();
+      await expect(script(page)).toHaveCount(0);
+      await expect(selectBeast(page)).toHaveCount(0);
+      await expect
+        .poll(() => saved(page))
+        .toMatchObject({
+          turn: 5,
+          chenxi: { beast: null, story: { awakened: false } },
+        });
+      await menu(page);
+      await expect(page.locator("#chenxi-stocks")).toBeHidden();
+      await choice(page, "靈獸").click();
+      await expect(
+        page.getByRole("dialog", { name: "靈獸", exact: true }),
+      ).toContainText("還沒有靈獸");
+    });
+
+    test("第七回合開始先播覺醒、選靈獸，再存警察選擇", async ({ page }) => {
       await load(page, {
         ...ready,
-        turn: 14,
+        turn: 5,
         boardTile: 4,
         chenxi: {
           ...ready.chenxi,
           shadow: { ...ready.chenxi.shadow, active: true },
         },
       });
+      const roll = page.locator("#roll");
+      const turnLabel = page.locator(".hud-turn dd");
       await rollToCard(page);
-      await showScene(page, "awaken-market");
+      await showScene(
+        page,
+        "awaken-market",
+        "星光夜市的人很多，烤肉煙一路飄到巷口。",
+      );
+      await expect(roll).toBeDisabled();
+      await expect(turnLabel).toHaveText("第 7 ／ 60 回");
+      await expect.poll(async () => (await saved(page)).turn).toBe(6);
+      await capture(page, "05-夜市首句", await turnLabel.innerText());
       await next(page);
       await next(page);
       await expect(script(page)).toContainText("真的再寬限幾天就好。");
       await capture(page, "05-夜市");
       await skip(page);
       await expect(selectBeast(page)).toBeVisible();
+      await expect(roll).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await expect(selectBeast(page)).toBeVisible();
       await capture(page, "06-主力靈獸");
       await page.getByRole("button", { name: /^爍芯/ }).click();
       await showScene(page, "awaken-beast", "你伸手。");
+      await expect(roll).toBeDisabled();
       await next(page);
       await expect(script(page)).toContainText("爍芯就這樣出現了。");
       for (let i = 0; i < 17; i++) await next(page);
@@ -232,20 +299,26 @@ for (const [orientation, viewport] of [
       await capture(page, "07-終於醒了");
       await skip(page);
       await showScene(page, "awaken-bookstore", "一間舊書店，燈只亮了一半。");
+      await expect(roll).toBeDisabled();
       await capture(page, "08-舊書店");
       await skip(page);
       await showScene(page, "police-ask");
+      await expect(roll).toBeDisabled();
       await skip(page);
       await page.keyboard.press("Escape");
       await expect(dialog(page)).toBeVisible();
+      await expect(roll).toBeDisabled();
       await capture(page, "09-警察選擇");
       await choice(page, "把他們交給警察").click();
       await showScene(page, "police-yes");
+      await expect(roll).toBeDisabled();
       await skip(page);
+      await expect(roll).toBeEnabled();
+      await expect(turnLabel).toHaveText("第 7 ／ 60 回");
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          turn: 15,
+          turn: 6,
           chenxi: {
             story: { awakened: true, policeChoice: "police" },
             beast,
@@ -255,10 +328,51 @@ for (const [orientation, viewport] of [
         "aria-label",
         "影（覺醒）",
       );
+      await menu(page);
+      await expect(choice(page, "股市")).toBeVisible();
+      await capture(page, "10-覺醒後棋盤");
       await page.reload();
       await openSlot(page);
       await expect(page.locator("#roll")).toBeEnabled();
       await expect(script(page)).toHaveCount(0);
+    });
+
+    test("第 7 回合存檔載入後在擲骰前補播覺醒", async ({ page }) => {
+      await load(page, { ...ready, turn: 6 }, false);
+      const roll = page.locator("#roll");
+      await showScene(page, "awaken-market");
+      await expect(roll).toBeDisabled();
+      await skip(page);
+      await expect(selectBeast(page)).toBeVisible();
+      await expect(roll).toBeDisabled();
+      await page.getByRole("button", { name: /^爍芯/ }).click();
+      await finishAwakening(page);
+      await expect(roll).toBeEnabled();
+      expect(await saved(page)).toMatchObject({
+        turn: 6,
+        chenxi: { beast, story: { awakened: true, policeChoice: "release" } },
+      });
+    });
+
+    test("舊存檔跳過門檻時先補播影登場，再補播覺醒", async ({ page }) => {
+      await load(
+        page,
+        {
+          ...ready,
+          turn: 10,
+          chenxi: { ...ready.chenxi, story: city.chenxi.story },
+        },
+        false,
+      );
+      await showScene(page, "shadow-intro");
+      await expect(page.locator("#roll")).toBeDisabled();
+      await skip(page);
+      await showScene(page, "awaken-market");
+      expect(await saved(page)).toMatchObject({
+        turn: 10,
+        chenxi: { story: { shadowIntroSeen: true, awakened: false } },
+      });
+      await expect(page.locator("#roll")).toBeDisabled();
     });
 
     test("舊存檔補播覺醒並沿用已選的主力", async ({ page }) => {
@@ -268,24 +382,72 @@ for (const [orientation, viewport] of [
         boardTile: 4,
         chenxi: { ...ready.chenxi, beast },
       });
-      await rollToCard(page);
       await showScene(page, "awaken-market");
       await skip(page);
-      await showScene(page, "awaken-beast");
-      await expect(selectBeast(page)).toHaveCount(0);
-      for (const id of ["awaken-bookstore", "police-ask"]) {
-        await skip(page);
-        await showScene(page, id);
-      }
-      await skip(page);
-      await choice(page, "不交給警察").click();
-      await showScene(page, "police-no");
-      await skip(page);
+      await finishAwakening(page);
       await expect
         .poll(() => saved(page))
         .toMatchObject({
+          turn: 20,
           chenxi: { story: { awakened: true, policeChoice: "release" }, beast },
         });
+      await expect(page.locator("#roll")).toBeEnabled();
+    });
+
+    test("第 7 回合已覺醒的存檔載入、擲骰與再載入都不重播", async ({
+      page,
+    }) => {
+      await load(
+        page,
+        {
+          ...ready,
+          turn: 6,
+          boardTile: 4,
+          chenxi: {
+            ...ready.chenxi,
+            beast,
+            story: { ...ready.chenxi.story, awakened: true },
+          },
+        },
+        false,
+      );
+      const roll = page.locator("#roll");
+      await expect(roll).toBeEnabled();
+      await expect(script(page)).toHaveCount(0);
+      await rollToCard(page);
+      await expect(roll).toBeEnabled();
+      await expect(script(page)).toHaveCount(0);
+      expect((await saved(page)).turn).toBe(7);
+      await page.reload();
+      await openSlot(page);
+      await expect(roll).toBeEnabled();
+      await expect(script(page)).toHaveCount(0);
+    });
+
+    test("選完靈獸中斷，讀檔補播並保留唯一一隻靈獸", async ({ page }) => {
+      await load(page, { ...ready, turn: 6 }, false);
+      await showScene(page, "awaken-market");
+      await skip(page);
+      await expect(selectBeast(page)).toBeVisible();
+      await page.getByRole("button", { name: /^爍芯/ }).click();
+      await showScene(page, "awaken-beast");
+      const before = await saved(page);
+      expect(before.chenxi.story.awakened).toBe(false);
+      expect(before.chenxi.party).toEqual([beast]);
+      await page.reload();
+      await openSlot(page);
+      await showScene(page, "awaken-market");
+      await skip(page);
+      await finishAwakening(page);
+      expect(await saved(page)).toMatchObject({
+        turn: 6,
+        chenxi: {
+          beast: before.chenxi.beast,
+          beastSeq: before.chenxi.beastSeq,
+          story: { awakened: true, policeChoice: "release" },
+        },
+      });
+      expect((await saved(page)).chenxi.party).toEqual(before.chenxi.party);
     });
 
     test("初次對決顯示墨環，勝利後掉落線索", async ({ page }) => {

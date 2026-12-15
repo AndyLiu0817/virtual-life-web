@@ -2,7 +2,9 @@
 export const chenxiMainline = {
   shadowTrueName: "祁默",
   shadowIntroTurn: 3, // 劇本「約第 3 回合」：第 3 回合結束時插播場次 2
-  awakenTurn: 15, // 劇本「約第 15 回合必定觸發」：第 15 回合結束時插播
+  // Andy 2026-12-15 決定：第 7 回合開始時（HUD 顯示「第 7 ／ 60 回」之前、擲骰之前）自動觸發；
+  // `save.turn` 為已完成回合數，所以填 6。
+  awakenTurn: 6,
   beastChoice: "awakening" as "awakening" | "opening", // 暫定：照劇本；"opening" 退回開局選
   // 暫定：正式 CG 完成前先用既有事件背景（art/event_*_final.jpg）
   scenes: {
