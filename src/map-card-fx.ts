@@ -94,6 +94,19 @@ function oval(className: string, ratio = 1) {
 
 let gradientId = 0;
 
+function shieldGlass(parent: SVGGElement, diameter: number) {
+  const id = `map-status-shield-fill-${++gradientId}`;
+  parent.innerHTML = `<radialGradient id="${id}">
+    <stop stop-color="#dff6ff" stop-opacity=".05"/>
+    <stop offset=".6" stop-color="#dff6ff" stop-opacity=".10"/>
+    <stop offset=".92" stop-color="#8fd8ff" stop-opacity=".34"/>
+    <stop offset="1" stop-color="#8fd8ff" stop-opacity=".5"/>
+  </radialGradient>
+  <circle data-layer="shield_glass" r="${(diameter / 2) * 0.97}"
+    fill="url(#${id})" stroke="#eaf9ff" stroke-opacity=".9"
+    stroke-width="${Math.max(1.5, diameter * 0.025)}"/>`;
+}
+
 function mirrorFallback(parent: SVGGElement, size: number) {
   const id = `map-status-mirror-fill-${++gradientId}`;
   oval("map-status-mirror", 1.2)(parent, size);
@@ -166,6 +179,8 @@ function orbit(
     reverse?: boolean;
     fallback?: ReturnType<typeof label>;
     sway?: boolean;
+    shimmer?: [number, number];
+    artScale?: number;
   } = {},
 ) {
   for (let i = 0; i < count; i++) {
@@ -176,7 +191,13 @@ function orbit(
     node.style.transform = frames[0].transform;
     loop(layer, node, frames, period);
     const art = node.firstElementChild ?? undefined;
-    const shimmer = [{ opacity: 0.45 }, { opacity: 1 }, { opacity: 0.45 }];
+    if (art && options.artScale) {
+      const scaled = document.createElementNS(svgNS, "g");
+      scaled.setAttribute("transform", `scale(${options.artScale})`);
+      node.append(scaled);
+      scaled.append(art);
+    }
+    const [dim, bright] = options.shimmer ?? [0.45, 1];
     loop(
       layer,
       art,
@@ -186,7 +207,7 @@ function orbit(
             { transform: "rotate(3deg)" },
             { transform: "rotate(-3deg)" },
           ]
-        : shimmer,
+        : [{ opacity: dim }, { opacity: bright }, { opacity: dim }],
       1200,
       -i * 190,
     );
@@ -236,42 +257,58 @@ function rise(
 export function showShield(pawn: SVGGElement) {
   const layer = mount(pawn, "shield");
   const { size, motion } = layer;
-  const diameter = size * 1.25;
+  const diameter = size * 1.35;
   const centerY = -size * 0.55;
+  const glass = layer.sprite(
+    "shield_glass",
+    diameter,
+    0,
+    centerY,
+    shieldGlass,
+  )!;
   const bubble = layer.sprite("shield_bubble", diameter, 0, centerY);
+  const sphere = document.createElementNS(svgNS, "g");
+  sphere.classList.add("map-status-shield-sphere");
+  glass.parentElement!.append(sphere);
+  sphere.append(glass);
   if (bubble) {
-    bubble.style.opacity = "0.75";
-    loop(
-      layer,
-      bubble,
-      [{ opacity: 0.7 }, { opacity: 0.8 }, { opacity: 0.7 }],
-      1600,
-    );
-    if (!motion.reduced)
-      motion.play(
-        bubble,
-        [
-          { transform: "scale(0.6)" },
-          { transform: "scale(1.05)", offset: 0.7 },
-          { transform: "scale(1)" },
-        ],
-        { duration: 300, easing: "ease-out" },
-      );
+    const anchor = bubble.parentElement!;
+    sphere.append(bubble);
+    anchor.remove();
   }
+  sphere.style.opacity = "0.96";
+  loop(
+    layer,
+    sphere,
+    [{ opacity: 0.92 }, { opacity: 1 }, { opacity: 0.92 }],
+    1600,
+  );
+  if (!motion.reduced)
+    motion.play(
+      sphere,
+      [
+        { transform: "scale(0.6)" },
+        { transform: "scale(1.05)", offset: 0.7 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 300, easing: "ease-out" },
+    );
   orbit(
     layer,
     "sparkle_white",
     6,
-    size * 0.11,
+    size * 0.2,
     centerY,
-    diameter * 0.42,
     diameter * 0.46,
-    7000,
+    diameter * 0.2,
+    5000,
+    // Keep the far-side stars readable at both board scales.
+    { shimmer: [0.65, 1], artScale: 1.1 },
   );
   return {
     stop: motion.stop,
     pulse() {
-      if (bubble && !motion.reduced)
+      if (!motion.reduced)
         motion.play(
           layer.root,
           [

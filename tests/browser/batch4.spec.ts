@@ -528,6 +528,11 @@ for (const viewport of viewports) {
             "none",
           );
         }
+        const sphere = status(page, "shield");
+        await expect(sphere.locator("image")).toHaveCount(7);
+        await expect(
+          sphere.locator('circle[data-layer="shield_glass"]'),
+        ).toHaveCount(1);
         await expect(status(page, "closure").locator("image")).toHaveCount(
           reduced ? 2 : 4,
         );

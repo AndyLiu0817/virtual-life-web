@@ -7,8 +7,34 @@
   transform-origin: center;
 }
 
-[data-map-status="shield"] [data-layer="shield_bubble"] {
-  filter: drop-shadow(0 0 2px #a8e8ff50);
+.map-status-shield-sphere {
+  filter: drop-shadow(0 0 4px #7fd4ffcc);
+}
+
+[data-map-status="shield"] [data-layer="sparkle_white"] {
+  filter: drop-shadow(0 0 3px #bfe9ffcc);
+}
+
+[data-rival-shield-edge] {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #eaf9ff;
+  border-radius: 50%;
+  background:
+    var(--shield-art) center / contain no-repeat,
+    #164b68e6;
+  box-shadow: 0 0 4px #7fd4ffcc;
+  pointer-events: none;
+}
+
+[data-rival-shield-edge]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--shield-direction));
+  background: #eaf9ff;
+  clip-path: polygon(72% 38%, 93% 50%, 72% 62%);
 }
 
 .map-status-mirror {

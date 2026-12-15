@@ -1,5 +1,8 @@
-import { insureCashEvent } from "./chenxi-tiles/map-card-turn";
-import { createMapStatusFx } from "./chenxi-tiles/map-status";
+import { bindShieldPeek, insureCashEvent } from "./chenxi-tiles/map-card-turn";
+import {
+  createMapStatusFx,
+  createRivalShieldEdge,
+} from "./chenxi-tiles/map-status";
 import { chenxiMainline } from "./data/chenxi-mainline";
 import { openAudioDialog, playEffect } from "./audio";
 import { collectStory } from "./game/main-story";
@@ -152,7 +155,6 @@ function showBoard(
     }
   });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const camera = boardCamera(find(".board-world"), reducedMotion);
   const media = matchMedia("(orientation: portrait)");
   if (debug) {
     const anchors = find<HTMLInputElement>("#scenery-anchors");
@@ -164,6 +166,19 @@ function showBoard(
   const overview = find<HTMLButtonElement>("#overview");
   let overviewPreference: boolean | undefined;
   let walking = false;
+  const rivalShieldEdge = city
+    ? createRivalShieldEdge(
+        viewport,
+        () =>
+          (orientation === "portrait" || overviewPreference === false) &&
+          overview.getAttribute("aria-pressed") === "false",
+      )
+    : undefined;
+  const camera = boardCamera(
+    find(".board-world"),
+    reducedMotion,
+    rivalShieldEdge?.schedule,
+  );
   function syncOverview(immediate = false) {
     const active =
       !walking &&
@@ -188,7 +203,7 @@ function showBoard(
     view.setDistricts(save.chenxi.districts);
     view.setBeastLots(save.chenxi.economy.lots);
   }
-  const mapStatus = createMapStatusFx();
+  const mapStatus = createMapStatusFx(rivalShieldEdge?.sync);
   let facing = 1;
   let landed = save.boardTile;
   let pose: "stand" | "win" = "stand";
@@ -323,6 +338,7 @@ function showBoard(
             (now - started) / chenxiMainline.shadow.stepMs,
           );
           view.drawRival(from, to, progress);
+          rivalShieldEdge?.schedule();
           if (progress < 1) requestAnimationFrame(frame);
           else resolve();
         }
@@ -332,6 +348,7 @@ function showBoard(
       view.drawRival(from, to, 1);
     }
     view.placeRival(to);
+    rivalShieldEdge?.schedule();
   }
 
   function prompt(
@@ -752,6 +769,10 @@ function showBoard(
     view.setRivalAwake(save.chenxi.story.awakened);
     view.placeRival(save.chenxi.shadow.active ? save.chenxi.shadow.tile : null);
     mapStatus.sync(save, track);
+    bindShieldPeek(viewport, (ms) => {
+      const point = view.rivalPoint();
+      if (point) camera.peek(point, ms);
+    });
     bindChenxiTurns({
       app,
       prompt: (title, detail, choices, cancel) =>

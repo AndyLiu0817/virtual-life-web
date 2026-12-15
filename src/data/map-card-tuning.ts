@@ -23,6 +23,7 @@ export const mapCardTuning = {
   insuranceFraction: 0.5,
   logLimit: 5,
   bannerMs: 1200,
+  shieldPeekMs: 1200,
   shieldImpactMs: 240,
   frozenFlakes: 8,
   frozenScale: 1.5,
