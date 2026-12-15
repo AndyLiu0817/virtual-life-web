@@ -58,12 +58,12 @@ art/jobs/chef/walk/girl-front-5.webp 104x192 8170B 7ac37c056e1e4222ba54f13405546
 art/jobs/chef/walk/girl-front-6.webp 104x192 8168B e1e80e3b40f6c61ae35be328c9df8859
 art/jobs/chef/walk/girl-front-7.webp 104x192 8054B 897f2dd3807b0a6972b05a8a0c4509a7
 art/jobs/chef/walk/girl-front-8.webp 104x192 7706B fa1a09f0337f04fd2a3d6d2071fcb679
-art/jobs/lingzun/boy-pawn-back.webp 232x394 27834B 305d02456c91180ae9ce9e5ee9cbe6ce
+art/jobs/lingzun/boy-pawn-back.webp 232x394 41144B e6569e9e119cc4eb22395d45e56412a4
 art/jobs/lingzun/fx/float-crescent.webp 232x251 15024B c8dfdc8963a8c122efab959da47b1891
 art/jobs/lingzun/fx/float-crystal.webp 131x253 9182B c6f2e2a7eb1e26a18e16f56077220299
 art/jobs/lingzun/fx/float-orb.webp 232x235 12192B a0e24c11d093dd7ef5cf7244cee7c141
 art/jobs/lingzun/fx/glow-ring.webp 358x225 32358B 5ab1d4f97a29921ce4aab57bd0fb3970
-art/jobs/lingzun/girl-pawn-back.webp 232x394 28228B 6b3ff073874dd59ce4b986ca083d2c5f
+art/jobs/lingzun/girl-pawn-back.webp 232x394 37714B 58ad713c2bfbea84162f1ba552ddc6fc
 art/map-cards/fx/beastaway_trail.webp 256x256 13392B a106ab71015d239d681bdaa0ecaaff21
 art/map-cards/fx/closure_seal.webp 256x256 8804B adf7e6bf0a9ee1db5874757982a94a20
 art/map-cards/fx/closure_smoke.webp 256x256 6152B 9b2e380fc19b61665a3fa980965f023d
