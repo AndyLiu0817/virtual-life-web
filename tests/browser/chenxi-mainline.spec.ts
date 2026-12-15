@@ -990,6 +990,7 @@ for (const viewport of [
             ...ready.chenxi,
             beast: { id: "b1", species: "shanleng", level, xp: 0 },
             hand: ["seal"],
+            story: { ...ready.chenxi.story, awakened: true },
           },
         };
         await load(page, save);
