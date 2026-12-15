@@ -485,6 +485,8 @@ for (const viewport of viewports) {
       }) => {
         const save = city("girl");
         save.boardTile = 14;
+        // This test mounts the shield itself, independently of inventory.
+        save.chenxi.mapHand = [];
         await loadPolishSave(page, save, { motion: !reduced });
         await expect(pawn(page)).toHaveAttribute("data-tile", "14");
         await page.clock.install();
