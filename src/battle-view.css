@@ -874,6 +874,12 @@
     aspect-ratio: auto;
     font-size: 12px;
   }
+  .battle-actions .battle-utility [data-battle-action="auto"] {
+    flex: 1.4;
+    padding-inline: 2px;
+    font-size: clamp(10px, 3.08vw, 12px);
+    white-space: nowrap;
+  }
   .battle-combo {
     min-height: 60px;
     padding-inline: 4px;

@@ -225,8 +225,7 @@ export function boardHud(
     ?.querySelector(".board-map")
     ?.addEventListener("click", () => closeMenu());
   close.onclick = () => closeMenu();
-  menu.querySelector<HTMLButtonElement>("#board-audio")!.onclick = () =>
-    openAudioSettings(resetTutorial);
+  menu.querySelector<HTMLButtonElement>("#board-audio")!.onclick = openSettings;
   root.onkeydown = (event) => {
     if (event.key === "Escape" && !menu.hidden) {
       event.preventDefault();

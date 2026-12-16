@@ -283,6 +283,10 @@ for (const viewport of [
               );
             await expect(actions).toBeInViewport({ ratio: 1 });
             await noHorizontalOverflow(page.locator(".battle-view"));
+            await page
+              .locator('.battle-view [data-battle-action="card-0"]')
+              .click();
+            await expect(play).toBeEnabled();
             await capture(page, "battle-controls");
             await button(actions, "自動結束").click();
             await button(page.locator(".battle-result"), "確定").click();
