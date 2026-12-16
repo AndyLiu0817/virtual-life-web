@@ -874,6 +874,10 @@
     aspect-ratio: auto;
     font-size: 12px;
   }
+  .battle-actions .battle-utility [data-battle-action="items"] {
+    font-size: 13px;
+    white-space: nowrap;
+  }
   .battle-actions .battle-utility [data-battle-action="auto"] {
     flex: 1.4;
     padding-inline: 2px;

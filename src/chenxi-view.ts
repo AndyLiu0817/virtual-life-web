@@ -715,10 +715,11 @@ export function bindChenxiTurns(
     if (kind === "job") await work();
     if (kind === "district") {
       await explain("cityDistrict");
-      const owner = save.chenxi.districts[tile]?.owner;
+      const current = getSave();
+      const owner = current.chenxi.districts[tile]?.owner;
       if (owner && owner !== "player") await rivalDistrict(tile, owner);
-      else if (guardianChallengeDue(save, tile))
-        await guardianBattle(save, tile);
+      else if (guardianChallengeDue(current, tile))
+        await guardianBattle(current, tile);
       else await property();
     }
     if (kind === "metro") {

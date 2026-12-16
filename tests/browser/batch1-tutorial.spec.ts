@@ -212,7 +212,6 @@ for (const viewport of [
     test("晨曦市六項解說只看一次，略過國中教學後仍然顯示", async ({ page }) => {
       const save = city();
       save.tutorial.skipped = true;
-      save.chenxi.clearedGuardians = [tile("district")];
       await openGame(page, save, true);
       const sections = [
         {
@@ -233,7 +232,16 @@ for (const viewport of [
         {
           title: "街區",
           kind: "district",
-          finish: async () => {
+          finish: async (first: boolean) => {
+            if (first) {
+              await button(dialog(page, "晨光西町一"), "挑戰守衛靈獸").click();
+              await button(prompt(page), "自動戰鬥").click();
+              const result = page.locator(".battle-result");
+              await expect(result).toContainText("戰鬥勝利");
+              await button(result, "確定").click();
+              await button(dialog(page, "擊敗守衛靈獸！"), "確定").click();
+              expect((await saved(page)).tutorial.cityDistrict).toBe(true);
+            }
             await button(prompt(page), "放棄").click();
           },
         },
@@ -303,10 +311,10 @@ for (const viewport of [
           );
         await capture(page, `city-guide-${index + 1}`);
         await acknowledge(page, section.title);
-        await section.finish();
+        await section.finish(true);
         await expect(roll(page)).toBeEnabled();
         await activate();
-        await section.finish();
+        await section.finish(false);
         await expect(dialog(page, section.title)).toHaveCount(0);
         await expect(roll(page)).toBeEnabled();
       }

@@ -706,7 +706,7 @@ for (const [direction, width, height] of [
       await page.locator("#roll").click();
       const group = page.getByRole("group", { name: "岔路：還有 2 步" });
       await expect(group).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator("dialog:modal")).toHaveCount(0);
       const pawn = page.locator(".board-pawn");
       await expect(pawn).toHaveAttribute("data-tile", "4");
       const buttons = group.getByRole("button");

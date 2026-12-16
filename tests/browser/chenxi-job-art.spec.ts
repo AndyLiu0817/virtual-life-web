@@ -275,11 +275,11 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await loadPolishSave(page, city(gender, "保全"));
       await menu(page, "轉職樹");
       const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
-      await expect(tree.locator("img")).toHaveCount(42);
+      await expect(tree.locator("img")).toHaveCount(43);
       const careers = tree.locator('img[data-src^="/art/jobs/"]');
-      await expect(careers).toHaveCount(41);
+      await expect(careers).toHaveCount(42);
       expect(await careers.and(tree.locator("img[src]")).count()).toBeLessThan(
-        41,
+        42,
       );
       await decoded(
         tree.locator('img[data-src*="/guard/"]'),

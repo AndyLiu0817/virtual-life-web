@@ -125,6 +125,10 @@ for (const [direction, viewport] of [
         )
         .toBeGreaterThan(2.13);
       await capture("04-follow-walk", true);
+      await page
+        .getByRole("dialog", { name: "職業與轉職", exact: true })
+        .getByRole("button", { name: "知道了", exact: true })
+        .click();
       await expect(prompt(page)).toContainText("實習生・薪水 2,000 元");
       await capture("05-salary");
       await page.getByRole("button", { name: "轉職", exact: true }).click();
@@ -138,12 +142,19 @@ for (const [direction, viewport] of [
 
       await menu(page, "轉職樹");
       const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
-      await expect(tree.locator("li")).toHaveCount(42);
+      await expect(tree.locator("li")).toHaveCount(43);
+      await expect(
+        tree.getByText("道德、體能各 250", { exact: true }),
+      ).toHaveCount(1);
       await expect(tree.getByText("之後開放", { exact: true })).toHaveCount(9);
       await capture("06-job-tree");
       await tree.getByRole("button", { name: "關閉" }).click();
 
       await menu(page, "跳到無主街區");
+      await page
+        .getByRole("dialog", { name: "街區", exact: true })
+        .getByRole("button", { name: "知道了", exact: true })
+        .click();
       await expect(prompt(page)).toContainText("晨光西町一");
       await capture("07-buy-district");
       await page.getByRole("button", { name: "買下", exact: true }).click();
