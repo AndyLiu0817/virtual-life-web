@@ -109,6 +109,7 @@ for (const viewport of [
       page,
     }) => {
       await openGame(page);
+      await expect(button(page, "開始新人生")).toBeVisible();
       await expect(page.locator("#temp-chenxi")).toHaveCount(0);
       await capture(page, "title");
       await page.locator(".title-extras summary").click();
