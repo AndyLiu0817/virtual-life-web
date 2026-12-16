@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import manifest from "../art/jobs/jobs-manifest.json";
 import { afterEach, expect, test, vi } from "vitest";
 import { houseArt } from "../src/chenxi-house-art";
@@ -29,7 +29,19 @@ test("已購的兩個陣營各三個等級都有立體房子和空磚", () => {
   expect(houseArt("none", 1)).toBeUndefined();
 });
 
-test("男女廚師各有前後八格，保全沿用站姿", () => {
+const guardHasWalkArt = (gender: "boy" | "girl") =>
+  ["front", "back"].every((direction) =>
+    Array.from({ length: 8 }, (_, i) =>
+      existsSync(
+        new URL(
+          `../art/jobs/guard/walk/${gender}-${direction}-${i + 1}.webp`,
+          import.meta.url,
+        ),
+      ),
+    ).every(Boolean),
+  );
+
+test("男女廚師各有前後八格，保全有走路影格時使用影格、否則沿用站姿", () => {
   for (const gender of ["boy", "girl"] as const) {
     const frames = jobWalkFrames("廚師", gender)!;
     for (const direction of ["front", "back"] as const)
@@ -40,7 +52,19 @@ test("男女廚師各有前後八格，保全沿用站姿", () => {
           ),
         ),
       );
-    expect(jobWalkFrames("保全", gender)).toBeUndefined();
+    if (guardHasWalkArt(gender)) {
+      const guard = jobWalkFrames("保全", gender)!;
+      for (const direction of ["front", "back"] as const)
+        expect(guard[direction]).toEqual(
+          Array.from({ length: 8 }, (_, i) =>
+            expect.stringContaining(
+              `guard/walk/${gender}-${direction}-${i + 1}.webp`,
+            ),
+          ),
+        );
+    } else {
+      expect(jobWalkFrames("保全", gender)).toBeUndefined();
+    }
     expect(jobPawnBack("保全", gender)).toEqual({
       url: jobArt("保全", gender, "pawn").url,
       fallback: true,

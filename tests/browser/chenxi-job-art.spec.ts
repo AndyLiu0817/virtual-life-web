@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
 import { chenxiBoard } from "../../src/data/chenxi-board";
@@ -28,6 +29,23 @@ const hud = (page: Page) => page.locator(".hud-avatar:visible .hud-hero");
 const hero = (page: Page) => page.locator(".battle-hero-stand");
 const prompt = (page: Page) =>
   page.locator("dialog[aria-labelledby=board-prompt]");
+
+// 走路影格之後才會放到 main；測試涵蓋影格齊全與沿用站姿的情況。
+const walkFrame = (id: string, gender: string, pose: string) =>
+  `/art/jobs/${id}/walk/${gender}-${pose}.webp?no-inline`;
+const hasWalkArt = (id: string, gender: string) =>
+  ["front", "back"].every((direction) =>
+    Array.from({ length: 8 }, (_, i) =>
+      existsSync(
+        new URL(
+          `../../art/jobs/${id}/walk/${gender}-${direction}-${i + 1}.webp`,
+          import.meta.url,
+        ),
+      ),
+    ).every(Boolean),
+  );
+const jobMotion = (page: Page) =>
+  page.locator('[data-pawn-layer="pawn"]').getAttribute("data-job-motion");
 
 function city(gender: Save["gender"], job: string, walking = false) {
   const initial = enterChenxi({
@@ -168,6 +186,8 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         );
         await expect(pawn(page)).toBeVisible();
         const poses = page.locator(".board-pawn image[data-pose]");
+        const walks = !floating && hasWalkArt(id, gender);
+        if (walks) await expect.poll(() => jobMotion(page)).toBe("walk");
         if (floating)
           await expect(
             page.locator('.board-pawn image[data-pose="back-1"]'),
@@ -186,6 +206,17 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         );
         const height = viewport.width > viewport.height ? 90 : 76;
         for (const pose of geometry) {
+          const walkPose =
+            walks && pose.pose !== "stand" && pose.pose !== "win";
+          if (walkPose) {
+            // 走路影格的高度為棋子的 1.08 倍，寬度依 104:192 縮放。
+            const walkHeight = height * 1.08;
+            expect(pose.href).toBe(walkFrame(id, gender, pose.pose!));
+            expect(pose.height).toBeCloseTo(walkHeight, 5);
+            expect(pose.x).toBeCloseTo((-walkHeight * 104) / 192 / 2, 5);
+            expect(Math.abs(pose.soleY + walkHeight * 0.02)).toBeLessThan(1);
+            continue;
+          }
           expect(pose.href).toBe(
             `${root}-pawn${floating && pose.pose?.startsWith("back-") ? "-back" : ""}.webp?no-inline`,
           );
@@ -368,25 +399,53 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       const gender = genders[1 - viewportIndex];
       await loadPolishSave(page, city(gender, "保全", true), { motion: true });
       const track = page.locator(".board-track");
-      await track.evaluate((svg) => {
-        const player = svg.querySelector(".board-pawn")!;
-        new MutationObserver((records) => {
-          if (
-            records.some(
-              ({ target }) =>
-                target instanceof SVGImageElement &&
-                target.getAttribute("transform")?.includes("rotate("),
+      // 影格齊全時檢查八格走路動畫，沿用站姿時檢查棋子的彈跳傾斜。
+      const guardWalks = hasWalkArt("guard", gender);
+      if (guardWalks) await expect.poll(() => jobMotion(page)).toBe("walk");
+      await track.evaluate(
+        (svg, walkPaths) => {
+          const player = svg.querySelector(".board-pawn")!;
+          new MutationObserver((records) => {
+            if (walkPaths.length) {
+              const stepped = [
+                ...player.querySelectorAll(
+                  'image[data-pose][visibility="visible"]',
+                ),
+              ].some((image) =>
+                walkPaths.includes(image.getAttribute("href")!),
+              );
+              if (stepped) svg.setAttribute("data-walked", "");
+              return;
+            }
+            if (
+              records.some(
+                ({ target }) =>
+                  target instanceof SVGImageElement &&
+                  target.getAttribute("transform")?.includes("rotate("),
+              )
             )
-          )
-            svg.setAttribute("data-bounced", "");
-        }).observe(player, {
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["transform"],
-        });
-      });
+              svg.setAttribute("data-bounced", "");
+          }).observe(player, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: walkPaths.length
+              ? ["href", "visibility"]
+              : ["transform"],
+          });
+        },
+        guardWalks
+          ? ["front", "back"].flatMap((direction) =>
+              Array.from({ length: 8 }, (_, i) =>
+                walkFrame("guard", gender, `${direction}-${i + 1}`),
+              ),
+            )
+          : [],
+      );
       await page.locator("#roll").click();
-      await expect(track).toHaveAttribute("data-bounced", "");
+      await expect(track).toHaveAttribute(
+        guardWalks ? "data-walked" : "data-bounced",
+        "",
+      );
       await prompt(page)
         .getByRole("button", { name: "放棄", exact: true })
         .click();
