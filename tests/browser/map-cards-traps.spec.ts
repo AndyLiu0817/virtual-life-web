@@ -108,6 +108,9 @@ async function playShield(page: Page) {
     .click();
   await hand(page).getByRole("button", { name: "使用", exact: true }).click();
   await confirm(page);
+  // dialog 的 close 事件是非同步的，要等防護罩真的寫入並顯示後才能繼續。
+  await expect(hand(page)).toHaveCount(0);
+  await expect(status(pawn(page, "player"), "shield")).toHaveCount(1);
   await expect(roll(page)).toBeEnabled();
 }
 
@@ -122,7 +125,8 @@ async function bounds(dialog: Locator) {
 async function reopen(page: Page) {
   await expect(roll(page)).toBeEnabled();
   await page.reload();
-  await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();
+  await expect(page.locator("#continue")).toBeEnabled();
+  await page.locator("#continue").click();
   await page.locator("#use-0").click();
 }
 async function shadowTurn(page: Page, dice: number[] = [1, 1]) {
