@@ -453,6 +453,7 @@ test("前景依接地點遮擋棋子，兩版圖示仍可辨認並可檢查錨�
     .getByRole("button", { name: "繼續" })
     .click();
   await page.getByRole("button", { name: /研習社/ }).click();
+  await page.getByRole("button", { name: "全部跳過", exact: true }).click();
 
   const track = page.locator(".board-track");
   const anchors = track.locator(".scenery-debug");
@@ -567,6 +568,7 @@ for (const portrait of [false, true]) {
       .getByRole("button", { name: "繼續" })
       .click();
     await page.getByRole("button", { name: /研習社/ }).click();
+    await page.getByRole("button", { name: "全部跳過", exact: true }).click();
     const roll = page.locator("#roll");
     const dialog = page.getByRole("dialog");
     await roll.click();

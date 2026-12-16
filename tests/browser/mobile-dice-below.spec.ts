@@ -226,6 +226,10 @@ for (const [width, height] of [
         await play.click();
         await expect(menu).toBeHidden();
         await page
+          .getByRole("dialog", { name: "地圖卡", exact: true })
+          .getByRole("button", { name: "知道了", exact: true })
+          .click();
+        await page
           .getByRole("dialog", { name: "地圖卡手牌" })
           .getByRole("button", { name: "關閉", exact: true })
           .click();
