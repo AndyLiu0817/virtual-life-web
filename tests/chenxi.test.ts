@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { paverClearance } from "../src/board-clearance";
 import { measureTrack } from "../src/board-track";
 import { chenxiBoard, chenxiRoutes, districts } from "../src/data/chenxi-board";
-import { freshman, jobByName, jobs } from "../src/data/chenxi-jobs";
+import {
+  fallbackJob,
+  freshman,
+  jobByName,
+  jobs,
+} from "../src/data/chenxi-jobs";
 import {
   canRollChenxi,
   changeJob,
@@ -52,6 +57,45 @@ const graduate: Save = {
   metPartners: ["friend"],
 };
 const city = enterChenxi(graduate);
+
+it("第一階兩項各 250 即可轉職，打工族不受四維與聯考限制", () => {
+  const guard = jobByName("保全");
+  for (const value of [250, 499]) {
+    const stats = { intellect: 80, morality: value, charm: 80, fitness: value };
+    expect(jobRestriction({ ...city, stats }, guard)).toBe("");
+    expect(
+      jobRestriction({ ...city, stats: { ...stats, fitness: 249 } }, guard),
+    ).toBe("四維尚未達標");
+    expect(
+      jobRestriction({ ...city, stats: { ...stats, morality: 249 } }, guard),
+    ).toBe("四維尚未達標");
+  }
+
+  const low: Save = {
+    ...city,
+    stats: { intellect: 80, morality: 80, charm: 80, fitness: 80 },
+    ending: "universityExamFail",
+  };
+  const available = jobs.filter(
+    (job) => job.name !== low.chenxi.job && !jobRestriction(low, job),
+  );
+  expect(available.map(({ name }) => name)).toEqual([fallbackJob]);
+  const hired = changeJob(low, available[0]);
+  expect(importSave(exportSave(hired)).chenxi.job).toBe(fallbackJob);
+  expect(jobRestriction(hired, jobByName("消防員"))).toBe(
+    jobRestriction(low, jobByName("消防員")),
+  );
+  expect(available[0]).toMatchObject({
+    attack: 1,
+    defense: 1,
+    specials: jobByName(freshman).specials,
+  });
+});
+
+it("進入晨曦市時保留教學旗標", () => {
+  const tutorial = { ...graduate.tutorial, dice: true, skipped: true };
+  expect(enterChenxi({ ...graduate, tutorial }).tutorial).toEqual(tutorial);
+});
 const employed = (
   job: string,
   jobLevel: Save["chenxi"]["jobLevel"] = 1,
@@ -261,7 +305,7 @@ describe("晨曦市職業與街區", () => {
   it("檢查四維、前置職級、同層轉職、落榜鎖定與靈能鎖定", () => {
     const to = (save: Save, name: string) => changeJob(save, jobByName(name));
     expect(
-      to({ ...city, stats: { ...city.stats, morality: 499 } }, "保全").chenxi
+      to({ ...city, stats: { ...city.stats, morality: 249 } }, "保全").chenxi
         .job,
     ).toBe(freshman);
     expect(to(city, "消防員")).toBe(city);
@@ -298,7 +342,7 @@ describe("晨曦市職業與街區", () => {
         "職業運動員",
       ).chenxi.job,
     ).toBe("職業運動員");
-    expect(jobs).toHaveLength(42);
+    expect(jobs).toHaveLength(43);
     for (const job of jobs.filter(({ tier }) => tier >= 4))
       expect(to(city, job.name)).toBe(city);
   });

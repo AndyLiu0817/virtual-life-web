@@ -1,13 +1,13 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chenxiStory } from "../../src/data/chenxi-story";
-import { enterChenxi } from "../../src/game/chenxi";
 import { gearStock } from "../../src/game/chenxi-shop";
 import { createSave, type Save } from "../../src/game/saves";
 
 import { clueCgRequests } from "./father-clue-fixtures";
 
 const slot = "virtual-life-web:v3:slot:0";
-const base = enterChenxi({
+const base = experiencedCity({
   ...createSave({
     name: "蔡伯",
     gender: "girl",

@@ -516,8 +516,8 @@ describe("戰鬥卡", () => {
 });
 
 describe("必殺技", () => {
-  it("42 職與 126 招比對定案表，解析每項效果", () => {
-    expect(jobs).toHaveLength(42);
+  it("43 職與 129 招比對定案表，解析每項效果", () => {
+    expect(jobs).toHaveLength(43);
     for (const job of jobs) {
       const [attack, defense, specials] = jobFixture[
         job.name as keyof typeof jobFixture

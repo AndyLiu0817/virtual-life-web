@@ -1,3 +1,4 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import {
   commuteRewards,
@@ -12,14 +13,13 @@ import {
   tierOf,
   type Move,
 } from "../../src/game/chenxi-commute";
-import { enterChenxi } from "../../src/game/chenxi";
 import { story } from "../../src/game/main-story";
 import { createSave, type Save } from "../../src/game/saves";
 
 import { expectFatherClueCg } from "./father-clue-fixtures";
 
 const key = "virtual-life-web:v3:slot:0";
-const city = enterChenxi({
+const city = experiencedCity({
   ...createSave({
     name: "林小晴",
     gender: "girl",

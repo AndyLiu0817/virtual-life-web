@@ -1,4 +1,4 @@
-import { clampStat, STAT_LABELS, type Stat } from "./opening";
+import { calculateOpening, clampStat, STAT_LABELS, type Stat } from "./opening";
 import type { Save } from "./saves";
 
 export const deities = {
@@ -76,10 +76,22 @@ export const pick = <T>(items: readonly T[], random: () => number) =>
 const stats = Object.keys(STAT_LABELS) as Stat[];
 export const randomStat = (random: () => number) => pick(stats, random);
 
+function fitnessFloor(save: Save, before: number, after: number) {
+  const { stage, birthday, bloodType } = save;
+  if (
+    after >= before ||
+    (stage !== "junior" && stage !== "high" && stage !== "university")
+  )
+    return after;
+  const startingFitness = calculateOpening(birthday, bloodType).stats.fitness;
+  return Math.max(after, Math.min(before, startingFitness));
+}
+
 export function changeValue(save: Save, target: Stat | "cash", delta: number) {
   const before = target === "cash" ? save.cash : save.stats[target];
-  const after =
+  let after =
     target === "cash" ? Math.max(0, before + delta) : clampStat(before + delta);
+  if (target === "fitness") after = fitnessFloor(save, before, after);
   return {
     save:
       target === "cash"

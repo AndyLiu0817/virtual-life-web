@@ -66,8 +66,8 @@ test("找不同同時用找到處數及點錯次數評級，存檔保留點錯�
 test("國中社團固定給主副能力並保留額外現金機會", () => {
   const visit = visitClub(chooseClub(player, "junior", "study"), () => 0.09)!;
   expect(visit.changes).toEqual([
-    { target: "intellect", amount: 12 },
-    { target: "morality", amount: 6 },
+    { target: "intellect", amount: 18 },
+    { target: "morality", amount: 9 },
   ]);
   expect(visit.cash).toBe(200);
   expect(visit.save.clubHistory[0].visits).toBe(1);

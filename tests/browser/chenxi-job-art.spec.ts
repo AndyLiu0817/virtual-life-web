@@ -1,9 +1,9 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
 import { chenxiBoard } from "../../src/data/chenxi-board";
 import { freshman } from "../../src/data/chenxi-jobs";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 import { jumpPolishTile, loadPolishSave } from "./polish-fixtures";
 
@@ -48,7 +48,7 @@ const jobMotion = (page: Page) =>
   page.locator('[data-pawn-layer="pawn"]').getAttribute("data-job-motion");
 
 function city(gender: Save["gender"], job: string, walking = false) {
-  const initial = enterChenxi({
+  const initial = experiencedCity({
     ...createSave({
       name: gender === "girl" ? "小晴" : "小宇",
       gender,

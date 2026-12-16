@@ -4,6 +4,7 @@ import {
   clubChoice,
   clubIds,
   clubs,
+  settleClubEvent,
   visitClub,
 } from "../src/game/clubs";
 import {
@@ -14,6 +15,7 @@ import {
   outfitBonuses,
   settleContest,
 } from "../src/game/contests";
+import { changeValue } from "../src/game/deities";
 import { allowsAssists, drawQuestions } from "../src/game/questions";
 import {
   createSave,
@@ -35,8 +37,8 @@ it.each(clubIds)("%s 主副參數、現金機率邊界、造訪次數及交替�
   const first = visitClub(save, () => 0.0999)!;
   expect(first.save.stats).toEqual({
     ...save.stats,
-    [main]: save.stats[main] + 12,
-    [sub]: save.stats[sub] + 6,
+    [main]: save.stats[main] + 18,
+    [sub]: save.stats[sub] + (sub === "fitness" || sub === "morality" ? 9 : 6),
   });
   expect(first.cash).toBe(200);
   expect(first.save.cash).toBe(save.cash + 200);
@@ -207,3 +209,64 @@ it("搶答同分用時短者優先，抽十題且無輔助，穿搭加分每場�
   expect(outfitBonuses(() => 0)).toEqual([20, 40, 0]);
   expect(outfitBonuses(() => 0.99)).toEqual([0, 20, 40]);
 });
+
+it.each(["junior", "high", "university"] as const)(
+  "%s 體能扣減最多扣到起始值",
+  (stage) => {
+    const fitness = player.stats.fitness;
+    const at = (value: number) => ({
+      ...player,
+      stage,
+      stats: { ...player.stats, fitness: value },
+    });
+    expect(changeValue(at(fitness + 5), "fitness", -15)).toMatchObject({
+      change: { amount: -5 },
+      save: { stats: { fitness } },
+    });
+    expect(changeValue(at(fitness - 10), "fitness", -15)).toMatchObject({
+      change: { amount: 0 },
+      save: { stats: { fitness: fitness - 10 } },
+    });
+    expect(changeValue(at(fitness - 10), "fitness", 2).change.amount).toBe(2);
+  },
+);
+
+it("晨曦市不套用學生體能下限", () => {
+  expect(
+    changeValue({ ...player, stage: "chenxi" }, "fitness", -15).change.amount,
+  ).toBe(-15);
+});
+
+it.each(["high", "university"] as const)(
+  "%s 社團事件只放大正的體能與道德",
+  (stage) => {
+    const save: Save = {
+      ...player,
+      stage,
+      stats: { ...player.stats, fitness: player.stats.fitness + 50 },
+    };
+    const event = {
+      id: `${stage}-club-test`,
+      title: "社團",
+      text: "",
+      scene: "clubroom",
+      choices: [
+        {
+          name: "參加",
+          result: "",
+          effects: [
+            { target: "fitness", amount: 9 },
+            { target: "morality", amount: 7 },
+            { target: "fitness", amount: -6 },
+            { target: "morality", amount: -5 },
+            { target: "intellect", amount: 8 },
+            { target: "cash", amount: 50 },
+          ],
+        },
+      ],
+    } satisfies Parameters<typeof settleClubEvent>[1];
+    expect(
+      settleClubEvent(save, event, 0)?.changes.map(({ amount }) => amount),
+    ).toEqual([14, 11, -6, -5, 8, 50]);
+  },
+);

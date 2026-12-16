@@ -19,7 +19,12 @@ import {
   districtTileIds,
   metroStations,
 } from "../data/chenxi-board";
-import { freshman, jobByName, type ChenxiJob } from "../data/chenxi-jobs";
+import {
+  freshman,
+  jobByName,
+  jobStatThreshold,
+  type ChenxiJob,
+} from "../data/chenxi-jobs";
 import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
 import { activeDeity, changeValue, nextDeity } from "./deities";
@@ -92,7 +97,8 @@ export function jobRestriction(save: Save, job: ChenxiJob) {
   if (job.tier >= 4) return "之後開放";
   if (save.ending === "universityExamFail" && job.examLocked)
     return "聯考未錄取，此為知識型職業";
-  if (job.stats?.some((stat) => save.stats[stat] < 500)) return "四維尚未達標";
+  if (job.stats?.some((stat) => save.stats[stat] < jobStatThreshold(job)))
+    return "四維尚未達標";
   const level = (name: string) =>
     Math.max(
       save.chenxi.history[name] ?? 0,

@@ -5,6 +5,7 @@ import {
   importSave,
   saveStorage,
   SAVE_VERSION,
+  tutorialDefaults,
 } from "../src/game/saves";
 
 const save = createSave({
@@ -36,6 +37,18 @@ it("匯出及匯入會保留版本、角色與所有預留欄位", () => {
     retrogradeTurns: 0,
     turnaroundTurns: 0,
   });
+});
+
+it("舊版存檔和部分教學旗標都能讀取", () => {
+  const { tutorial, ...legacy } = save;
+  expect(Object.values(tutorial)).toEqual(Array(10).fill(false));
+  expect(importSave(JSON.stringify(legacy)).tutorial).toEqual(
+    tutorialDefaults(),
+  );
+  expect(
+    importSave(JSON.stringify({ ...legacy, tutorial: { dice: true } }))
+      .tutorial,
+  ).toEqual({ ...tutorialDefaults(), dice: true });
 });
 
 it("拒絕損壞、不相容及超出數值範圍的存檔", () => {

@@ -201,7 +201,7 @@ export const intellectAssists = (intellect: number) =>
   Math.min(3, Math.floor(intellect / 100));
 export const quizReward = (correct: number) =>
   correct >= 4
-    ? { intellect: 25, cash: 500 }
+    ? { intellect: 15, cash: 500 }
     : correct >= 2
       ? { intellect: 12, cash: 200 }
       : { intellect: 4, cash: 50 };

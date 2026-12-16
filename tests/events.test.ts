@@ -90,7 +90,14 @@ it.each([
           target === "cash"
             ? draws(0.8, polarity, storyRoll, amountRoll)
             : draws(0.8, polarity, storyRoll, 0.9999, amountRoll);
-        const result = drawEvent({ ...opening, stage }, random);
+        const result = drawEvent(
+          {
+            ...opening,
+            stage,
+            stats: { ...opening.stats, fitness: opening.stats.fitness + 100 },
+          },
+          random,
+        );
         expect(result.outcome).toMatchObject({
           kind,
           change: {

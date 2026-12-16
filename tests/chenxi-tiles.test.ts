@@ -167,6 +167,7 @@ it.each([0, 1])(
       let save = withDistricts({ 1: property(rivalOwner, 2) });
       save = {
         ...save,
+        tutorial: { ...save.tutorial, cityDistrict: true },
         chenxi: {
           ...save.chenxi,
           introSeen: true,

@@ -1,0 +1,44 @@
+.school-tutorial {
+  position: fixed;
+  z-index: 3;
+  box-sizing: border-box;
+  width: min(21rem, calc(100vw - 24px));
+  padding: 0.8rem;
+  border: 1px solid #b78958;
+  border-radius: 1rem;
+  background: #fff9ee;
+  color: #32231a;
+  box-shadow: 0 4px 14px #3a251e50;
+  line-height: 1.4;
+}
+.school-tutorial :is(h2, p) {
+  margin: 0 0 0.5rem;
+}
+.school-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.school-tutorial .action {
+  min-height: 44px;
+}
+.school-tutorial .school-tutorial-skip {
+  background: #f6e9d8;
+  color: #533c2e;
+}
+.school-tutorial-skip::before {
+  display: none;
+}
+.school-tutorial .action:focus-visible {
+  outline: 2px solid #533c2e;
+  outline-offset: 2px;
+}
+.junior:has(#hud-menu:not([hidden])) .school-tutorial {
+  visibility: hidden;
+}
+.chenxi-tutorial {
+  width: min(calc(100% - 24px), 32rem);
+}
+.chenxi-tutorial button {
+  min-height: 44px;
+}

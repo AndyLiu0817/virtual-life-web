@@ -3,7 +3,6 @@ import { removeFailedCardImage } from "./battle-card-face";
 import { mapCardBack } from "./map-card-face";
 import { isMapCardId, mapCards } from "./data/map-cards";
 import { jobArt } from "./chenxi-job-art";
-import { openAudioSettings } from "./audio-settings";
 import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
@@ -179,7 +178,11 @@ export const boardHudMarkup = (
   </div>
 </section>`;
 
-export function boardHud(root: HTMLElement, turns: number) {
+export function boardHud(
+  root: HTMLElement,
+  turns: number,
+  openSettings: () => void,
+) {
   const status = root.querySelector<HTMLElement>(".board-status")!;
   root.addEventListener("error", removeFailedCardImage, true);
   const menu = root.querySelector<HTMLElement>("#hud-menu")!;
@@ -222,8 +225,8 @@ export function boardHud(root: HTMLElement, turns: number) {
     ?.querySelector(".board-map")
     ?.addEventListener("click", () => closeMenu());
   close.onclick = () => closeMenu();
-  menu.querySelector<HTMLButtonElement>("#board-audio")!.onclick =
-    openAudioSettings;
+  menu.querySelector<HTMLButtonElement>("#board-audio")!.onclick = () =>
+    openAudioSettings(resetTutorial);
   root.onkeydown = (event) => {
     if (event.key === "Escape" && !menu.hidden) {
       event.preventDefault();

@@ -1,6 +1,6 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { chooseClub } from "../../src/game/clubs";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, exportSave, type Save } from "../../src/game/saves";
 import { enterSchool } from "../../src/game/school";
 
@@ -23,7 +23,7 @@ const university = chooseClub(
   },
   "university",
 );
-const city = enterChenxi({
+const city = experiencedCity({
   ...junior,
   stage: "graduated",
   education: "university",

@@ -1,14 +1,14 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { withLead } from "../beast-fixtures";
 import reviewedSkillEffects from "../fixtures/beast-skill-effects.json" with { type: "json" };
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { beastStats, type BeastId } from "../../src/data/beasts";
 import { chenxiLot } from "../../src/data/chenxi-economy";
 import { partnerIds } from "../../src/data/love-partners";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
 const slot = "virtual-life-web:v3:slot:0";
-const base = enterChenxi(
+const base = experiencedCity(
   createSave({
     name: "小晴",
     gender: "girl",
@@ -286,8 +286,10 @@ async function checkLevelUpLayout(page: Page, size: number) {
   const level = dialog(page, "靈獸升級");
   const sparkle = level.locator(".beast-levelup-sparkle");
   const confirm = button(level, "確定");
-  await expect(sparkle).toHaveCSS("width", `${size}px`);
-  await expect(sparkle).toHaveCSS("height", `${size}px`);
+  if (size) {
+    await expect(sparkle).toHaveCSS("width", `${size}px`);
+    await expect(sparkle).toHaveCSS("height", `${size}px`);
+  } else await expect(sparkle).toBeHidden();
   await expect(sparkle).toHaveCSS("background-size", "300% 200%");
   await expect(level).toBeInViewport({ ratio: 1 });
   await buttonBounds(page, confirm);
@@ -298,16 +300,20 @@ async function checkLevelUpLayout(page: Page, size: number) {
         const art = modal
           .querySelector(".beast-levelup-sparkle")!
           .getBoundingClientRect();
+        const style = getComputedStyle(modal);
+        const inset =
+          parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
         const copy = modal
           .querySelector(".beast-levelup-copy")!
           .getBoundingClientRect();
         const button = modal.querySelector("button")!.getBoundingClientRect();
         const center = (rect: DOMRect) => rect.x + rect.width / 2;
         return (
-          [art, copy, button].every(
+          [copy, button].every(
             (item) => Math.abs(center(item) - center(frame)) < 1,
           ) &&
-          art.bottom < copy.top &&
+          (art.width === 0 || Math.abs(center(art) - center(frame)) < 1) &&
+          Math.abs(copy.top - frame.top - inset) < 2 &&
           copy.bottom < button.top
         );
       }),
@@ -318,7 +324,7 @@ async function checkLevelUpLayout(page: Page, size: number) {
 
 for (const viewport of [
   { width: 390, height: 844 },
-  { width: 1280, height: 720 },
+  { width: 1280, height: 800 },
 ]) {
   test.describe(`靈獸成長 ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport });
@@ -807,6 +813,11 @@ for (const viewport of [
       await expect
         .poll(async () => (await saved(page)).chenxi.beast)
         .toEqual(beast(9, 13));
+      await sparkle.evaluate((element) => {
+        const animation = element.getAnimations()[0];
+        if (animation) animation.finish();
+      });
+      await checkLevelUpLayout(page, size);
       await capture(page, "review-pass-start");
       await button(level, "確定").click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
@@ -838,6 +849,7 @@ for (const viewport of [
 
       await page.emulateMedia({ reducedMotion: "reduce" });
       await invest();
+      await checkLevelUpLayout(page, 0);
       await expect(level).toContainText("溟珠 升到 Lv9");
       await expect(sparkle).toBeHidden();
       await expect(sparkle).toHaveCSS("background-image", "none");

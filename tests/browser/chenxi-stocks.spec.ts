@@ -1,7 +1,7 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { testBeast } from "../beast-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { stocks } from "../../src/data/chenxi-stocks";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
 test.describe.configure({ mode: "parallel" });
@@ -17,7 +17,7 @@ const saved = (page: Page): Promise<Save> =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 
 function city(awakened = true) {
-  const save = enterChenxi({
+  const save = experiencedCity({
     ...createSave({
       name: "小晴",
       gender: "girl",

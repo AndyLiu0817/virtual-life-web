@@ -1,8 +1,8 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { confirmStarterCards } from "./polish-fixtures";
 import manifest from "../../docs/battle-art/manifest.json" with { type: "json" };
 import { cardIds } from "../../src/data/battle-cards";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
 const slot = "virtual-life-web:v3:slot:0";
@@ -13,7 +13,7 @@ const player = createSave({
   birthday: { month: 5, day: 13 },
   bloodType: "A",
 });
-const city = enterChenxi({
+const city = experiencedCity({
   ...player,
   stage: "graduated",
   education: "university",
