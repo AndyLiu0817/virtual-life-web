@@ -12,7 +12,7 @@ import {
 export { entranceSubjects } from "../data/majors";
 import questions from "../data/questions.json" with { type: "json" };
 
-import gsatQuestions from "../data/gsat-questions.json" with { type: "json" };
+import highQuizQuestions from "../data/gsat-questions.json" with { type: "json" };
 import jointQuestions from "../data/joint-questions.json" with { type: "json" };
 
 const text = z.string().trim().min(1);
@@ -61,7 +61,7 @@ export type Question = z.infer<typeof questionSchema> & {
 };
 export const schoolQuestionBanks = {
   junior: questionBank,
-  high: bankSchema.parse(gsatQuestions),
+  high: bankSchema.parse(highQuizQuestions),
   university: bankSchema.parse(jointQuestions),
 };
 const allQuestions = [

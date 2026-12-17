@@ -4,6 +4,7 @@ import { jobs } from "../src/data/chenxi-jobs";
 import { schoolBoards } from "../src/data/school-board";
 import {
   beforeRoll,
+  diceCount,
   finishTurn,
   rollDice,
   stageFinished,
@@ -305,9 +306,15 @@ it("重複水逆之後恰有三筆一萬元", () => {
 it("五張大學故事可在 20 回內取得，交往可達滿值並在進城後求婚", () => {
   const board = schoolBoards.university;
   const steps = [1, 1, 5, 3, 2, 4, 2, 3, 5, 2, 2, 5, 2];
-  let save: Save = uni;
+  let save: Save = beforeRoll(uni, () => 0).save;
   for (const distance of steps) {
-    for (let left = distance; left > 0; left--)
+    const count = diceCount(save);
+    const results = count === 1 ? [distance] : [1, distance - 1];
+    const rolled = rollDice(
+      count,
+      draws(...results.map((face) => (face - 0.5) / 6)),
+    );
+    for (let left = rolled.reduce((sum, die) => sum + die, 0); left > 0; left--)
       save = walkStep(board, save, left).save;
     const tile = board.tiles[save.boardTile];
     if (tile.kind === "story")

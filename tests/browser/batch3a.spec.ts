@@ -261,6 +261,13 @@ for (const viewport of [
       for (const card of await cards.all()) {
         await fit(page, card);
         const box = (await card.boundingBox())!;
+        const sprite = card.locator("img");
+        await expect(sprite).toBeInViewport({ ratio: 1 });
+        const artwork = (await sprite.boundingBox())!;
+        expect(artwork.y).toBeGreaterThanOrEqual(box.y);
+        expect(artwork.y + artwork.height).toBeLessThanOrEqual(
+          box.y + box.height + 0.1,
+        );
         expect(box.x).toBeGreaterThanOrEqual(field.x);
         expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width);
         expect(box.y).toBeGreaterThanOrEqual(
