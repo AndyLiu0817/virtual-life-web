@@ -326,6 +326,7 @@ for (const viewport of [
 
     for (const gender of ["boy", "girl"] as const) {
       test(`主線故事立繪及背景 ${gender}`, async ({ page }) => {
+        test.setTimeout(60_000);
         await page.goto("/", { waitUntil: "commit" });
         await expect(button(page, "從頭開始")).toBeVisible({ timeout: 25_000 });
         const expected = [

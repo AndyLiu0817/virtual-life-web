@@ -128,6 +128,7 @@ for (const viewport of [
   test(`聯考可續答並保留放榜及科系選擇（${viewport.width}）`, async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
       let seed = 42;

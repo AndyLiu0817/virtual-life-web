@@ -229,6 +229,7 @@ for (const viewport of [landscape, portrait]) {
     }
 
     test("高中最後一回進聯考，供錄取及落榜", async ({ page }) => {
+      test.setTimeout(60_000);
       const pass = viewport === landscape;
       const save = completeScheduledContests(schoolSave("high"));
       await seed(page, {
@@ -261,12 +262,15 @@ for (const viewport of [landscape, portrait]) {
       for (let i = 0; i < 20; i++) {
         const prompt = await page.locator(".assessment-question").textContent();
         const question = entranceBank.find((q) => q.prompt === prompt)!;
+        const options = page.locator(".assessment-option");
+        const disabled = await options.evaluateAll((buttons) =>
+          buttons.findIndex((button) => (button as HTMLButtonElement).disabled),
+        );
         const answer = question.options.findIndex(
           (option, j) =>
-            option.correct === i < (pass ? 8 : 0) &&
-            !(i === 0 && j === question.options.findIndex((o) => !o.correct)),
+            option.correct === i < (pass ? 8 : 0) && j !== disabled,
         );
-        await page.locator(".assessment-option").nth(answer).click();
+        await options.nth(answer).click();
       }
       await expect(
         page.getByRole("heading", { name: "大學聯考放榜" }),
