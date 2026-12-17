@@ -497,7 +497,7 @@ for (const viewport of [
     test("停業與股票的選項、試算與確認文案", async ({ page }) => {
       const save = city(["closure", "bearrumor", "beastaway"]);
       save.chenxi.districts[14] = property("shadow");
-      save.chenxi.economy.lots[20] = lot("shadow");
+      save.chenxi.economy.lots[14] = lot("shadow");
       save.chenxi.stocks.market.chenguang.player = 10;
       save.chenxi.stocks.market.chenguang.shadow = 20;
       const oldMarker: string[] = [];
@@ -512,7 +512,7 @@ for (const viewport of [
       await selectTrap(page, "停業令");
       const districts = hand(page).getByRole("combobox", { name: "街區" });
       await expect(districts.locator("option")).toHaveText(
-        "書香街二・Lv2・過路費 NT$9,600",
+        "書香街二・Lv2・過路費 NT$10,000",
       );
       await expect(hand(page)).toContainText(
         "書香街二 3 回合不收過路費。代價：隨機一項四維 −20",
@@ -808,15 +808,16 @@ for (const viewport of [
         page,
       }) => {
         const save = city(["beastaway"]);
-        save.chenxi.economy.lots[20] = lot("shadow");
+        save.chenxi.districts[14] = property("shadow");
+        save.chenxi.economy.lots[14] = lot("shadow");
         await loadPolishSave(page, save, { motion });
         await selectTrap(page, "靈獸出走");
         await expect(
-          hand(page).getByRole("combobox", { name: "靈獸格" }),
-        ).toContainText("第 21 格");
+          hand(page).getByRole("combobox", { name: "駐守靈獸" }),
+        ).toContainText("書香街二");
         await page.clock.install();
         await confirm(page);
-        const animation = status(tile(page, 20), "beastaway");
+        const animation = status(tile(page, 14), "beastaway");
         await expect(animation).toHaveCount(1);
         await expect(
           animation.locator('[data-layer="sparkle_gold"]'),
@@ -824,7 +825,7 @@ for (const viewport of [
         await expect(
           animation.locator('[data-layer="beastaway_trail"]'),
         ).toHaveCount(1);
-        await expect(tile(page, 20)).toHaveAttribute(
+        await expect(tile(page, 14)).toHaveAttribute(
           "data-lot-owner",
           "shadow",
         );
@@ -844,13 +845,13 @@ for (const viewport of [
         );
         await advance(page, 2600);
         await expect(animation).toHaveCount(0);
-        await expect(tile(page, 20)).not.toHaveAttribute(
+        await expect(tile(page, 14)).not.toHaveAttribute(
           "data-lot-owner",
           "shadow",
         );
         await expect(notice(page)).toHaveText("靈獸離開了");
         await expect(roll(page)).toBeEnabled();
-        expect((await read(page)).chenxi.economy.lots[20]).toBeUndefined();
+        expect((await read(page)).chenxi.economy.lots[14]).toBeUndefined();
       });
 
       test(`常駐狀態重載與漲房租用完、停業到期（${motion ? "動態" : "減少動態"}）`, async ({
@@ -1017,19 +1018,20 @@ for (const viewport of [
 
     test("影的靈獸出走在動畫後送回玩家的靈獸之家", async ({ page }) => {
       const save = city([], ["beastaway"]);
-      save.chenxi.economy.lots[20] = lot("player");
+      save.chenxi.districts[14] = property("player");
+      save.chenxi.economy.lots[14] = lot("player");
       await loadPolishSave(page, save);
       await page.clock.install();
       await shadowTurn(page);
       await expect(banner(page)).toContainText("影使用了「靈獸出走」");
       await advance(page);
-      await expect(status(tile(page, 20), "beastaway")).toHaveCount(1);
+      await expect(status(tile(page, 14), "beastaway")).toHaveCount(1);
       await advance(page, 1000);
       await expect(banner(page)).toContainText("靈獸離開了");
       await advance(page);
       await expect(roll(page)).toBeEnabled();
       const settled = await read(page);
-      expect(settled.chenxi.economy.lots[20]).toBeUndefined();
+      expect(settled.chenxi.economy.lots[14]).toBeUndefined();
       expect(settled.chenxi.economy.beastHouse).toContainEqual(
         expect.objectContaining({ id: "b20" }),
       );

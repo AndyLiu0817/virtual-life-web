@@ -9,7 +9,7 @@ import {
 } from "../src/game/campaign";
 import { ratingTable } from "../src/data/boss-tuning";
 import { jobByName } from "../src/data/chenxi-jobs";
-import { lotValue } from "../src/game/chenxi-lots";
+import { stationValue } from "../src/game/chenxi-stations";
 import { qualifiedBossFixture } from "./boss-fixtures";
 
 const metrics = { turn: 40, assets: 300000, jobLevel: 3, caught: 4, wins: 15 };
@@ -77,7 +77,7 @@ it("只將玩家街區及靈獸格資產變現，帶走收藏與旗標", () => {
   save.chenxi.shadow.wavered = true;
   expect(carryOver(save)).toMatchObject({
     stats: save.stats,
-    cash: save.cash + 150000 + lotValue(lot),
+    cash: save.cash + 150000 + stationValue(lot),
     job: name,
     jobLevel: 2,
     cards: save.cards,

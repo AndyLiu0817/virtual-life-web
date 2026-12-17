@@ -279,7 +279,7 @@ export async function showBeastGrowth(
   app: HTMLElement,
   save: Save,
   growth: BeastLevelUp,
-  source: "battle" | "start" | "lot" | "debug",
+  source: "battle" | "start" | "lot" | "debug" | "event",
 ) {
   const { beast, fromLevel, toLevel, evolutions } = growth;
   if (fromLevel === toLevel || !isBeastId(beast.species)) return;

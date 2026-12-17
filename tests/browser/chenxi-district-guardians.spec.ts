@@ -125,7 +125,7 @@ for (const viewport of polishViewports) {
       await expect(prompt).toContainText("疊蔭 Lv3");
       await expect(prompt.locator(".beast-card-element")).toHaveText("木");
       await expect(prompt).toContainText(
-        "打贏即可收服這隻守衛靈獸，並取得購買此街區的權利。",
+        "打贏後有機會收服守護靈獸，並可購買這塊街區。",
       );
       await expect(button(prompt, challenge)).toBeInViewport({ ratio: 1 });
       await expect(button(prompt, "先不挑戰")).toBeInViewport({ ratio: 1 });
@@ -149,6 +149,7 @@ for (const viewport of polishViewports) {
       await button(purchase(page), "買下").click();
       await expect(purchase(page)).toContainText(`買下完成・${district}`);
       await button(purchase(page), "確定").click();
+      await button(dialog(page, `派駐靈獸・${district}`), "不換").click();
       await expect(roll(page)).toBeEnabled();
       const { chenxi } = await saved(page);
       expect(chenxi.districts[tile]).toEqual({

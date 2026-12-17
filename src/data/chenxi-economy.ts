@@ -59,16 +59,9 @@ export const shopRules = {
   autoEquipHigher: true, // 暫定：購買後自動換上更高級的主角裝備
   // 暫定：每訪獨立洗牌、同一批卡片不重複，只收購閒置裝備。
 } as const;
-export const chenxiLot = {
-  tiles: [20, 29, 42],
-  tollRate: 0.1,
-  buyoutMultiplier: 2,
-  investCost: 2000, // 暫定
-  investLevels: 1, // 暫定
-  levelCap: 30,
-  baseValue: 1000, // 暫定
-  placeCost: 0, // 暫定：免費放置，收回不退投資款
-  debugLevel: 5, // 暫定：備用靈獸除錯用等級
+export const chenxiStation = {
+  tollPerLevel: 100,
+  valuePerLevel: 1000,
+  debugLevel: 5,
   debugXp: 0,
-  // 暫定：籌措過路費時只賣街區。收購時靈獸與投資金額隨格子移轉。
 } as const;

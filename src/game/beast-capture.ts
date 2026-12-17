@@ -1,3 +1,4 @@
+import { bossTuning } from "../data/boss-tuning";
 import type { BeastId } from "../data/beasts";
 import { partyTuning } from "../data/beast-party";
 import { battleTuning } from "../data/battle-tuning";
@@ -17,6 +18,9 @@ export const captureRate = (save: Save) =>
       100,
   ) / 100;
 
+export const encounterCaptureRate = (save: Save, species: BeastId) =>
+  species === "xishu" ? bossTuning.legendary.captureRate : captureRate(save);
+
 export function rollCapture(
   save: Save,
   species: BeastId,
@@ -29,8 +33,8 @@ export function rollCapture(
   beast?: PartyBeast;
   destination?: "party" | "house";
 } {
-  const rate = captureRate(save);
-  if (isWildCapturable(species) && random() < rate)
+  const rate = encounterCaptureRate(save, species);
+  if ((species === "xishu" || isWildCapturable(species)) && random() < rate)
     return {
       captured: true,
       rate,

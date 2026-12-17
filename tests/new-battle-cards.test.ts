@@ -214,9 +214,9 @@ describe("15 張新戰鬥卡", () => {
   it("戰鬥掉落地圖卡時寫入地圖手牌", () => {
     const game = battle(["spark"], { hp: 1 });
     play(game, "spark");
-    const numbers = [0, 0, 0.99];
+    const numbers = [0.99, 0, 0, 0.99];
     const result = settleBattle(game, () => numbers.shift()!);
-    expect(result.drop).toEqual({ kind: "map", id: "beastcharm" });
+    expect(result.drops).toEqual([{ kind: "map", id: "beastcharm" }]);
     expect(result.save.chenxi.mapHand.at(-1)).toBe("beastcharm");
     expect(result.save.chenxi.hand).not.toContain("beastcharm");
   });

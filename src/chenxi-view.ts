@@ -1,3 +1,11 @@
+import {
+  stationBeast,
+  stationCandidates,
+  stationedBeast,
+  stationToll,
+  withDistricts,
+} from "./game/chenxi-stations";
+import { beastLabel } from "./game/beast-party";
 import { majorMatchesJob } from "./game/majors";
 import { turnaroundBonus, turnaroundNotice } from "./game/board";
 import { cityMinigameIds } from "./data/chenxi-city-minigames";
@@ -57,7 +65,7 @@ import {
   shouldInvite,
 } from "./game/chenxi-mainline";
 import { beastStats, starters, type BeastId } from "./data/beasts";
-import { chenxiLot } from "./data/chenxi-economy";
+import { chenxiStation } from "./data/chenxi-economy";
 import { showStocks } from "./chenxi-tiles/stock-menu";
 import { stocks } from "./data/chenxi-stocks";
 import { stockOfTile, stockRoundEnd } from "./game/chenxi-stocks";
@@ -66,7 +74,7 @@ import { withEconomy } from "./game/chenxi-gear";
 import { playBattle, showCardDraw, showHand } from "./battle-view";
 import { cardIds } from "./data/battle-cards";
 import { mapCards } from "./data/map-cards";
-import { drawCard, drawnCardName, grantCard } from "./game/card-draw";
+import { drawCardTile, drawnCardName, grantCard } from "./game/card-draw";
 import {
   mapCardDice,
   mapCardSteps,
@@ -80,6 +88,8 @@ import { showMapHand, showStarterMapCards } from "./chenxi-tiles/map-hand";
 import { Battle, settleBattle } from "./game/battle";
 import {
   captureGuardian,
+  captureShadowGuardian,
+  shadowGuardian,
   guardianChallengeDue,
   guardianEnemy,
   rollGuardian,
@@ -112,6 +122,7 @@ import {
   metroDestination,
   onRivalPaid,
   paySalary,
+  salary,
   progress,
   promotion,
   propertyCost,
@@ -454,7 +465,9 @@ export function bindChenxiTurns(
         return;
       }
     }
-    const result = promotion(getSave(), pay.gross, Math.random, { majorBonus });
+    const result = promotion(getSave(), salary(before), Math.random, {
+      majorBonus,
+    });
     commit(result.save);
     const labels = {
       up: "升職",
@@ -475,9 +488,35 @@ export function bindChenxiTurns(
     );
   }
 
-  async function property() {
+  async function station(tile: number) {
+    if (getSave().chenxi.boss.battle) return;
+    await explain("cityLot");
     const save = getSave();
-    const tile = save.boardTile;
+    const stationed = stationedBeast(save, tile);
+    const candidates = stationCandidates(save, tile);
+    const details = stationed
+      ? `目前駐守：${beastLabel(save, stationed)} Lv${stationed.level}`
+      : "目前沒有駐守靈獸";
+    const choice = await cityChoice(
+      app,
+      `派駐靈獸・${districtLabel(tile)}`,
+      details,
+      [
+        ...candidates.map(({ beast, where }) => ({
+          label: `${beastLabel(save, beast)} Lv${beast.level}・${where === "party" ? "隊伍" : "靈獸之家"}`,
+        })),
+        { label: "不換" },
+      ],
+    );
+    if (candidates[choice])
+      commit(stationBeast(getSave(), tile, candidates[choice].beast.id));
+  }
+
+  async function property() {
+    const tile = getSave().boardTile;
+    if (getSave().chenxi.districts[tile]?.owner === "player")
+      await station(tile);
+    const save = getSave();
     const name = districtLabel(tile);
     const existing = save.chenxi.districts[tile];
     const cost = propertyCost(save, tile);
@@ -503,12 +542,14 @@ export function bindChenxiTurns(
       `${action}完成・${name}`,
       `第 ${updated.chenxi.districts[tile].level} 級`,
     );
+    if (!existing) await station(tile);
   }
 
   async function rivalDistrict(tile: number, owner: string) {
     const name = districtLabel(tile);
     const ownerName = districtOwnerName(owner);
     const before = getSave();
+    const bonus = stationToll(before, tile);
     const job = shadowJob(before, owner);
     const charge = rivalToll(before, tile, job);
     const waiver = await askPayment(
@@ -528,7 +569,7 @@ export function bindChenxiTurns(
     if (payment.amount) {
       await prompt(
         `${name}・過路費`,
-        `這塊街區是${ownerName}的，過路費 NT$${payment.amount.toLocaleString("zh-TW")}。`,
+        `這塊街區是${ownerName}的，過路費 NT$${payment.amount.toLocaleString("zh-TW")}${bonus ? `（含駐守靈獸 ${money(bonus)}）` : ""}。`,
         undefined,
         "block",
       );
@@ -670,7 +711,11 @@ export function bindChenxiTurns(
     const battle = new Battle(getSave(), enemy);
     await runBattle(battle);
     const { species, level } = battle.enemy;
-    if (battle.outcome === "win" && species && isWildCapturable(species))
+    if (
+      battle.outcome === "win" &&
+      species &&
+      (isWildCapturable(species) || (species === "xishu" && !battle.automatic))
+    )
       await offerCapture(
         app,
         getSave(),
@@ -704,13 +749,44 @@ export function bindChenxiTurns(
     let capture: ReturnType<typeof captureGuardian> | undefined;
     await runBattle(battle, () => {
       const result = settleBattle(battle);
-      capture = captureGuardian(result.save, tile, guardian, battle.outcome);
+      capture = captureGuardian(
+        result.save,
+        tile,
+        guardian,
+        battle.outcome,
+        () => captureRolls.shift() ?? Math.random(),
+      );
       return capture ? { ...result, save: capture.save } : result;
     });
     if (capture) {
-      await showGuardianCapture(app, guardian, capture);
+      if (capture.capture)
+        await showGuardianCapture(app, guardian, capture.capture);
+      else await prompt("守護靈獸逃走了");
       await property();
     }
+  }
+
+  async function rivalGuardianBattle(save: Save, tile: number) {
+    const guardian = shadowGuardian(save, tile);
+    if (
+      !guardian ||
+      !(await offerGuardianChallenge(
+        app,
+        `${districtLabel(tile)}・影的駐守靈獸`,
+        null,
+        guardian,
+      ))
+    )
+      return false;
+    const battle = new Battle(save, guardianEnemy(guardian));
+    await runBattle(battle, () => {
+      const result = settleBattle(battle);
+      const capture = captureShadowGuardian(result.save, tile, battle.outcome);
+      return capture ? { ...result, save: capture.save } : result;
+    });
+    if (battle.outcome !== "win") return false;
+    await station(tile);
+    return true;
   }
 
   async function landing(duelTurn = getSave().turn) {
@@ -719,7 +795,7 @@ export function bindChenxiTurns(
     const tile = save.boardTile;
     const kind = chenxiBoard.tiles[tile].kind;
     if (kind === "card") {
-      const card = drawCard();
+      const card = drawCardTile();
       commit(grantCard(save, card));
       await showCardDraw(app, card);
     }
@@ -729,8 +805,10 @@ export function bindChenxiTurns(
       await explain("cityDistrict");
       const current = getSave();
       const owner = current.chenxi.districts[tile]?.owner;
-      if (owner && owner !== "player") await rivalDistrict(tile, owner);
-      else if (guardianChallengeDue(current, tile))
+      if (owner && owner !== "player") {
+        if (!(await rivalGuardianBattle(current, tile)))
+          await rivalDistrict(tile, owner);
+      } else if (guardianChallengeDue(current, tile))
         await guardianBattle(current, tile);
       else await property();
     }
@@ -758,14 +836,17 @@ export function bindChenxiTurns(
     }
     const handler = chenxiTileHandlers.get(kind);
     if (handler) {
-      if (kind === "lot") await explain("cityLot");
       if (kind === "game") await explain("cityGame");
       await handler.play({
         app,
         tile,
         getSave,
         update,
-        commit,
+        commit(updated) {
+          const moved = getSave().boardTile !== updated.boardTile;
+          commit(updated);
+          if (moved) controls.place();
+        },
         prompt,
         lock: controls.lock,
         money,
@@ -960,6 +1041,18 @@ export function bindChenxiTurns(
     void run(async () => {
       const { shadow, mapCards: state } = getSave().chenxi;
       if (shadow.active) controls.placeRival?.(shadow.tile);
+      if (getSave().chenxi.lifeEffects.skipTurn) {
+        const save = getSave();
+        commit({
+          ...save,
+          chenxi: {
+            ...save.chenxi,
+            lifeEffects: { ...save.chenxi.lifeEffects, skipTurn: false },
+          },
+        });
+        await prompt("睡過頭的早晨・這回合暫停");
+        return;
+      }
       if (state.frozen) {
         update(thaw(getSave(), "player"));
         return;
@@ -1348,20 +1441,24 @@ export function bindChenxiTurns(
                   ),
                 ]),
               );
-              commit({ ...save, chenxi: { ...save.chenxi, districts } });
+              commit(withDistricts(save, districts));
               return;
             }
             if (kind === "rival-lot") {
               const economy = save.chenxi.economy;
               const target =
-                chenxiLot.tiles.find(
-                  (id) =>
-                    economy.lots[id] && economy.lots[id].owner !== "player",
-                ) ?? chenxiLot.tiles.find((id) => !economy.lots[id]);
+                districtTileIds.find(
+                  (id) => save.chenxi.districts[id]?.owner === rivalOwner,
+                ) ?? districtTileIds.find((id) => !save.chenxi.districts[id]);
               if (target === undefined) {
-                await prompt("對手靈獸格", "目前每塊空地都有你的靈獸。");
+                await prompt("影的駐守靈獸", "目前沒有可供影派駐靈獸的街區。");
                 return;
               }
+              if (!save.chenxi.districts[target])
+                save = withDistricts(save, {
+                  ...save.chenxi.districts,
+                  [target]: debugDistrict(target, 1, rivalOwner),
+                });
               if (!economy.lots[target]) {
                 const species = starters.find(
                   (id) => id !== save.chenxi.beast?.species,
@@ -1369,8 +1466,8 @@ export function bindChenxiTurns(
                 const minted = mintBeast(
                   save,
                   species,
-                  chenxiLot.debugLevel,
-                  chenxiLot.debugXp,
+                  chenxiStation.debugLevel,
+                  chenxiStation.debugXp,
                 );
                 save = withEconomy(minted.save, {
                   ...economy,

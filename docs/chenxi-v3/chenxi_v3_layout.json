@@ -134,7 +134,7 @@
   },
   {
    "id": 16,
-   "kind": "battle",
+   "kind": "story",
    "next": [
     17
    ]
@@ -162,7 +162,7 @@
   },
   {
    "id": 20,
-   "kind": "lot",
+   "kind": "game",
    "next": [
     21
    ]
@@ -225,7 +225,7 @@
   },
   {
    "id": 29,
-   "kind": "lot",
+   "kind": "job",
    "next": [
     30
    ]
@@ -253,7 +253,7 @@
   },
   {
    "id": 33,
-   "kind": "battle",
+   "kind": "story",
    "next": [
     34
    ]
@@ -316,7 +316,7 @@
   },
   {
    "id": 42,
-   "kind": "lot",
+   "kind": "love",
    "next": [
     43
    ]
@@ -344,14 +344,14 @@
   },
   {
    "id": 46,
-   "kind": "event",
+   "kind": "love",
    "next": [
     47
    ]
   },
   {
    "id": 47,
-   "kind": "battle",
+   "kind": "shop",
    "next": [
     0
    ]
@@ -379,7 +379,7 @@
   },
   {
    "id": 51,
-   "kind": "battle",
+   "kind": "shop",
    "next": [
     52
    ]

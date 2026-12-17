@@ -11,6 +11,8 @@ export const shadowSchema = z.object({
   ...cardStatusFields,
   lastTrapTurn: count.nullable().default(null),
   mapHand: mapHandSchema,
+  skipTurn: z.boolean().default(false),
+  doubleSalary: z.boolean().default(false),
   active: z.boolean().default(false),
   tile: count.default(chenxiMainline.shadow.startTile),
   previousTile: count.nullable().default(null),

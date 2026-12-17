@@ -217,7 +217,7 @@ for (const [orientation, viewport] of [
       await capture(page, "02-影棋子與回合摘要");
       await menu(page);
       await expect(page.locator("#hud-menu")).toContainText(
-        "影：現金 NT$42,000・街區 0 塊・靈獸格 0 塊",
+        "影：現金 NT$42,000・街區 0 塊・駐守靈獸 0 隻",
       );
       await capture(page, "03-影選單");
     });

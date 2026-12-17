@@ -278,19 +278,22 @@ for (const viewport of [
       expect((await saved(page)).turn).toBe(15);
     });
 
-    test("真實骰到事件格觸發股市快訊，移動和提示期間鎖定按鈕", async ({
+    test("真實骰到事件格觸發人生無常，移動和提示期間鎖定按鈕", async ({
       page,
     }) => {
       const save = city();
       save.boardTile = 1;
       save.previousTile = 0;
       await load(page, save);
+      await page.evaluate(() => {
+        const rolls = [0, 0, 0.9, 0.4, 0.5, 0];
+        Math.random = () => rolls.shift() ?? 0;
+      });
       await roll(page).click();
       await expect(stockButton(page)).toBeDisabled();
-      await expect(boardPrompt(page)).toContainText("股市快訊・晨光西町");
-      await expect(boardPrompt(page)).toContainText(
-        "股價 NT$100 → NT$120（＋20%）",
-      );
+      const event = page.locator(".event-dialog[open]");
+      await expect(event).toContainText("人生無常");
+      await expect(event).toContainText("晨光西町股價 100 → 120");
       await expect(stockButton(page)).toBeDisabled();
       expect((await saved(page)).chenxi.stocks.market.chenguang.price).toBe(
         120,

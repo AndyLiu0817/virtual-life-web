@@ -8,8 +8,9 @@ import {
 import { Battle, settleBattle } from "../src/game/battle";
 import { defeatByBoss } from "../src/game/boss-flow";
 import { rivalToll, settleRivalToll } from "../src/game/chenxi";
-import { drawChenxiEvent } from "../src/game/chenxi-events";
-import { payLotToll, buyOutLot } from "../src/game/chenxi-lots";
+import { applyLifeEvent } from "../src/game/chenxi-life-events";
+import { chenxiLifeEvents } from "../src/data/chenxi-life-events";
+
 import { completeShadowBuyout, shadowTurn } from "../src/game/chenxi-shadow";
 import { deityTurnEffect } from "../src/game/deities";
 import { drawEvent } from "../src/game/events";
@@ -93,7 +94,7 @@ test("反彈停業令與靈獸出走會改選自己的目標，沒目標則落�
     4: property("shadow"),
     7: property("player"),
   };
-  save.chenxi.economy.lots = { 20: lot("shadow") };
+  save.chenxi.economy.lots = { 4: lot("shadow") };
   const close = resolveTrap(
     save,
     { id: "closure", target: 4 },
@@ -102,14 +103,14 @@ test("反彈停業令與靈獸出走會改選自己的目標，沒目標則落�
   expect(close.save.chenxi.mapCards.closed).toEqual({ 7: save.turn + 3 });
   const away = resolveTrap(
     save,
-    { id: "beastaway", target: 20 },
+    { id: "beastaway", target: 4 },
     { by: "player", random: zero },
   );
   expect(away.events.at(-1)?.notice).toBe("效果落空");
-  save.chenxi.economy.lots[29] = { ...lot("player"), id: "b29" };
+  save.chenxi.economy.lots[1] = { ...lot("player"), id: "b29" };
   const bounced = resolveTrap(
     save,
-    { id: "beastaway", target: 20 },
+    { id: "beastaway", target: 4 },
     { by: "player", random: zero },
   );
   expect(bounced.save.chenxi.economy.beastHouse).toContainEqual(
@@ -167,57 +168,76 @@ test("查稅只問一次保險單，承受則保留卡片", () => {
   );
 });
 
-test("影強制收購街區或靈獸格可詢問，擋下時保留已收的過路費", () => {
+test("影強制收購街區可詢問，擋下時保留過路費及駐守靈獸", () => {
   const save = saveWith(["lawyer", "beastcharm"]);
   save.chenxi.districts = { 4: property("player") };
-  save.chenxi.economy.lots[20] = lot("player");
-  for (const [tile, card] of [
-    [4, "lawyer"],
-    [20, "beastcharm"],
-  ] as const) {
-    const current = {
-      ...save,
-      chenxi: {
-        ...save.chenxi,
-        shadow: { ...save.chenxi.shadow, tile: tile - 2 },
-      },
-    };
-    const result = shadowTurn(current, [1, 1], zero, { askBuyout: true })!;
-    expect(result.pending?.card).toBe(card);
-    expect(result.save.cash).toBeGreaterThan(current.cash);
-    const blocked = completeShadowBuyout(result.save, result.pending!, true);
-    expect(blocked.save.cash).toBe(result.save.cash);
-    expect(blocked.save.chenxi.mapHand).not.toContain(card);
-    const bought = completeShadowBuyout(result.save, result.pending!, false);
-    expect(bought.buyout?.price).toBeGreaterThan(0);
-    expect(bought.save.chenxi.mapHand).toContain(card);
-  }
-  save.chenxi.economy.lots[20].owner = "shadow";
-  expect(buyOutLot(save, 20, true)).toBeNull();
+  save.chenxi.economy.lots[4] = lot("player");
+  save.chenxi.shadow.tile = 2;
+  const result = shadowTurn(save, [1, 1], zero, { askBuyout: true })!;
+  expect(result.pending?.card).toBe("lawyer");
+  expect(result.save.cash).toBeGreaterThan(save.cash);
+  const blocked = completeShadowBuyout(result.save, result.pending!, true);
+  expect(blocked.save.cash).toBe(result.save.cash);
+  expect(blocked.save.chenxi.mapHand).toEqual(["beastcharm"]);
+  expect(blocked.save.chenxi.economy.lots[4]).toEqual(lot("player"));
+  const bought = completeShadowBuyout(result.save, result.pending!, false);
+  expect(bought.buyout?.price).toBeGreaterThan(0);
+  expect(bought.save.chenxi.mapHand).toEqual(["lawyer", "beastcharm"]);
+  expect(bought.save.chenxi.economy.lots[4]).toMatchObject({
+    owner: "shadow",
+    invested: 0,
+  });
+  expect(bought.save.chenxi.economy.beastHouse).toContainEqual(
+    expect.objectContaining({ id: lot("player").id }),
+  );
 });
 
-test("靈獸格過路費使用保險單；免付令只適用街區", async () => {
-  const save = saveWith(["insurance", "waiver"]);
-  save.chenxi.economy.lots[20] = lot("shadow");
-  const quote = payLotToll(save, 20)!;
-  const insurance = await askPayment(use, save, quote.price);
-  const paid = payLotToll(insurance.save, 20, insurance.amount)!;
-  expect(save.cash - paid.save.cash).toBe(Math.ceil(quote.price / 2));
-  expect(paid.save.chenxi.mapHand).toEqual(["waiver"]);
+test("靈獸護符擋一次靈獸出走，也可保留卡片讓駐守靈獸回家", () => {
+  const save = saveWith(["beastcharm"], ["beastaway"]);
+  save.chenxi.districts[4] = property("player");
+  save.chenxi.economy.lots[4] = lot("player");
+  const incoming = resolveTrap(
+    save,
+    { id: "beastaway", target: 4 },
+    { by: "shadow", random: zero },
+  );
+  expect(incoming.pending?.card).toBe("beastcharm");
+  const blocked = answerTrap(incoming.save, incoming.pending!, true, zero);
+  expect(blocked.events.at(-1)?.kind).toBe("blocked");
+  expect(blocked.save.chenxi.economy.lots[4]).toEqual(lot("player"));
+  expect(blocked.save.chenxi.mapHand).toEqual([]);
+  const allowed = answerTrap(incoming.save, incoming.pending!, false, zero);
+  expect(allowed.save.chenxi.mapHand).toEqual(["beastcharm"]);
+  expect(allowed.save.chenxi.economy.lots[4]).toBeUndefined();
 });
 
 /*
 現金損失盤點
 - 晨曦市與校園的壞事現金、空袋客、頭目退場、一般／守護者／主線／影戰敗，由下方事件測試共用的結算入口覆蓋。
-- 街區過路費、靈獸格過路費、查稅在上面的各自測試。
+- 街區及駐守過路費、查稅在上面的各自測試。
 - 薪水抵償的是已按減免後金額列入的過路費債務，結算薪水時不再詢問。
 - 股價下跌、通勤和校園小遊戲只改股價、分數或正獎勵，無現金扣款。
-- 道具、奉獻、約會、婚禮、投資、置產、股票、靈獸放置與收購均為主動支出。
+- 道具、奉獻、約會、婚禮、加蓋、置產、股票與收購均為主動支出。
 */
 test("晨曦市／校園事件、神祇與頭目扣款共用保險，拒絕或主動消費保留卡", async () => {
   const save = saveWith(["insurance", "insurance"]);
-  const cityRandom = [0.99, 0.99, 0.15, 0];
-  const event = drawChenxiEvent(save, () => cityRandom.shift() ?? 0);
+  const event = applyLifeEvent(
+    save,
+    chenxiLifeEvents.find(({ no }) => no === 6)!,
+    "player",
+    zero,
+  )!;
+  const nonCash = applyLifeEvent(
+    save,
+    chenxiLifeEvents.find(({ no }) => no === 2)!,
+    "player",
+    zero,
+  )!;
+  expect(nonCash.cashLoss).toBeUndefined();
+  expect(nonCash.save.chenxi.mapHand).toEqual(save.chenxi.mapHand);
+  expect(
+    applyLifeEvent(save, event.event, "shadow", zero)?.cashLoss,
+  ).toBeUndefined();
   expect(event.cashLoss).toBeGreaterThan(0);
   const school = Array.from({ length: 20 }, (_, i) => {
     const random = [0.99, 0.99, i / 20, 0];

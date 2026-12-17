@@ -1,160 +1,89 @@
 import { describe, expect, it } from "vitest";
-import { starters } from "../src/data/beasts";
-import { chenxiLot } from "../src/data/chenxi-economy";
-import { enterChenxi, ownedBeastLots, rivalOwner } from "../src/game/chenxi";
+import { chenxiStation } from "../src/data/chenxi-economy";
 import {
-  buyOutLot,
-  grantDebugBeasts,
-  investInLot,
-  lotBuyoutPrice,
-  lotToll,
-  lotValue,
-  payLotToll,
-  placeableBeasts,
-  placeBeast,
-  recallBeast,
-} from "../src/game/chenxi-lots";
-import { createSave } from "../src/game/saves";
+  buyOutRival,
+  ownedBeastLots,
+  payToll,
+  settleRivalToll,
+  toll,
+} from "../src/game/chenxi";
+import {
+  releaseStation,
+  stationBeast,
+  stationCandidates,
+  stationValue,
+} from "../src/game/chenxi-stations";
+import { bossFixture } from "./boss-fixtures";
 
-const city = enterChenxi(
-  createSave({
-    name: "小晴",
-    gender: "girl",
-    birthday: { month: 5, day: 13 },
-    bloodType: "A",
-  }),
-);
-city.chenxi.beastSeq = 1;
-city.chenxi.beast = { id: "b1", species: starters[0], level: 1, xp: 0 };
-city.chenxi.party = [city.chenxi.beast];
-const duplicate = { ...city.chenxi.beast, id: "b2" };
-const [tile] = chenxiLot.tiles;
-const reserve = { id: "b3", species: starters[1], level: 5, xp: 17 };
-const lot = { ...reserve, owner: rivalOwner, invested: 6003 };
-const seed = (cash: number, owner = rivalOwner, level = reserve.level) => ({
-  ...city,
-  cash,
-  chenxi: {
-    ...city.chenxi,
-    economy: {
-      ...city.chenxi.economy,
-      lots: { [tile]: { ...lot, owner, level } },
-    },
-  },
-});
+const station = { id: "b3", species: "mingzhu", level: 5, xp: 17 };
+const reserve = { ...station, id: "b2", species: "shuoxin" };
+const district = { owner: "player", level: 2, invested: 40000 } as const;
+function seed(owner = "player") {
+  const save = bossFixture();
+  save.cash = 100000;
+  save.chenxi.districts[1] = { ...district, owner };
+  save.chenxi.economy.beastHouse = [reserve];
+  save.chenxi.economy.lots[1] = { ...station, owner, invested: 0 };
+  save.chenxi.beastSeq = 3;
+  return save;
+}
 
-describe("靈獸格", () => {
-  it.each([1, 5, chenxiLot.levelCap])("等級 %s 的身價", (level) => {
-    for (const invested of [0, 6000])
-      expect(lotValue({ level, invested })).toBe(
-        level * chenxiLot.baseValue + invested,
-      );
+describe("街區駐守", () => {
+  it.each([1, 5, 30])("等級 %s 加成與身價", (level) => {
+    const save = seed();
+    save.chenxi.economy.lots[1].level = level;
+    expect(toll(save, 1)).toBe(16000 + level * chenxiStation.tollPerLevel);
+    expect(stationValue({ level })).toBe(level * chenxiStation.valuePerLevel);
   });
 
-  it("過路費、收購與原主人的款項", () => {
-    const toll = Math.round(lotValue(lot) * chenxiLot.tollRate);
-    const buyout = lotValue(lot) * chenxiLot.buyoutMultiplier;
-    expect(lotToll(lot)).toBe(toll);
-    expect(lotBuyoutPrice(lot)).toBe(buyout);
-    const payment = payLotToll(seed(toll), tile)!;
-    expect(payment).toMatchObject({
-      owner: rivalOwner,
-      price: toll,
-      debtAdded: 0,
-      save: { cash: 0 },
-    });
-    expect(buyOutLot(seed(buyout - 1), tile)).toBeNull();
-    const blocked = seed(buyout);
-    expect(buyOutLot(blocked, tile, true)).toBeNull();
-    expect(blocked.cash).toBe(buyout);
-    const result = buyOutLot(seed(buyout), tile)!;
-    expect(result).toMatchObject({
-      price: buyout,
-      owner: rivalOwner,
-      save: { cash: 0 },
-    });
-    expect(result.save.chenxi.economy.lots[tile]).toEqual({
-      ...lot,
-      owner: "player",
-    });
-    expect(ownedBeastLots(result.save)).toBe(1);
-    expect(ownedBeastLots(seed(buyout))).toBe(0);
+  it("付過路費按街區計價，強制收購後影的靈獸離開", () => {
+    const save = seed("shadow");
+    const payment = settleRivalToll(save, 1);
+    expect(payment.amount).toBe(16500);
+    expect(payment.ownerIncome).toBe(payment.amount);
+    expect(payment.save.cash).toBe(save.cash - payment.amount);
+    expect(payment.save.chenxi.debt).toBe(0);
+    expect(buyOutRival({ ...save, cash: 79999 }, 1)).toBeNull();
+    expect(buyOutRival(save, 1, true)).toBeNull();
+    const bought = buyOutRival(save, 1)!;
+    expect(bought.price).toBe(80000);
+    expect(bought.save.cash).toBe(20000);
+    expect(bought.save.chenxi.economy.lots[1]).toBeUndefined();
+    expect(ownedBeastLots(bought.save)).toBe(0);
+    expect(ownedBeastLots(seed())).toBe(1);
   });
 
-  it("現金不足依序賣街區，餘額轉為負債", () => {
-    const save = seed(0);
-    const toll = lotToll(lot);
-    save.chenxi.districts = {
-      1: { owner: "player", invested: toll - 1, level: 1 },
-      4: { owner: rivalOwner, invested: toll * 2, level: 1 },
-    };
-    const result = payLotToll(save, tile)!;
-    expect(result).toMatchObject({ debtAdded: 1, sold: 1, save: { cash: 0 } });
-    expect(result.save.chenxi.districts[4]).toEqual(save.chenxi.districts[4]);
-    expect(result.save.chenxi.economy).toEqual(save.chenxi.economy);
+  it("現金不足賣街區，原駐守靈獸回家，餘額轉為負債", () => {
+    const save = seed();
+    save.cash = 0;
+    save.chenxi.districts[4] = { ...district, owner: "shadow" };
+    const paid = payToll(save, 40001);
+    expect(paid.cash).toBe(0);
+    expect(paid.chenxi.debt).toBe(1);
+    expect(paid.chenxi.districts).toEqual({ 4: save.chenxi.districts[4] });
+    expect(paid.chenxi.economy.lots).toEqual({});
+    expect(paid.chenxi.economy.beastHouse).toEqual([reserve, station]);
+    expect(paid.chenxi.economy.gear).toEqual(save.chenxi.economy.gear);
   });
 
-  it("放置排除主力，投資和收回保留等級與經驗", () => {
-    const economy = {
-      ...city.chenxi.economy,
-      beastHouse: [duplicate, reserve],
-    };
-    const save = {
-      ...city,
-      cash: chenxiLot.investCost,
-      chenxi: { ...city.chenxi, beastSeq: 3, economy },
-    };
-    expect(placeableBeasts(save).map(({ species }) => species)).toEqual([
-      duplicate.species,
-      reserve.species,
+  it("靈獸之家換位及召回都保留等級和經驗", () => {
+    const save = seed();
+    expect(stationCandidates(save, 1).map(({ beast }) => beast.id)).toEqual([
+      "b1",
+      "b2",
     ]);
-    expect(placeBeast(save, tile, city.chenxi.beast!.id)).toBe(save);
-    const placed = placeBeast(save, tile, reserve.id);
-    expect(placed.cash).toBe(save.cash - chenxiLot.placeCost);
-    expect(placed.chenxi.economy.beastHouse).toEqual([duplicate]);
-    expect(placed.chenxi.economy.lots[tile]).toEqual({
+    const swapped = stationBeast(save, 1, reserve.id);
+    expect(swapped.cash).toBe(save.cash);
+    expect(swapped.chenxi.districts[1]).toEqual(district);
+    expect(swapped.chenxi.economy.beastHouse).toEqual([station]);
+    expect(swapped.chenxi.economy.lots[1]).toEqual({
       ...reserve,
       owner: "player",
       invested: 0,
     });
-    expect(placeBeast(placed, tile, city.chenxi.beast!.id)).toBe(placed);
-    const poor = { ...placed, cash: chenxiLot.investCost - 1 };
-    expect(investInLot(poor, tile)).toBe(poor);
-    const max = seed(chenxiLot.investCost, "player", chenxiLot.levelCap);
-    expect(investInLot(max, tile)).toBe(max);
-    const nearMax = seed(
-      chenxiLot.investCost,
-      "player",
-      chenxiLot.levelCap - 1,
-    );
-    expect(investInLot(nearMax, tile).chenxi.economy.lots[tile].level).toBe(
-      chenxiLot.levelCap,
-    );
-    const invested = investInLot(placed, tile);
-    expect(invested.cash).toBe(0);
-    expect(invested.chenxi.economy.lots[tile]).toMatchObject({
-      level: reserve.level + chenxiLot.investLevels,
-      invested: chenxiLot.investCost,
-    });
-    const recalled = recallBeast(invested, tile);
-    expect(recalled.chenxi.economy.lots[tile]).toBeUndefined();
-    expect(recalled.chenxi.economy.beastHouse.at(-1)).toEqual({
-      ...reserve,
-      level: reserve.level + chenxiLot.investLevels,
-    });
-    expect(recalled.cash).toBe(invested.cash);
-  });
-
-  it("除錯只補齊兩隻非主力的起始靈獸", () => {
-    const debug = grantDebugBeasts(city);
-    expect(debug.chenxi.economy.beastHouse).toEqual(
-      starters.slice(1).map((species, index) => ({
-        id: `b${index + 2}`,
-        species,
-        level: chenxiLot.debugLevel,
-        xp: chenxiLot.debugXp,
-      })),
-    );
-    expect(grantDebugBeasts(debug)).toEqual(debug);
+    const recalled = releaseStation(swapped, 1);
+    expect(recalled.chenxi.economy.lots).toEqual({});
+    expect(recalled.chenxi.economy.beastHouse).toEqual([station, reserve]);
+    expect(recalled.cash).toBe(swapped.cash);
   });
 });

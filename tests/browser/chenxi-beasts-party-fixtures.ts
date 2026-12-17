@@ -79,6 +79,13 @@ export async function fight(
     ({ species, random, level }) => {
       const debug = window as unknown as DebugWindow;
       debug.__chenxiBeasts.setWild(species ? { species, level } : null);
+      if (!species) {
+        const previous = Math.random;
+        Math.random = () => {
+          Math.random = previous;
+          return 0.5;
+        };
+      }
       debug.__chenxiBeasts.setCaptureRandom([random]);
       void debug.__chenxiJump(8);
     },

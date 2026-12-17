@@ -63,13 +63,16 @@ async function openGame(page: Page, save?: Save, debug = false) {
   if (save) await resume(page);
 }
 
-async function jump(page: Page, kind: string) {
+async function jump(page: Page, kind: string | number) {
   await expect(roll(page)).toBeEnabled();
-  await page.evaluate((id) => {
-    void (
-      window as unknown as { __chenxiJump(tile: number): Promise<void> }
-    ).__chenxiJump(id);
-  }, tile(kind));
+  await page.evaluate(
+    (id) => {
+      void (
+        window as unknown as { __chenxiJump(tile: number): Promise<void> }
+      ).__chenxiJump(id);
+    },
+    typeof kind === "number" ? kind : tile(kind),
+  );
 }
 
 async function menu(page: Page, id: string) {
@@ -213,6 +216,7 @@ for (const viewport of [
     test("晨曦市六項解說只看一次，略過國中教學後仍然顯示", async ({ page }) => {
       const save = city();
       save.tutorial.skipped = true;
+      save.chenxi.districts[4] = { owner: "player", level: 1, invested: 20000 };
       await openGame(page, save, true);
       const sections = [
         {
@@ -221,13 +225,6 @@ for (const viewport of [
           finish: async () => {
             await button(prompt(page), "不轉職、看升遷").click();
             await button(prompt(page), "確定").click();
-          },
-        },
-        {
-          title: "靈獸格",
-          kind: "lot",
-          finish: async () => {
-            await button(dialog(page, "空地"), "確定").click();
           },
         },
         {
@@ -243,6 +240,14 @@ for (const viewport of [
               await button(dialog(page, "擊敗守衛靈獸！"), "確定").click();
               expect((await saved(page)).tutorial.cityDistrict).toBe(true);
             }
+            await button(prompt(page), "放棄").click();
+          },
+        },
+        {
+          title: "派駐靈獸",
+          kind: 4,
+          finish: async () => {
+            await button(dialog(page, "派駐靈獸・晨光西町二"), "不換").click();
             await button(prompt(page), "放棄").click();
           },
         },
@@ -306,9 +311,9 @@ for (const viewport of [
         const activate = section.open ?? (() => jump(page, section.kind!));
         await activate();
         await expect(dialog(page, section.title)).toBeVisible();
-        if (section.kind === "lot")
+        if (section.kind === 4)
           await expect(dialog(page, section.title)).toContainText(
-            /外圈藍色是你的，紅色是對手的.*中間的顏色代表.*中間的數字是駐守靈獸的等級/,
+            /買下或停在自己的街區時，可以派一隻靈獸駐守。駐守靈獸會讓過路費變高/,
           );
         await capture(page, `city-guide-${index + 1}`);
         await acknowledge(page, section.title);

@@ -188,7 +188,7 @@ describe("遭遇與掉落", () => {
       level: 5,
     });
     expect(encounter({ ...city, turn: 12 }, half)).toMatchObject({
-      species: "nixin",
+      species: "dieyin",
       level: 5,
     });
     const sequence =
@@ -196,17 +196,20 @@ describe("遭遇與掉落", () => {
       () =>
         draws.shift()!;
     expect(
-      encounter({ ...city, turn: 0, boardTile: 26 }, sequence(0.5, 0, 0)),
+      encounter({ ...city, turn: 0, boardTile: 26 }, sequence(0.5, 0.5, 0, 0)),
     ).toMatchObject({ species: "mingzhu", level: 1 });
     expect(
-      encounter({ ...city, turn: 8, boardTile: 16 }, sequence(0.5, 0.99, 0.45)),
+      encounter(
+        { ...city, turn: 8, boardTile: 8 },
+        sequence(0.5, 0.5, 0.99, 0.45),
+      ),
     ).toMatchObject({ species: "dieyin", level: 5 });
-    expect(encounter({ ...city, boardTile: 33 }, half).species).toBe("nixin");
+    expect(encounter({ ...city, boardTile: 54 }, half).species).toBe("nixin");
     expect(
       encounter(
         {
           ...withCity({ beast: { ...beast, species: "nixin" } }),
-          boardTile: 8,
+          boardTile: 54,
         },
         half,
       ).species,
@@ -221,10 +224,18 @@ describe("遭遇與掉落", () => {
   it("敵方倍率只套在遭遇與守護靈獸，玩家靈獸維持原值", () => {
     for (const turn of [4, 15, 30, 60]) {
       const level = 1 + Math.floor(turn / 3);
-      const save = { ...city, turn, boardTile: 8 };
+      const save = { ...city, turn, boardTile: 54 };
       const base = beastStats("nixin", level);
       expect(wildBeastLevel(turn, half)).toBe(level);
-      expect(encounter(save, zero)).toMatchObject({
+      expect(
+        encounter(
+          save,
+          (() => {
+            const rolls = [0.5, 0, 0];
+            return () => rolls.shift() ?? 0;
+          })(),
+        ),
+      ).toMatchObject({
         level,
         hp: Math.round((24 + 5 * level) * 2.99),
         attack: Math.round(Math.round((8 + 2 * level) * 1.2) * 1.84),
@@ -685,7 +696,7 @@ describe("戰後結算與地圖技", () => {
     expect(settleBattle(manual, () => 0.199)).toMatchObject({
       cash: 1000,
       xp: 12,
-      drop: { kind: "battle", id: "initiative" },
+      drops: [{ kind: "battle", id: "initiative" }],
       save: {
         chenxi: {
           weaknesses: 3,
@@ -693,7 +704,7 @@ describe("戰後結算與地圖技", () => {
         },
       },
     });
-    expect(settleBattle(manual, () => 0.2).drop).toBeUndefined();
+    expect(settleBattle(manual, () => 0.2).drops).toEqual([]);
     const auto = new Battle(
       { ...city, turn: 5 },
       { ...target, hp: 1, species: "nixin", element: "火", level: 4 },
@@ -703,7 +714,7 @@ describe("戰後結算與地圖技", () => {
     expect(settleBattle(auto, zero)).toMatchObject({
       cash: 350,
       xp: 19,
-      drop: undefined,
+      drops: [],
       save: { chenxi: { battles: { styleWins: 0 } } },
     });
     expect(gainBeastXp(beast, 125)).toEqual({ ...beast, level: 4, xp: 5 });

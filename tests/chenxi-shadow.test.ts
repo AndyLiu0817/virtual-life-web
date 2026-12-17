@@ -1,18 +1,11 @@
 import { expect, it } from "vitest";
 import { beastStats } from "../src/data/beasts";
-import { chenxiLot } from "../src/data/chenxi-economy";
 import {
   enterChenxi,
   buyOutRival,
   settleRivalToll,
   toll,
 } from "../src/game/chenxi";
-import {
-  buyOutLot,
-  lotBuyoutPrice,
-  lotToll,
-  payLotToll,
-} from "../src/game/chenxi-lots";
 import {
   canDuelShadow,
   creditRival,
@@ -172,8 +165,8 @@ it("玩家的科系不會提高影的升職機率", () => {
   }
 });
 
-it("覺醒後經營靈獸格並按價收購", () => {
-  const [tile] = chenxiLot.tiles;
+it("覺醒後派駐自有街區，收購時玩家靈獸回家", () => {
+  const tile = 4;
   const save = { ...seed(tile - 2, 200000), turn: 20 };
   const lot = {
     id: "b21",
@@ -191,6 +184,7 @@ it("覺醒後經營靈獸格並按價收購", () => {
   ).toEqual({ ...lot, id: "b2", owner: "shadow", level: 6 });
   const ready = awake(save);
   ready.chenxi.beastSeq = 21;
+  ready.chenxi.districts = { [tile]: property("player") };
   ready.chenxi.economy = {
     ...ready.chenxi.economy,
     lots: { [tile]: lot },
@@ -201,11 +195,19 @@ it("覺醒後經營靈獸格並按價收購", () => {
     },
   };
   const bought = shadowTurn(ready, [1, 1], () => 0)!;
-  expect(bought.save.cash - save.cash).toBe(lotToll(lot) + lotBuyoutPrice(lot));
-  expect(bought.save.chenxi.economy.lots[tile]).toEqual({
-    ...lot,
+  expect(bought.save.cash - save.cash).toBe(4400 + 40000);
+  expect(bought.save.chenxi.economy.lots[tile]).toMatchObject({
     owner: "shadow",
+    id: "b22",
+    invested: 0,
   });
+  expect(bought.save.chenxi.economy.beastHouse).toContainEqual({
+    id: lot.id,
+    species: lot.species,
+    level: lot.level,
+    xp: lot.xp,
+  });
+  expect(bought.save.chenxi.districts[tile].owner).toBe("shadow");
   expect(bought.save.chenxi.economy.gear.beastEquipped).toEqual({
     b1: "fang-1",
   });
@@ -215,7 +217,7 @@ it("覺醒後經營靈獸格並按價收購", () => {
   expect(shadowTurn(ready, [1, 1], () => 1)?.buyout).toBeUndefined();
 });
 
-it("把玩家的街區、靈獸格過路費及收購款給影", () => {
+it("把玩家的街區與駐守加成過路費及收購款給影", () => {
   const save = { ...seed(0, 40000, { 4: property("shadow") }), cash: 100000 };
   const toll = settleRivalToll(save, 4);
   expect(creditRival(toll.save, "shadow", toll.amount).chenxi.shadow.cash).toBe(
@@ -228,14 +230,19 @@ it("把玩家的街區、靈獸格過路費及收購款給影", () => {
   save.chenxi.economy = {
     ...save.chenxi.economy,
     lots: {
-      20: { id: "b22", ...property("shadow", 0), species: "qingmang", xp: 0 },
+      4: { id: "b22", ...property("shadow", 0), species: "qingmang", xp: 0 },
     },
   };
-  const [paid, bought] = [payLotToll(save, 20)!, buyOutLot(save, 20)!];
-  for (const result of [paid, bought])
-    expect(
-      creditRival(result.save, result.owner, result.price).chenxi.shadow.cash,
-    ).toBe(40000 + result.price);
+  const paid = settleRivalToll(save, 4);
+  expect(paid.amount).toBe(4100);
+  expect(creditRival(paid.save, "shadow", paid.amount).chenxi.shadow.cash).toBe(
+    44100,
+  );
+  const bought = buyOutRival(save, 4)!;
+  expect(bought.save.chenxi.economy.lots[4]).toBeUndefined();
+  expect(
+    creditRival(bought.save, "shadow", bought.price).chenxi.shadow.cash,
+  ).toBe(80000);
   expect(creditRival(save, "other", 500)).toBe(save);
 });
 

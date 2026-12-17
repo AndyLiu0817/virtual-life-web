@@ -101,7 +101,7 @@ export function showMapHand(
       const name = isBeastId(species)
         ? beastStats(species, level).name
         : "靈獸";
-      return { value, text: `第 ${value + 1} 格・${name} Lv ${level}` };
+      return { value, text: `${districtLabel(value)}・${name} Lv ${level}` };
     });
   }
 
@@ -155,7 +155,7 @@ export function showMapHand(
         }
         ${
           targets.length
-            ? `<label>${selected === "closure" ? "街區" : selected === "beastaway" ? "靈獸格" : "股票"}
+            ? `<label>${selected === "closure" ? "街區" : selected === "beastaway" ? "駐守靈獸" : "股票"}
           <select data-trap-target>${targets.map(({ value, text }) => `<option value="${value}" ${value === trapTarget ? "selected" : ""}>${text}</option>`).join("")}</select></label>`
             : ""
         }

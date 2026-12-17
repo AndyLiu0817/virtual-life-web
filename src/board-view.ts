@@ -83,7 +83,6 @@ const claySides = {
   district: "#55755b",
   card: "#70618a",
   battle: "#a25748",
-  lot: "#877347",
   metro: "#426f8a",
 } satisfies Record<TileKind, string>;
 
@@ -717,13 +716,6 @@ export function boardView(
         )
       : [];
 
-  const lotTiles =
-    board.stage === "chenxi"
-      ? Array.from(
-          svg.querySelectorAll<SVGGElement>('.board-tile[data-kind="lot"]'),
-          (tile) => ({ tile, id: Number(tile.dataset.tile) }),
-        )
-      : [];
   return {
     setPlayerJob,
     setDistricts(districts: Save["chenxi"]["districts"]) {
@@ -806,24 +798,21 @@ export function boardView(
       }
     },
     setBeastLots(lots: Save["chenxi"]["economy"]["lots"]) {
-      for (const { tile, id } of lotTiles) {
+      for (const { tile, id } of districtTiles) {
         const lot = lots[id];
         tile.querySelector(".lot-badge")?.remove();
         if (!lot || !isBeastId(lot.species)) {
           delete tile.dataset.lotOwner;
           delete tile.dataset.lotSpecies;
           delete tile.dataset.lotLevel;
-          tile.setAttribute("aria-label", labels.lot);
+          delete tile.dataset.stationLabel;
           continue;
         }
         const { name, element } = beastStats(lot.species, lot.level);
+        tile.dataset.stationLabel = `駐守：${name} ${lot.level} 級`;
         tile.dataset.lotOwner = lot.owner;
         tile.dataset.lotSpecies = lot.species;
         tile.dataset.lotLevel = String(lot.level);
-        tile.setAttribute(
-          "aria-label",
-          `${districtOwnerName(lot.owner)}・${name} ${lot.level} 級`,
-        );
         const { x, y } = centers[id];
         const radius = Math.min(faceWidth, faceHeight) * 0.3;
         const border = lot.owner === "player" ? "#2a4aa8" : "#a6283a";

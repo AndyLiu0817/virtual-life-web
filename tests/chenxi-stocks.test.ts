@@ -15,7 +15,7 @@ import {
   sellStockForToll,
   settleRivalToll,
 } from "../src/game/chenxi";
-import { lotValue } from "../src/game/chenxi-lots";
+import { stationValue } from "../src/game/chenxi-stations";
 import { creditRival, shadowTurn } from "../src/game/chenxi-shadow";
 import { stockDefaults, stocksSchema } from "../src/game/chenxi-stock-schema";
 import {
@@ -274,7 +274,7 @@ test("玩家在賣股前判定分紅，影實收扣除分紅", () => {
   });
 });
 
-test("影付費只以實際付款計分紅，靈獸格不分紅", () => {
+test("影付費只以實際付款計分紅，駐守加成計入過路費", () => {
   const save = awake(0);
   save.chenxi.districts[4] = { owner: "player", level: 1, invested: 20000 };
   seed(save, { shadow: 510 });
@@ -289,7 +289,7 @@ test("影付費只以實際付款計分紅，靈獸格不分紅", () => {
   expect(full.save.cash + full.save.chenxi.shadow.cash).toBe(4000);
   expect(full.notice).toBe("影付給你過路費 NT$4,000。");
   seed(save, { player: 0, shadow: 510 });
-  save.chenxi.economy.lots[20] = {
+  save.chenxi.economy.lots[4] = {
     id: "b21",
     owner: "player",
     species: "shuoxin",
@@ -297,7 +297,9 @@ test("影付費只以實際付款計分紅，靈獸格不分紅", () => {
     invested: 1000,
     xp: 0,
   };
-  expect(landed(save, 20).notice).not.toContain("大股東");
+  expect(landed(save, 4, 4500).notice).toContain(
+    "過路費 NT$4,500（含駐守靈獸 NT$500）（大股東影分走 NT$450）",
+  );
 });
 
 test("抵過路費依市值及代碼順序，只賣必要股數，股票優先於街區及負債", () => {
@@ -398,12 +400,12 @@ test("總資產、評價與二代只帶入玩家持股市值", () => {
     xp: 0,
     invested: 2000,
   };
-  save.chenxi.economy.lots[20] = lot;
+  save.chenxi.economy.lots[4] = lot;
   save.chenxi.districts[1] = { owner: "player", level: 1, invested: 1000 };
   const previous = carryOver(save);
   seed(save, { player: 10, shadow: 500, price: 123 });
   expect(stockValue(save)).toBe(1230);
-  const assets = 123 + 1000 + lotValue(lot) + 1230;
+  const assets = 123 + 1000 + stationValue(lot) + 1230;
   expect(totalAssets(save)).toBe(assets);
   expect(chenxiRating(save).assets).toBe(assets);
   expect(carryOver(save)).toEqual({ ...previous, cash: assets });

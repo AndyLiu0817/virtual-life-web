@@ -135,8 +135,8 @@ export const mapCards = {
     name: "靈獸出走",
     category: "陷害",
     grade: "S",
-    short: "清空靈獸格",
-    description: "指定影一個靈獸格，靈獸被帶走。",
+    short: "帶走駐守靈獸",
+    description: "指定對手一塊街區，帶走駐守在那裡的靈獸。",
   },
   bearrumor: {
     id: "bearrumor",
@@ -191,8 +191,8 @@ export const mapCards = {
     name: "靈獸護符",
     category: "防禦",
     grade: "D",
-    short: "擋收買一次",
-    description: "擋下一次靈獸格被收買。",
+    short: "擋靈獸出走",
+    description: "擋下一次針對你駐守靈獸的「靈獸出走」。",
   },
 } satisfies Record<
   string,

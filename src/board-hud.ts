@@ -132,7 +132,7 @@ export const boardHudMarkup = (
                 ["job", "跳到職業格"],
                 ["buy", "跳到無主街區"],
                 ["rival", "跳到對手街區"],
-                ["rival-lot", "對手靈獸格"],
+                ["rival-lot", "對手駐守靈獸"],
                 ["districts", "示範：街區各狀態"],
                 ["build", "跳到自己的街區"],
                 ["metro", "跳到捷運"],
@@ -394,7 +394,7 @@ export function boardHud(
           save.chenxi.mapCards.rentUp.player && "房租 ×2 待生效",
           last && isMapCardId(last) && `最近出牌：${mapCards[last].name}`,
         ].filter(Boolean);
-        rival.innerHTML = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・靈獸格 ${count(economy.lots)} 塊<span class="hud-rival-cards">${mapCardBack()}影的地圖卡 ${shadow.mapHand.length} 張</span>${states.length ? `<span class="hud-rival-cards">${states.join("・")}</span>` : ""}`;
+        rival.innerHTML = `影：現金 ${chenxiMoney(shadow.cash)}・街區 ${count(districts)} 塊・駐守靈獸 ${count(economy.lots)} 隻<span class="hud-rival-cards">${mapCardBack()}影的地圖卡 ${shadow.mapHand.length} 張</span>${states.length ? `<span class="hud-rival-cards">${states.join("・")}</span>` : ""}`;
       }
       const play = root.querySelector<HTMLButtonElement>("#map-hand")!;
       const armed = root.querySelector<HTMLButtonElement>("#map-armed")!;

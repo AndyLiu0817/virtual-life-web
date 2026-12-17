@@ -55,9 +55,9 @@ it("遭遇池等於可收服的十種野生靈獸，含主力同種", () => {
   const save = city();
   expect([...wildPool].sort()).toEqual([...partyTuning.wildSpecies].sort());
   const reached = new Set<string>();
-  for (const tile of [8, 16, 26, 33, 43, 47, 49, 51, 54]) {
+  for (const tile of [8, 26, 43, 49, 54]) {
     for (let index = 0; index < 100; index++) {
-      const draws = [0.5, 0, index / 100];
+      const draws = [0.5, 0.5, 0, index / 100];
       const enemy = encounter({ ...save, boardTile: tile }, () =>
         draws.shift()!,
       );
@@ -66,11 +66,11 @@ it("遭遇池等於可收服的十種野生靈獸，含主力同種", () => {
     }
   }
   expect([...reached].sort()).toEqual([...wildPool].sort());
-  const draws = [0.5, 0, 0];
+  const draws = [0.5, 0.5, 0, 0];
   expect(
-    encounter({ ...save, boardTile: 33 }, () => draws.shift()!).species,
+    encounter({ ...save, boardTile: 54 }, () => draws.shift()!).species,
   ).toBe(save.chenxi.beast?.species);
-  for (const species of ["xishu", "lieleng", "zhangmu"] as const) {
+  for (const species of ["lieleng", "zhangmu"] as const) {
     expect(isWildCapturable(species)).toBe(false);
     expect(rollCapture(save, species, 2, () => 0).save).toBe(save);
   }

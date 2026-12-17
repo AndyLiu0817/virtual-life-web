@@ -57,8 +57,8 @@ function fixture(by: CardSide, id: TrapId) {
   };
   save.chenxi.districts = { 1: property("player"), 4: property("shadow") };
   save.chenxi.economy.lots = {
-    20: lot("player"),
-    29: { ...lot("shadow"), id: "b29" },
+    1: lot("player"),
+    4: { ...lot("shadow"), id: "b29" },
   };
   return setHand(setHand(save, by, [id, "swiftshoes"]), opposite(by), [
     "swiftshoes",
@@ -105,7 +105,7 @@ for (const by of ["player", "shadow"] as const) {
     { id: "lost" },
     { id: "audit" },
     { id: "poach" },
-    { id: "beastaway", target: by === "player" ? 29 : 20 },
+    { id: "beastaway", target: by === "player" ? 4 : 1 },
     { id: "bearrumor", target: stockIds[0] },
   ];
   test.each(cases)(`${by} $id 被已張開的防護罩擋下`, (play) => {
@@ -257,7 +257,7 @@ for (const by of ["player", "shadow"] as const) {
     ],
     [
       "beastaway",
-      "對方沒有靈獸格",
+      "對方沒有駐守靈獸",
       (s: ReturnType<typeof fixture>) => {
         s.chenxi.economy.lots = {};
       },
@@ -314,12 +314,12 @@ test("漲房租與壟斷相乘，只消耗一次並保留另一方向", () => {
     true,
   );
   const first = settleRivalToll(save, 4);
-  expect(first.amount).toBe(16000);
+  expect(first.amount).toBe(16800);
   expect(first.save.chenxi.mapCards.rentUp).toEqual({
     player: false,
     shadow: true,
   });
-  expect(settleRivalToll(first.save, 4).amount).toBe(8000);
+  expect(settleRivalToll(first.save, 4).amount).toBe(8400);
 });
 
 test("挖角四成失敗、查稅上限及利空股價下限", () => {

@@ -1,3 +1,10 @@
+import { captureRate } from "./beast-capture";
+import { isBeastId } from "../data/beasts";
+import {
+  releaseStation,
+  stationedBeast,
+  withDistricts,
+} from "./chenxi-stations";
 import { type BeastId } from "../data/beasts";
 import { districtAt } from "../data/chenxi-board";
 import { districtGuardians } from "../data/chenxi-guardians";
@@ -35,19 +42,48 @@ export function captureGuardian(
   tile: number,
   guardian: GuardianSpec,
   outcome: Outcome | undefined,
+  random = Math.random,
 ) {
   if (outcome !== "win" || save.chenxi.clearedGuardians.includes(tile))
     return null;
 
-  const granted = grantBeast(save, guardian.species, guardian.level);
-  return {
-    ...granted,
-    save: {
-      ...granted.save,
-      chenxi: {
-        ...granted.save.chenxi,
-        clearedGuardians: [...save.chenxi.clearedGuardians, tile],
-      },
+  const cleared = {
+    ...save,
+    chenxi: {
+      ...save.chenxi,
+      clearedGuardians: [...save.chenxi.clearedGuardians, tile],
     },
   };
+  const capture =
+    random() < captureRate(save)
+      ? grantBeast(cleared, guardian.species, guardian.level)
+      : null;
+  return { save: capture?.save ?? cleared, capture };
+}
+
+export function shadowGuardian(save: Save, tile: number) {
+  const station = stationedBeast(save, tile);
+  if (
+    station?.owner !== "shadow" ||
+    !save.chenxi.story.awakened ||
+    !getParty(save.chenxi).length ||
+    !isBeastId(station.species)
+  )
+    return null;
+  return { ...station, species: station.species };
+}
+
+export function captureShadowGuardian(
+  save: Save,
+  tile: number,
+  outcome: Outcome | undefined,
+) {
+  const station = shadowGuardian(save, tile);
+  if (!station || outcome !== "win") return null;
+  const released = releaseStation(save, tile, false);
+  const acquired = withDistricts(released, {
+    ...released.chenxi.districts,
+    [tile]: { ...released.chenxi.districts[tile], owner: "player" },
+  });
+  return grantBeast(acquired, station.species, station.level, station.xp);
 }

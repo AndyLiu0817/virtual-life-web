@@ -27,7 +27,7 @@ export const chenxiMainline = {
     duelScale: { hp: 1.2, attack: 1.1, defense: 1.1, speed: 1 }, // 暫定
     duelCashRate: 0.2, // 暫定：線索拿滿後打贏，拿走影現金的 20%
     lotBeast: "qingmang", // 暫定：雷屬性的青芒
-    lotLevelOffset: -2, // 暫定：靈獸格等級＝對決等級−2，最低 1
+    lotLevelOffset: -2, // 暫定：駐守靈獸等級＝對決等級−2，最低 1
     stepMs: 160, // 暫定：每步動畫時間
   },
   debugCash: 100000, // 除錯「影：現金 ＋100,000」

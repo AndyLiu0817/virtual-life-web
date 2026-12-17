@@ -48,7 +48,13 @@ export function drawChenxiEvent(
       outcome: { kind, story, change: changed.change },
     };
   }
-  const job = jobByName(save.chenxi.job);
+  return applyEventJobBonus(result);
+}
+
+export function applyEventJobBonus<T extends { save: Save }>(
+  result: T,
+): T & { jobBonus?: ValueChange } {
+  const job = jobByName(result.save.chenxi.job);
   const stat =
     job.skill === "事件四維加成" &&
     chenxiEvent.jobStat[job.name as keyof typeof chenxiEvent.jobStat];

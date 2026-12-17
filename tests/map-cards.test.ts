@@ -265,7 +265,7 @@ describe("移動卡", () => {
       true,
     );
     expect(finishChenxiTurn(pending).chenxi.mapCards.extraRoll).toBe(false);
-    expect(jobDestinations).toEqual([2, 12, 24, 39]);
+    expect(jobDestinations).toEqual([2, 12, 24, 29, 39]);
     expect(playMapCard(save, { id: "backdoor", tile: 11 })).toBe(save);
     expect(
       playMapCard(save, { id: "backdoor", tile: 12 }).chenxi.mapHand,

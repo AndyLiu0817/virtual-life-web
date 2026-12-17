@@ -34,6 +34,14 @@ const finishBattle = (page: Page) =>
 async function menu(page: Page, option: string) {
   const trigger = page.locator("[aria-controls=hud-menu]:visible").first();
   await trigger.click();
+  if (option === "平常戰")
+    await page.evaluate(() => {
+      const random = Math.random;
+      Math.random = () => {
+        Math.random = random;
+        return 0.5;
+      };
+    });
   await page.getByRole("button", { name: option, exact: true }).click();
 }
 
@@ -164,7 +172,17 @@ for (const [direction, viewport] of [
         /mine-lv1/,
       );
       await confirm(page);
+      const station = page.getByRole("dialog", {
+        name: "派駐靈獸・晨光西町一",
+        exact: true,
+      });
+      await page
+        .getByRole("dialog", { name: "派駐靈獸", exact: true })
+        .getByRole("button", { name: "知道了" })
+        .click();
+      await station.getByRole("button", { name: "不換" }).click();
       await menu(page, "跳到自己的街區");
+      await station.getByRole("button", { name: "不換" }).click();
       await expect(prompt(page)).toContainText("加蓋需要 20,000 元");
       await capture("08-upgrade-district");
       await page.getByRole("button", { name: "加蓋", exact: true }).click();
@@ -942,6 +960,7 @@ for (const [direction, viewport] of [
         "靈獸經驗+22",
         "靈獸升級爍芯 升到 Lv2",
         "獲得戰鬥卡「暴擊」（D）",
+        "獲得道具卡「順風鞋」（D）",
         "追獵者弱點掌握一個弱點（1／3）",
       ]);
       await checkResult(page, viewport.height);
@@ -1061,12 +1080,8 @@ for (const [direction, viewport] of [
         if (scene === "hunter-shanleng") {
           await page.locator(".hud-menu-trigger").click();
           await page.evaluate(() => {
-            let first = true;
-            Math.random = () => {
-              if (!first) return 0.8;
-              first = false;
-              return 0.4;
-            };
+            const rolls = [0.5, 0.4];
+            Math.random = () => rolls.shift() ?? 0.8;
           });
           await page.getByRole("button", { name: "平常戰" }).click();
         } else await menu(page, "平常戰");
@@ -1316,6 +1331,7 @@ for (const [direction, viewport, rotated] of [
         await expect(page.locator("#roll")).toBeEnabled();
         await capture(page, "04-metro-and-owned");
         await menu(page, "跳到自己的街區");
+        await page.getByRole("button", { name: "不換", exact: true }).click();
         await prompt(page).getByRole("button", { name: "放棄" }).click();
         await expect(page.locator("#roll")).toBeEnabled();
         await capture(page, "05-pawn-on-district");

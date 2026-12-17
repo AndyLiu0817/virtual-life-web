@@ -8,7 +8,7 @@ import {
   partyBeastSchema,
 } from "./beast-party-schema";
 import { heroMaxHp } from "./chenxi-gear";
-import { chenxiBoard } from "../data/chenxi-board";
+import { chenxiBoard, districtAt } from "../data/chenxi-board";
 import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
 import { snapshotStage } from "./main-story";
@@ -218,6 +218,12 @@ const saveFields = z.object({
     .default([]),
   chenxi: z
     .object({
+      lifeEffects: z
+        .object({
+          skipTurn: z.boolean().default(false),
+          doubleSalary: z.boolean().default(false),
+        })
+        .prefault({}),
       lastGame: z.enum(cityMinigameIds).optional(),
       beast: partyBeastSchema
         .nullable()
@@ -299,6 +305,28 @@ const saveSchema = saveWithSnapshots
         .find(({ id }) => id === "gsat" || id === "universityEntrance");
       if (lastMajor?.id === "gsat") snapshot.examResultPending = false;
       snapshot.chenxi = normalizeBeasts(snapshot.chenxi);
+      const { economy, districts } = snapshot.chenxi;
+      for (const [
+        key,
+        { id, species, level, xp, owner, invested },
+      ] of Object.entries(economy.lots)) {
+        const tile = Number(key);
+        const district = districtAt(tile);
+        if (
+          district &&
+          districts[key]?.owner === owner &&
+          species !== "xishu"
+        ) {
+          economy.lots[key].invested = 0;
+          continue;
+        }
+        delete economy.lots[key];
+        delete economy.gear.beastEquipped[id];
+        if (owner === "player") {
+          economy.beastHouse.push({ id, species, level, xp });
+          if (!district) snapshot.cash += invested;
+        }
+      }
       if (snapshot.chenxi.hp !== null)
         snapshot.chenxi.hp = Math.min(snapshot.chenxi.hp, heroMaxHp(snapshot));
     }
