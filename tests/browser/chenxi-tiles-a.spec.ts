@@ -298,16 +298,30 @@ for (const [orientation, viewport] of [
     });
 
     test("正式遊戲沒有除錯跳格與領取按鈕", async ({ page }) => {
-      await load(page, { ...city, boardTile: 18 }, 0, false);
+      await load(
+        page,
+        {
+          ...city,
+          boardTile: 2,
+          chenxi: {
+            ...city.chenxi,
+            districts: { 4: { owner: "player", level: 1, invested: 20000 } },
+          },
+        },
+        0,
+        false,
+      );
       expect(
         await page.evaluate(() => (window as DebugWindow).__chenxiJump),
       ).toBeUndefined();
       await page.locator("#roll").click();
-      await expect(page.locator(".board-dialog[open]")).toContainText(
-        "靈獸之家目前沒有可以放置的靈獸",
-      );
+      const station = dialog(page, "派駐靈獸・晨光西町二");
+      await expect(station).toContainText("目前沒有駐守靈獸");
+      await expect(station.getByRole("button")).toHaveCount(1);
       await expect(by(page, "（除錯）領取 2 隻備用靈獸")).toHaveCount(0);
-      await by(page, "確定").click();
+      await by(page, "不換").click();
+      await by(page, "放棄").click();
+      await expect(page.locator("#roll")).toBeEnabled();
     });
   });
 }
