@@ -569,7 +569,7 @@ export function bindChenxiTurns(
     if (payment.amount) {
       await prompt(
         `${name}・過路費`,
-        `這塊街區是${ownerName}的，過路費 NT$${payment.amount.toLocaleString("zh-TW")}${bonus ? `（含駐守靈獸 ${money(bonus)}）` : ""}。`,
+        `這塊街區是${ownerName}的，過路費 NT$${payment.amount.toLocaleString("zh-TW")}${bonus ? `（含駐守靈獸 ${chenxiMoney(bonus)}）` : ""}。`,
         undefined,
         "block",
       );

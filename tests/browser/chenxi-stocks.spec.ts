@@ -293,7 +293,7 @@ for (const viewport of [
       await expect(stockButton(page)).toBeDisabled();
       const event = page.locator(".event-dialog[open]");
       await expect(event).toContainText("人生無常");
-      await expect(event).toContainText("晨光西町股價 100 → 120");
+      await expect(event).toContainText("晨光西町股價 NT$100 → NT$120");
       await expect(stockButton(page)).toBeDisabled();
       expect((await saved(page)).chenxi.stocks.market.chenguang.price).toBe(
         120,

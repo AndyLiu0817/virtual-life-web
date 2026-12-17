@@ -426,7 +426,7 @@ export function shadowTurn(
     save: settled,
     dice: values,
     path,
-    duel: canDuelShadow(settled),
+    duel: settled.chenxi.shadow.tile === tile && canDuelShadow(settled),
     rested: false,
   };
 }

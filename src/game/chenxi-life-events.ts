@@ -14,6 +14,7 @@ import {
   type LifeEvent,
 } from "../data/chenxi-life-events";
 import { stockIds, stocks, type StockId } from "../data/chenxi-stocks";
+import { chenxiMoney } from "../data/chenxi-story";
 import { walkStep } from "./board";
 import { beastLabel, getParty, replaceBeast } from "./beast-party";
 import { levelUpBeast, type BeastLevelUp } from "./beast-growth";
@@ -210,7 +211,7 @@ export function applyLifeEvent(
       const price = result.save.chenxi.stocks.market[id].price;
       add(
         "city",
-        `${stocks.find((stock) => stock.id === id)!.name}股價 ${signed(oldPrice)} → ${signed(price)}`,
+        `${stocks.find((stock) => stock.id === id)!.name}股價 ${chenxiMoney(oldPrice)} → ${chenxiMoney(price)}`,
       );
     }
   }

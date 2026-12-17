@@ -409,6 +409,9 @@ for (const side of ["player", "shadow"] as const) {
           const paid = paySalary(save);
           expect(paid.gross).toBe(salary(save) * 2);
           expect(paid.save.chenxi.lifeEffects.doubleSalary).toBe(false);
+          const bonus = paySalary(save, salary(save));
+          expect(bonus.gross).toBe(salary(save));
+          expect(bonus.save.chenxi.lifeEffects.doubleSalary).toBe(true);
         } else {
           const paid = shadowTurn(
             {

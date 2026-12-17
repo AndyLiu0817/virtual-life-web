@@ -279,7 +279,7 @@ export async function showBeastGrowth(
   app: HTMLElement,
   save: Save,
   growth: BeastLevelUp,
-  source: "battle" | "start" | "lot" | "debug" | "event",
+  source: "battle" | "start" | "debug" | "event",
 ) {
   const { beast, fromLevel, toLevel, evolutions } = growth;
   if (fromLevel === toLevel || !isBeastId(beast.species)) return;
@@ -304,12 +304,7 @@ export async function showBeastGrowth(
   if (source === "battle") return;
   const { name, element } = beastStats(beast.species, toLevel);
   const { dialog, open, closed } = cityDialog(app, "靈獸升級", "beast-levelup");
-  const heading =
-    source === "lot"
-      ? "投資成功"
-      : source === "start"
-        ? "經過起點"
-        : "靈獸升級";
+  const heading = source === "start" ? "經過起點" : "靈獸升級";
   dialog.innerHTML = `<div class="beast-levelup-sparkle" aria-hidden="true"></div>
     <div class="beast-levelup-copy"><h2>${heading}</h2><p>${name} 升到 Lv${toLevel}</p></div>
     <form method="dialog"><button autofocus>確定</button></form>`;

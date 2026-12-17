@@ -141,10 +141,11 @@ export function salary(save: Save) {
   );
 }
 
-export function paySalary(save: Save, gross = salary(save)) {
+export function paySalary(save: Save, bonus?: number) {
   const { chenxi } = save;
-  if (chenxi.lifeEffects.doubleSalary)
-    gross *= lifeEventTuning.salaryMultiplier;
+  const doubled = bonus === undefined && chenxi.lifeEffects.doubleSalary;
+  const gross =
+    bonus ?? salary(save) * (doubled ? lifeEventTuning.salaryMultiplier : 1);
   const multiplier = chenxi.job === "會計師" ? 1.2 : 1;
   const withheld = Math.min(gross, Math.ceil(chenxi.debt / multiplier));
   const repaid = Math.min(chenxi.debt, Math.floor(withheld * multiplier));
@@ -158,7 +159,9 @@ export function paySalary(save: Save, gross = salary(save)) {
       chenxi: {
         ...chenxi,
         debt: chenxi.debt - repaid,
-        lifeEffects: { ...chenxi.lifeEffects, doubleSalary: false },
+        lifeEffects: doubled
+          ? { ...chenxi.lifeEffects, doubleSalary: false }
+          : chenxi.lifeEffects,
       },
     },
   };
