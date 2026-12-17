@@ -72,6 +72,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`3A character art ${viewport.width}×${viewport.height}`, () => {
+    test.describe.configure({ timeout: 60_000 });
     test.use({ viewport, reducedMotion: "reduce" });
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {

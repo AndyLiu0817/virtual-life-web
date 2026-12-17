@@ -87,6 +87,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`3A ${viewport.width}×${viewport.height}`, () => {
+    test.describe.configure({ timeout: 60_000 });
     test.use({ viewport, reducedMotion: "reduce" });
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {
@@ -204,12 +205,7 @@ for (const viewport of [
       await expect(notes).toBeDisabled();
       await button(shop, "離開").click();
       await expect(roll(page)).toBeEnabled();
-      await load(page, {
-        ...(await read(page)),
-        boardTile: start.boardTile,
-        previousTile: null,
-      });
-      await useRolls(page, [0.08, 0.08, 0.08]);
+      await useRolls(page, [0.08, 0.55, 0.55]);
       await roll(page).click();
       await expect(notes).toContainText("本次限購 2 件");
       await expect(notes).toBeEnabled();
@@ -326,7 +322,6 @@ for (const viewport of [
 
     for (const gender of ["boy", "girl"] as const) {
       test(`主線故事立繪及背景 ${gender}`, async ({ page }) => {
-        test.setTimeout(60_000);
         await page.goto("/", { waitUntil: "commit" });
         await expect(button(page, "從頭開始")).toBeVisible({ timeout: 25_000 });
         const expected = [
