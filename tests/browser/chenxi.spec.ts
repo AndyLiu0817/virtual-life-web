@@ -37,10 +37,8 @@ async function menu(page: Page, option: string) {
   if (option === "平常戰")
     await page.evaluate(() => {
       const random = Math.random;
-      Math.random = () => {
-        Math.random = random;
-        return 0.5;
-      };
+      const encounterRolls = [0.5];
+      Math.random = () => encounterRolls.shift() ?? random();
     });
   await page.getByRole("button", { name: option, exact: true }).click();
 }

@@ -70,10 +70,8 @@ async function menu(page: Page, label: string) {
   if (label === "平常戰")
     await page.evaluate(() => {
       const random = Math.random;
-      Math.random = () => {
-        Math.random = random;
-        return 0.5;
-      };
+      const encounterRolls = [0.5];
+      Math.random = () => encounterRolls.shift() ?? random();
     });
   await entry.click();
 }

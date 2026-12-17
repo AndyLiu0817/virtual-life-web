@@ -81,10 +81,8 @@ export async function fight(
       debug.__chenxiBeasts.setWild(species ? { species, level } : null);
       if (!species) {
         const previous = Math.random;
-        Math.random = () => {
-          Math.random = previous;
-          return 0.5;
-        };
+        const encounterRolls = [0.5];
+        Math.random = () => encounterRolls.shift() ?? previous();
       }
       debug.__chenxiBeasts.setCaptureRandom([random]);
       void debug.__chenxiJump(8);
