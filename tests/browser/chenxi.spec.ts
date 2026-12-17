@@ -302,7 +302,7 @@ for (const [direction, viewport] of [
 
     for (const [route, destination, notice] of [
       ["主環", 15, "晨曦道具店"],
-      ["捷徑", 50, "電梯裡的稱讚"],
+      ["捷徑", 50, "網紅來朝聖"],
     ] as const) {
       test(`經過第 13 格選${route}，只觸發落地格`, async ({ page }, info) => {
         // Dice 2 + 2 from 11: one step to the fork, then three on the chosen route.
@@ -369,6 +369,10 @@ for (const [direction, viewport] of [
         const choice = choices.getByRole("button", {
           name: new RegExp(`^${route}`),
         });
+        if (route === "捷徑")
+          await page.evaluate(() => {
+            Math.random = () => 0.39;
+          });
         if (direction === "portrait") await choice.tap();
         else await choice.click();
         const landing =
