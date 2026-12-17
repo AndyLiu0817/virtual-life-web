@@ -232,7 +232,6 @@ export function taxiRoute(state: Taxi, node: number) {
   if (state.path.length > 1 && state.path[state.path.length - 2] === node) {
     state.path.pop();
   } else if (
-    !state.path.includes(node) &&
     state.edges.some(([a, b]) => edgeKey(a, b) === edgeKey(head, node))
   ) {
     state.path.push(node);

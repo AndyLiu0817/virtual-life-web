@@ -248,6 +248,29 @@ it("計程車兩張圖都有六段以上的最短路與全程暢通的路，三�
   expect(tripPoints(path, 6, { [edgeKey(2, 3)]: "construction" })).toBe(1);
 });
 
+it("計程車可沿相鄰路口繞行，拖回前一點會撤銷一段", () => {
+  let run: Run<"taxi"> = {
+    ...start("taxi"),
+    start: 0,
+    goal: 4,
+    path: [0],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [2, 4],
+    ],
+  };
+  expect(input(run, { kind: "route", node: 4 }).path).toEqual([0]);
+  for (const node of [1, 2, 0]) run = input(run, { kind: "route", node });
+  expect(run.path).toEqual([0, 1, 2, 0]);
+  run = input(run, { kind: "route", node: 2 });
+  expect(run.path).toEqual([0, 1, 2]);
+  expect(input(run, { kind: "depart", canceled: false }).path).toEqual([0]);
+  run = input(run, { kind: "route", node: 4 });
+  expect(input(run, { kind: "depart", canceled: false }).driving).toBe(true);
+});
+
 it("擦窗累積擦拭距離、補貨，且掉落物只在按住時扣一次", () => {
   let run = start("window");
   run.dirt = [{ x: 0.5, y: 0.5, sprite: 1, rubbed: 0 }];
