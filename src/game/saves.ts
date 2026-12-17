@@ -1,3 +1,4 @@
+import { cityMinigameIds } from "../data/chenxi-city-minigames";
 import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
 import { stockDefaults, stocksSchema } from "./chenxi-stock-schema";
 import { economySchema, economyDefaults } from "./chenxi-economy-schema";
@@ -78,6 +79,7 @@ const tutorialSchema = z.object({
   cityJob: z.boolean().default(false),
   cityBattle: z.boolean().default(false),
   cityLot: z.boolean().default(false),
+  cityGame: z.boolean().default(false),
   cityDistrict: z.boolean().default(false),
   cityMapCard: z.boolean().default(false),
   cityStock: z.boolean().default(false),
@@ -194,6 +196,7 @@ const saveFields = z.object({
     .default([]),
   chenxi: z
     .object({
+      lastGame: z.enum(cityMinigameIds).optional(),
       beast: partyBeastSchema
         .nullable()
         .default(null)

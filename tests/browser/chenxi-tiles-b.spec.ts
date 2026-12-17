@@ -545,7 +545,8 @@ for (const viewport of [
           chenxi: { hand: ready.chenxi.hand },
         });
 
-      await jump(page, commuteRush.tiles[1]);
+      await page.locator("[aria-controls=hud-menu]:visible").first().click();
+      await page.locator('[data-chenxi-debug="minigame-commute"]').click();
       await start(page);
       await page.clock.runFor(2600);
       const road = game(page).locator(".commute-road");

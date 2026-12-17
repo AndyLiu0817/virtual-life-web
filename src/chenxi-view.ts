@@ -1,3 +1,5 @@
+import { cityMinigameIds } from "./data/chenxi-city-minigames";
+import { playCityGame } from "./chenxi-tiles/handlers/game";
 import { cityChoice } from "./chenxi-tiles/dialog";
 import { cityTutorial } from "./data/tutorial";
 import {
@@ -747,6 +749,7 @@ export function bindChenxiTurns(
     const handler = chenxiTileHandlers.get(kind);
     if (handler) {
       if (kind === "lot") await explain("cityLot");
+      if (kind === "game") await explain("cityGame");
       await handler.play({
         app,
         tile,
@@ -1289,6 +1292,16 @@ export function bindChenxiTurns(
     for (const button of app.querySelectorAll<HTMLButtonElement>(
       "[data-chenxi-debug]",
     )) {
+      const game = cityMinigameIds.find(
+        (id) => button.dataset.chenxiDebug === `minigame-${id}`,
+      );
+      if (game) {
+        button.onclick = () =>
+          void run(() => playCityGame(game, { app, getSave, commit }), false, {
+            showNotice: false,
+          });
+        continue;
+      }
       const action = debugActions[button.dataset.chenxiDebug!];
       if (action) {
         button.onclick = () => void action();

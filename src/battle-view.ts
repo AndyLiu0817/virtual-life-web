@@ -1,3 +1,4 @@
+import shadowStand from "../art/battle/ying/ying_battle_stand_facing_right.webp";
 import { gradeBadge } from "./card-grade-view";
 import { mapCardFace } from "./map-card-face";
 import { drawnCard, drawnCardName, type CardDraw } from "./game/card-draw";
@@ -386,6 +387,7 @@ function renderBattle(
         </header>
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
+            ${owner === "影" ? `<div class="battle-actor battle-shadow-owner" aria-label="影"><img src="${shadowStand}" alt="影"></div>` : ""}
             <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
               <div class="battle-actor-visual">${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames, shadowArt) : icon(enemy.element)}</div>
               <small>${enemyName}</small><div class="battle-hits"></div>

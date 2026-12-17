@@ -466,6 +466,43 @@ for (const [orientation, viewport] of [
       await expect(
         page.locator('.battle-opponent[data-owner="影"] img[alt="閃稜"]'),
       ).toBeVisible();
+      const shadow = page.locator('.battle-shadow-owner img[alt="影"]');
+      await expect(shadow).toBeVisible();
+      await expect
+        .poll(() =>
+          shadow.evaluate((img: HTMLImageElement) => img.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      const shadowBox = (await shadow.boundingBox())!;
+      const beastBox = (await page.locator(".battle-opponent").boundingBox())!;
+      const heroBox = (await page.locator(".battle-hero-stand").boundingBox())!;
+      expect(shadowBox.x).toBeGreaterThanOrEqual(0);
+      expect(shadowBox.x + shadowBox.width / 2).toBeLessThan(
+        beastBox.x + beastBox.width / 2,
+      );
+      expect(Math.abs(shadowBox.height - heroBox.height)).toBeLessThanOrEqual(
+        1,
+      );
+      if (orientation === "portrait") {
+        for (const selector of [
+          ".battle-enemy hgroup",
+          ".battle-enemy .battle-hp-track",
+          ".battle-opponent small",
+        ]) {
+          const label = (await page.locator(selector).boundingBox())!;
+          const overlap =
+            shadowBox.x < label.x + label.width &&
+            shadowBox.x + shadowBox.width > label.x &&
+            shadowBox.y < label.y + label.height &&
+            shadowBox.y + shadowBox.height > label.y;
+          expect(overlap, selector).toBe(false);
+        }
+      }
+      if (process.env.CHENXI_BATCH2_SCREENSHOTS) {
+        await page.screenshot({
+          path: `${process.env.CHENXI_BATCH2_SCREENSHOTS}/${viewport.width}x${viewport.height}-ying.png`,
+        });
+      }
       await capture(page, "12-墨環對決");
       await choice(page, "自動結束").click();
       await finishBattle(page, "戰鬥勝利");

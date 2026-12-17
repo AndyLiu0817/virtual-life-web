@@ -523,10 +523,8 @@ test("存檔預覽、告白與打卡衝刺使用目前職業", async ({ page }) 
   await love.getByRole("button", { name: "約會", exact: true }).click();
   await decoded(love.getByRole("img", { name: "主角" }), portrait);
   await love.getByRole("button", { name: "確定", exact: true }).click();
-  await jumpPolishTile(
-    page,
-    chenxiBoard.tiles.findIndex(({ kind }) => kind === "game"),
-  );
+  await page.locator("[aria-controls=hud-menu]:visible").first().click();
+  await page.locator('[data-chenxi-debug="minigame-commute"]').click();
   const commute = page.locator(".chenxi-commute");
   await commute.getByRole("button", { name: "開始", exact: true }).click();
   await decoded(
