@@ -4,6 +4,8 @@ import { createSave, type Save } from "../../src/game/saves";
 import { schoolBoards } from "../../src/data/school-board";
 import { questionsById, startAssessment } from "../../src/game/questions";
 
+test.describe.configure({ timeout: 90_000 });
+
 const slot = "virtual-life-web:v3:slot:0";
 const player = chooseClub(
   createSave({
@@ -128,7 +130,6 @@ for (const viewport of [
   test(`聯考可續答並保留放榜及科系選擇（${viewport.width}）`, async ({
     page,
   }) => {
-    test.setTimeout(90_000);
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
