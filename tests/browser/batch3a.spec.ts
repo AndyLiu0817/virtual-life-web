@@ -365,6 +365,13 @@ for (const viewport of [
                 background.evaluate((img: HTMLImageElement) => img.currentSrc),
               )
               .toContain(`${bg}_${sex}_${size}.jpg`);
+          } else if (fragment.scene === "worldmap") {
+            const size = viewport.width === 390 ? "portrait" : "1280";
+            await expect
+              .poll(() =>
+                background.evaluate((img: HTMLImageElement) => img.currentSrc),
+              )
+              .toContain(`cg_world_map_${size}.jpg`);
           } else {
             await expect(background).toHaveAttribute(
               "src",

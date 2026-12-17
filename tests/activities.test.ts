@@ -184,7 +184,10 @@ it("可匯回社團經歷、分數、項目、場次、名次和作答時間", (
       elapsedMs: 1234,
     },
   ]);
-  expect(nextMatch(restored, "tile")).toBeUndefined();
+  expect(nextMatch(restored, "tile")).toEqual({
+    stage: "junior",
+    matchNumber: 2,
+  });
 });
 
 it("搶答同分用時短者優先，抽十題且無輔助，穿搭加分每場重洗", () => {

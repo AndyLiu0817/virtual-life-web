@@ -954,6 +954,7 @@
 }
 
 .hud-major {
+  grid-column: 1 / -1;
   font-size: 0.8rem;
   line-height: 1.2;
   overflow-wrap: anywhere;

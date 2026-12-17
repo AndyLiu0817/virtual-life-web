@@ -75,7 +75,6 @@ export const boardHudMarkup = (
         <h2 id="character-name"></h2>
         <span class="hud-stage"></span>
         <span class="hud-date"></span>
-        <span class="hud-major" hidden></span>
       </div>
     </header>
     <dl class="hud-stats" aria-label="四維">
@@ -93,6 +92,7 @@ export const boardHudMarkup = (
       <div class="hud-cash"><dt>現金</dt><dd><span class="hud-value"></span></dd></div>
       <div class="hud-turn"><dt>回合</dt><dd></dd></div>
     </dl>
+    <span class="hud-major" hidden></span>
     ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
     <div class="hud-attached" hidden>
       <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
