@@ -304,6 +304,12 @@ dialog.story-black {
   .story-junior-opening .story-stage {
     height: clamp(150px, 29dvh, 275px);
   }
+  .story-stage[data-scene="graduation_nograndpa"] {
+    height: clamp(180px, 32dvh, 300px);
+  }
+  .story-stage[data-scene="graduation_nograndpa"] .event-background {
+    object-position: center 42%;
+  }
   .story-stage,
   .story-stage[data-scene="graduation"] {
     height: clamp(180px, 33dvh, 300px);
