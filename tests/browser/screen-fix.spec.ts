@@ -29,7 +29,7 @@ const city = experiencedCity({
   education: "university",
   ending: "universityGraduate",
 });
-const start = (page: Page) => page.getByRole("button", { name: "開始新人生" });
+const start = (page: Page) => page.getByRole("button", { name: "從頭開始" });
 const resume = (page: Page) => page.getByRole("button", { name: "繼續遊戲" });
 const extras = (page: Page) => page.locator(".title-extras summary");
 const roll = (page: Page) => page.locator("#roll");

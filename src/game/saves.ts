@@ -25,7 +25,8 @@ import {
 import { clubStages } from "./clubs";
 import { contestEventIds } from "./contests";
 import { minigameIds, minigameTiers } from "./minigames";
-import { allowsAssists, attemptSchema } from "./questions";
+import { attemptSchema, examPlans, type Attempt } from "./questions";
+import { entranceSubjects, majorIds } from "../data/majors";
 
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
@@ -113,10 +114,31 @@ const saveFields = z.object({
   hiddenJobUnlock: z.boolean(),
   exams: z.array(z.object({ id: z.string(), correct: count })),
   seenQuestionIds: z.array(z.string()).default([]),
+  entranceScores: z
+    .record(z.enum(entranceSubjects), count.max(100))
+    .nullable()
+    .default(null),
+  major: z.enum(majorIds).nullable().default(null),
+  majorSkillYear: count.nullable().default(null),
+  schoolLastGame: z
+    .partialRecord(
+      z.enum(["junior", "high", "university"]),
+      z.enum(minigameIds),
+    )
+    .default({}),
   entranceAttempt: attemptSchema
+    .transform((attempt): Attempt | null =>
+      attempt.kind === "gsat" ||
+      (attempt.kind === "universityEntrance" &&
+        attempt.items.length !== examPlans.universityEntrance.length)
+        ? null
+        : (attempt as Attempt),
+    )
     .refine(
-      ({ kind, items }) =>
-        allowsAssists(kind) && items.some(({ answer }) => answer === null),
+      (attempt) =>
+        attempt === null ||
+        (attempt.kind === "universityEntrance" &&
+          attempt.items.some(({ answer }) => answer === null)),
     )
     .nullable()
     .default(null),
@@ -272,6 +294,10 @@ const saveSchema = saveWithSnapshots
       ...Object.values(save.stageSnapshots),
     ]) {
       if (!snapshot) continue;
+      const lastMajor = [...snapshot.exams]
+        .reverse()
+        .find(({ id }) => id === "gsat" || id === "universityEntrance");
+      if (lastMajor?.id === "gsat") snapshot.examResultPending = false;
       snapshot.chenxi = normalizeBeasts(snapshot.chenxi);
       if (snapshot.chenxi.hp !== null)
         snapshot.chenxi.hp = Math.min(snapshot.chenxi.hp, heroMaxHp(snapshot));

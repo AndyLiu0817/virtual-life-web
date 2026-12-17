@@ -92,7 +92,7 @@ for (const [direction, width, height] of [
 
     test("新人生只播放國中首段，本局與畫廊都收錄", async ({ page }) => {
       await page.goto("/");
-      await page.getByRole("button", { name: "開始新人生" }).click();
+      await page.getByRole("button", { name: "從頭開始" }).click();
       await page.getByLabel("名字").fill("安安");
       await expect(page.locator(".hero-options img").nth(0)).toHaveAttribute(
         "src",

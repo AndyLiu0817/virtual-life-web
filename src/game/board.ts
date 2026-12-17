@@ -1,10 +1,26 @@
+import { majorTuning, turnaroundCash } from "../data/majors";
 import type { Board } from "../data/junior";
 import { nextDeity } from "./deities";
 import type { Save } from "./saves";
 
 export const diceCount = (save: Save) => (save.retrogradeTurns > 0 ? 1 : 2);
-export const rollDice = (count: number, random = Math.random) =>
-  Array.from({ length: count }, () => 1 + Math.floor(random() * 6));
+export const rollDice = (
+  count: number,
+  random = Math.random,
+  [min, max]: readonly [number, number] = [1, 6],
+) =>
+  Array.from(
+    { length: count },
+    () => min + Math.floor(random() * (max - min + 1)),
+  );
+
+export function turnaroundBonus(save: Save) {
+  return save.turnaroundTurns > 0
+    ? { ...save, cash: save.cash + turnaroundCash }
+    : save;
+}
+
+export const turnaroundNotice = `否極泰來・現金 ＋${turnaroundCash.toLocaleString("zh-TW")} 元`;
 
 export function beforeRoll(save: Save, random = Math.random) {
   if (random() >= 0.05) return { save, notice: "" };
@@ -51,7 +67,11 @@ export function directions(board: Board, save: Save) {
 
 export function walkStep(board: Board, save: Save, steps: number) {
   const tile = save.nextTile ?? directions(board, save)[0];
-  const reward = tile === board.start ? (steps === 1 ? 1000 : 200) : 0;
+  const baseReward = tile === board.start ? (steps === 1 ? 1000 : 200) : 0;
+  const reward =
+    save.stage === "university" && save.major === "business"
+      ? Math.round(baseReward * majorTuning.businessCash)
+      : baseReward;
   return {
     save: {
       ...save,

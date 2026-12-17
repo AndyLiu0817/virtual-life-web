@@ -1,5 +1,8 @@
+import type { MajorId } from "../data/majors";
+import { qualifyingMajors } from "./majors";
+export { universityYear } from "./majors";
 import { schoolBoards } from "../data/school-board";
-import { passesExam, scoreAttempt, type Attempt } from "./questions";
+import { scoreEntrance, scoreAttempt, type Attempt } from "./questions";
 import type { Save } from "./saves";
 
 export function enterSchool(save: Save, stage: "high" | "university"): Save {
@@ -11,14 +14,6 @@ export function enterSchool(save: Save, stage: "high" | "university"): Save {
     previousTile: null,
     nextTile: null,
   };
-}
-
-export function gsatDue(save: Save) {
-  return (
-    save.stage === "high" &&
-    save.turn === 16 &&
-    !save.exams.some(({ id }) => id === "gsat")
-  );
 }
 
 function recordExam(save: Save, attempt: Attempt, correct: number): Save {
@@ -37,41 +32,34 @@ function recordExam(save: Save, attempt: Attempt, correct: number): Save {
   };
 }
 
-export const gsatReward = (correct: number) =>
-  correct >= 9
-    ? { intellect: 45, cash: 1500 }
-    : passesExam(correct)
-      ? { intellect: 30, cash: 800 }
-      : { intellect: 8, cash: 200 };
-
-export function settleGsat(save: Save, attempt: Attempt): Save {
-  if (save.exams.some(({ id }) => id === "gsat")) return save;
-  const correct = scoreAttempt(attempt);
-  const reward = gsatReward(correct);
+export function finishEntrance(save: Save, attempt: Attempt): Save {
   return {
-    ...recordExam(save, attempt, correct),
-    stats: {
-      ...save.stats,
-      intellect: Math.min(9999, save.stats.intellect + reward.intellect),
-    },
-    cash: save.cash + reward.cash,
+    ...recordExam(save, attempt, scoreAttempt(attempt)),
+    education: "high",
+    entranceScores: scoreEntrance(attempt),
   };
 }
 
-export function finishEntrance(save: Save, attempt: Attempt): Save {
-  const correct = scoreAttempt(attempt);
+export function settleEntranceResult(save: Save, major?: MajorId): Save {
+  if (!save.examResultPending || !save.entranceScores) return save;
+  const eligible = qualifyingMajors(save.entranceScores, save.stats);
   const completed = {
-    ...recordExam(save, attempt, correct),
-    education: "high" as const,
+    ...save,
+    examResultPending: false,
+    updatedAt: new Date().toISOString(),
   };
-  return passesExam(correct)
-    ? enterSchool(completed, "university")
-    : {
-        ...completed,
-        stage: "earlyExit",
-        ending: "universityExamFail",
-        hiddenJobUnlock: true,
-      };
+  if (!eligible.length)
+    return {
+      ...completed,
+      stage: "earlyExit",
+      ending: "universityExamFail",
+      hiddenJobUnlock: true,
+    };
+  if (!major || !eligible.includes(major)) return save;
+  return enterSchool(
+    { ...completed, major, majorSkillYear: null },
+    "university",
+  );
 }
 
 export function graduate(save: Save): Save {

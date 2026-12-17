@@ -10,14 +10,12 @@ import {
 } from "../src/chenxi-job-art";
 import { fallbackJob, freshman, jobNames, jobs } from "../src/data/chenxi-jobs";
 
-test("41 個有專屬素材的職業的中文名、素材資料夾、階級與 manifest 一一對應", () => {
-  const names = jobNames.filter(
-    (name) => name !== freshman && name !== fallbackJob,
-  );
-  expect(names).toHaveLength(41);
+test("42 個有專屬素材的職業的中文名、素材資料夾、階級與 manifest 一一對應", () => {
+  const names = jobNames.filter((name) => name !== freshman);
+  expect(names).toHaveLength(42);
   const ids = names.map(jobArtId);
   const folder = new URL("../art/jobs/", import.meta.url);
-  expect(new Set(ids).size).toBe(41);
+  expect(new Set(ids).size).toBe(42);
   expect(ids.sort()).toEqual(
     readdirSync(folder, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
@@ -28,7 +26,7 @@ test("41 個有專屬素材的職業的中文名、素材資料夾、階級與 m
     [...manifest.jobs].sort((a, b) => a.name.localeCompare(b.name)),
   ).toEqual(
     jobs
-      .filter(({ name }) => name !== freshman && name !== fallbackJob)
+      .filter(({ name }) => name !== freshman)
       .map(({ name, tier }) => ({ id: jobArtId(name), name, tier }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
@@ -37,21 +35,33 @@ test("41 個有專屬素材的職業的中文名、素材資料夾、階級與 m
   expect(jobArtId("靈尊")).toBe("lingzun");
 });
 
-test("打工族的圖像、步行影格和特效沿用門市", () => {
-  expect(jobArtId(fallbackJob)).toBe("clerk");
+test("打工族有專屬圖像和步行影格，沒有漂浮特效", () => {
+  expect(jobArtId(fallbackJob)).toBe("parttime");
   for (const gender of ["boy", "girl"] as const) {
-    for (const kind of ["portrait", "stand", "pawn", "pawn-back"] as const)
-      expect(jobArt(fallbackJob, gender, kind)).toEqual(
-        jobArt("門市", gender, kind),
+    for (const kind of ["portrait", "stand", "pawn"] as const)
+      expect(jobArt(fallbackJob, gender, kind)).toEqual({
+        url: `/art/jobs/parttime/${gender}-${kind}.webp?no-inline`,
+        fallback: false,
+      });
+    expect(jobArt(fallbackJob, gender, "pawn-back")).toEqual({
+      ...jobArt(fallbackJob, gender, "pawn"),
+      fallback: true,
+    });
+    const frames = jobWalkFrames(fallbackJob, gender)!;
+    for (const direction of ["front", "back"] as const) {
+      expect(frames[direction]).toEqual(
+        Array.from(
+          { length: 8 },
+          (_, index) =>
+            `/art/jobs/parttime/walk/${gender}-${direction}-${index + 1}.webp?no-inline`,
+        ),
       );
-    expect(jobWalkFrames(fallbackJob, gender)).toEqual(
-      jobWalkFrames("門市", gender),
-    );
+    }
   }
-  expect(jobFx(fallbackJob)).toEqual(jobFx("門市"));
+  expect(jobFx(fallbackJob)).toEqual([]);
 });
 
-test("全部 246 個網址對應實體 WebP，備援使用原有大學美術", () => {
+test("全部 252 個網址對應實體 WebP，備援使用原有大學美術", () => {
   for (const gender of ["boy", "girl"] as const) {
     for (const { id, name } of manifest.jobs) {
       for (const kind of ["portrait", "stand", "pawn"] as const) {

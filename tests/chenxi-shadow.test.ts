@@ -157,6 +157,21 @@ it("領薪、升降級與轉職", () => {
   ).toMatchObject({ cash: 52000, jobLevel: 1, job: "保全" });
 });
 
+it("玩家的科系不會提高影的升職機率", () => {
+  const shadow = withShadow(seed(0), { job: "門市", jobLevel: 2 });
+  const save = { ...shadow, major: "business" as const };
+  for (const [draw, expected] of [
+    [0.74, 2],
+    [0.76, 2],
+    [0.94, 1],
+    [0.96, 1],
+  ]) {
+    expect(
+      shadowTurn(save, [1, 1], () => draw)?.save.chenxi.shadow.jobLevel,
+    ).toBe(expected);
+  }
+});
+
 it("覺醒後經營靈獸格並按價收購", () => {
   const [tile] = chenxiLot.tiles;
   const save = { ...seed(tile - 2, 200000), turn: 20 };

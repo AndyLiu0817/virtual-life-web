@@ -952,3 +952,31 @@
 .stage:has(dialog[open] .activity-options.clubs) .board-controls {
   visibility: hidden;
 }
+
+.hud-major {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#sports-skill {
+  pointer-events: auto;
+  min-height: 44px;
+  padding-inline: 0.45rem;
+}
+[data-board-stage="university"] .hud-turn dt {
+  display: none;
+}
+@media (orientation: landscape) {
+  [data-board-stage="university"] .hud-turn dd {
+    font-size: clamp(0.95rem, 2vw, 1.35rem);
+  }
+}
+@media (orientation: portrait) {
+  [data-board-stage="university"] .hud-turn {
+    grid-column: 8 / -1;
+  }
+  [data-board-stage="university"] .hud-attached {
+    grid-column: 5 / 8;
+  }
+}

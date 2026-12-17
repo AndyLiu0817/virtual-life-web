@@ -386,7 +386,7 @@ test("dice disables through pawn movement and the landing popup", async ({
     dialog.getByRole("heading", { name: "小考", exact: true }),
   ).toBeVisible();
   await expect(roll).toBeDisabled();
-  for (let question = 0; question < 5; question++) {
+  for (let question = 0; question < 3; question++) {
     await dialog.locator(".assessment-option").first().click();
   }
   await dialog.getByRole("button", { name: "確定", exact: true }).click();
@@ -427,6 +427,7 @@ test("mounted HUD updates avatars, grade, targets and value motion", async ({
             ".hud-avatar-desktop .hud-hero",
           )!.src,
           stageLabel: fixture.querySelector(".hud-stage")!.textContent,
+          turnLabel: fixture.querySelector(".hud-turn dd")!.textContent,
           target: meter.getAttribute("aria-valuemax"),
           now: meter.getAttribute("aria-valuenow"),
           over: meter.getAttribute("data-over"),
@@ -440,9 +441,11 @@ test("mounted HUD updates avatars, grade, targets and value motion", async ({
     ["boy-junior", "國中 2 年級", "200"],
     ["girl-junior", "國中 2 年級", "200"],
     ["boy-high", "高中 1 年級", "350"],
-    ["girl-uni", "大學 1 年級", "500"],
+    ["girl-uni", "大學", "500"],
   ].entries()) {
     expect(results[index].avatar).toMatch(`avatar-${stage}-256.webp`);
+    if (stage === "girl-uni")
+      expect(results[index].turnLabel).toBe("大二・第 6／15 回合");
     expect(results[index]).toMatchObject({
       stageLabel: label,
       target,

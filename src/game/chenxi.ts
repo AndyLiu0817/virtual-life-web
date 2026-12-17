@@ -1,3 +1,4 @@
+import { majorTuning } from "../data/majors";
 import { closedDistrict, districtCharge } from "./map-card-state";
 import { drawMapCard, grantCard } from "./card-draw";
 import { mapCardsDefaults } from "./map-card-schema";
@@ -155,16 +156,23 @@ export function paySalary(save: Save, gross = salary(save)) {
   };
 }
 
-export function promotion(save: Save, gross: number, random = Math.random) {
+export function promotion(
+  save: Save,
+  gross: number,
+  random = Math.random,
+  { majorBonus = false } = {},
+) {
+  const up = majorBonus ? majorTuning.promotionUp : 0.5;
+  const stay = majorBonus ? majorTuning.promotionStay : 0.8;
   const draw = random();
   const { jobLevel } = save.chenxi;
-  if (draw < 0.5 && jobLevel === 3) {
+  if (draw < up && jobLevel === 3) {
     const bonus = paySalary(save, gross);
     return { save: bonus.save, result: "bonus" as const, bonus };
   }
   const level = Math.min(
     3,
-    Math.max(1, jobLevel + (draw < 0.5 ? 1 : draw < 0.8 ? 0 : -1)),
+    Math.max(1, jobLevel + (draw < up ? 1 : draw < stay ? 0 : -1)),
   ) as JobLevel;
   const result: "up" | "down" | "same" =
     level > jobLevel ? "up" : level < jobLevel ? "down" : "same";

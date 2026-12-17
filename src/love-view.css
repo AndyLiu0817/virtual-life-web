@@ -161,6 +161,22 @@
   filter: drop-shadow(0 5px 10px #25163380);
 }
 
+.love-couple .love-partner-cutout {
+  flex: none;
+  width: auto;
+  max-width: none;
+}
+
+@media (orientation: portrait) {
+  .love-couple {
+    inset-inline: 2%;
+    gap: 1%;
+  }
+  .love-couple img:not(.love-partner-cutout) {
+    width: 38%;
+  }
+}
+
 .love-couple .love-career-portrait {
   object-position: center;
 }

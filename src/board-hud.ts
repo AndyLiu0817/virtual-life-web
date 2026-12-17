@@ -1,3 +1,5 @@
+import { majors, universityYears } from "./data/majors";
+import { universityYear, yearlySkillAvailable } from "./game/majors";
 import {
   cityMinigameIds,
   cityMinigameNames,
@@ -90,6 +92,7 @@ export const boardHudMarkup = (
       <div class="hud-cash"><dt>現金</dt><dd><span class="hud-value"></span></dd></div>
       <div class="hud-turn"><dt>回合</dt><dd></dd></div>
     </dl>
+    <span class="hud-major" hidden></span>
     ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
     <div class="hud-attached" hidden>
       <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
@@ -105,7 +108,7 @@ export const boardHudMarkup = (
         ${hudRing}
         ${city ? '<span class="map-rest-label" hidden>休息一回合</span>' : ""}
       </button>
-      ${city ? "</div>" : ""}
+      ${city ? "</div>" : '<button id="sports-skill" type="button" class="hud-clay" hidden>體育系技能</button>'}
       <div class="hud-roll-result">
         <div class="dice" aria-label="骰子點數"></div>
         <span id="dice-total"></span>
@@ -331,6 +334,30 @@ export function boardHud(
       ? ""
       : `生日 ${save.birthday.month}/${save.birthday.day}`;
     heading.textContent = `${title}棋盤`;
+    const university = save.stage === "university";
+    const year = universityYears[universityYear(save.turn) - 1];
+    const majorLabel = status.querySelector<HTMLElement>(".hud-major")!;
+    majorLabel.hidden = !university;
+    const id = save.major;
+    if (university) {
+      const available =
+        yearlySkillAvailable(save, "cs") ||
+        yearlySkillAvailable(save, "sports");
+      const yearly = id === "cs" || id === "sports";
+      const skill =
+        id === "cs"
+          ? "重擲"
+          : id === "sports"
+            ? "指定骰子範圍"
+            : id
+              ? majors[id].skill
+              : "";
+      majorLabel.textContent = id
+        ? `${majors[id].name}・${skill}${yearly ? (available ? "（本學年可用）" : "（本學年已用）") : ""}`
+        : "未分系";
+    }
+    const sportsSkill = root.querySelector<HTMLButtonElement>("#sports-skill");
+    if (sportsSkill) sportsSkill.hidden = !yearlySkillAvailable(save, "sports");
     // The junior grade is decorative. Each of its three labels spans five turns.
     stageLabel.textContent = city
       ? jobByName(save.chenxi.job).titles[save.chenxi.jobLevel - 1]
@@ -338,12 +365,12 @@ export function boardHud(
         ? `${title} ${Math.min(3, Math.floor(save.turn / 5) + 1)} 年級`
         : school === "high"
           ? `${title} ${Math.min(3, Math.floor(save.turn / 8) + 1)} 年級`
-          : school === "university"
-            ? `${title} ${Math.min(4, Math.floor(save.turn / 10) + 1)} 年級`
-            : title;
+          : title;
     turn.textContent = city
       ? `第 ${Math.min(save.turn + 1, turns)} ／ ${turns} 回`
-      : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
+      : university
+        ? `${year}・第 ${Math.min(save.turn + 1, turns)}／${turns} 回合`
+        : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
     if (city) {
       const { shadow, districts, economy } = save.chenxi;
       const rival = root.querySelector<HTMLElement>(".hud-rival")!;

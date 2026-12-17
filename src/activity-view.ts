@@ -141,7 +141,7 @@ export function promptForShop(
         <span class="shop-item-copy">
           <strong>${item.name}・${money(item.price)}</strong>
           <span class="shop-effects">${item.effects.map((effect) => `<span>${effect.target === "cash" ? "" : `<img src="${statIcons[effect.target]}" alt="">`}${changeText(effect)}</span>`).join("")}</span>
-          <span>剩餘限購 ${item.remaining} 件${item.remaining && save.cash < item.price ? "・現金不足" : ""}</span>
+          <span>本次限購 ${item.remaining} 件${item.remaining && save.cash < item.price ? "・現金不足" : ""}</span>
         </span>
       </button>`,
       )

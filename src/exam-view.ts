@@ -1,3 +1,4 @@
+import { entranceSubjectPlan, subjectLabels } from "./data/majors";
 import { playEffect } from "./audio";
 import { cgPicture, portraitCg } from "./portrait-art";
 import examResult from "../art/cg_exam_result_final.jpg";
@@ -5,7 +6,7 @@ import { sceneArt } from "./event-view";
 import {
   type Attempt,
   allowsAssists,
-  passScore,
+  examPlans,
   questionsById,
   remainingAssists,
   useAssist,
@@ -21,7 +22,7 @@ export function showAssessment(
 ) {
   const presentation = {
     quiz: ["小考", "classroom", "teacher"],
-    gsat: ["高中學測", "exam", "proctor"],
+    juniorQuiz: ["小考", "classroom", "teacher"],
     universityEntrance: ["大學聯考", "exam", "proctor"],
     contestTrivia: ["智囊搶答", "auditorium", "host"],
   };
@@ -29,14 +30,15 @@ export function showAssessment(
   container.innerHTML = `<section class="assessment" aria-label="${title}">
     <div class="assessment-art" data-tone="scene">${sceneArt(scene, npc)}</div>
     <div class="assessment-copy">
-      <header><h1 id="assessment-title">${title}</h1><p class="assessment-meta"></p></header>
+      <header><h1 id="assessment-title">${title}</h1><p class="assessment-subject" hidden></p><p class="assessment-meta"></p></header>
       <h2 class="assessment-question" tabindex="-1"></h2>
       <div class="assessment-options"></div>
-      ${allowsAssists(attempt.kind) ? `<div class="assessment-help"><p role="status"></p><button class="action" type="button">智力輔助</button></div>` : ""}
+      ${allowsAssists(attempt.kind) ? `<div class="assessment-help"><p role="status"></p><button class="action" type="button">刪去一個錯誤選項</button></div>` : ""}
       <p class="assessment-save" role="status" hidden></p>
     </div>
   </section>`;
   const meta = container.querySelector<HTMLElement>(".assessment-meta")!;
+  const subject = container.querySelector<HTMLElement>(".assessment-subject")!;
   const heading = container.querySelector<HTMLElement>(".assessment-question")!;
   const options = container.querySelector<HTMLElement>(".assessment-options")!;
   const help = container.querySelector<HTMLButtonElement>(
@@ -48,7 +50,15 @@ export function showAssessment(
     const index = attempt.items.findIndex(({ answer }) => answer === null);
     const item = attempt.items[index];
     const question = questionsById.get(item.id)!;
-    meta.textContent = `第 ${index + 1} ／ ${attempt.items.length} 題・${question.category}`;
+    if (question.subject) {
+      const within = index % entranceSubjectPlan.length;
+      const label = subjectLabels[question.subject];
+      subject.textContent = label;
+      subject.hidden = false;
+      meta.textContent = `${label} 第 ${within + 1}／${entranceSubjectPlan.length} 題`;
+    } else {
+      meta.textContent = `第 ${index + 1} ／ ${attempt.items.length} 題・${question.category}`;
+    }
     heading.textContent = question.prompt;
     options.replaceChildren(
       ...question.options.map(({ text }, optionIndex) => {
@@ -103,5 +113,5 @@ export function resultScene(
   </main>`;
 }
 
-export const scoreText = (correct: number, threshold = "錄取") =>
-  `答對 ${correct} ／ 10 題・${threshold}門檻 ${passScore} 題`;
+export const scoreText = (correct: number, subjectExam: boolean) =>
+  `答對 ${correct}／${subjectExam ? examPlans.universityEntrance.length : 10} 題`;

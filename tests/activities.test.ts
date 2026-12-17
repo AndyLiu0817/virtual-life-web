@@ -82,13 +82,13 @@ it("自動開賽在第 8 回合，提前參賽會取消同場自動賽及重複�
   expect(nextMatch(player, "tile")).toEqual(match);
   const { save } = settleContest(player, match, "style", { score: 100 }, 180)!;
   expect(nextMatch({ ...save, turn: 7 }, "turn")).toBeUndefined();
-  expect(nextMatch(save, "tile")).toBeUndefined();
+  expect(nextMatch(save, "tile")).toEqual({ stage: "junior", matchNumber: 2 });
   expect(
     settleContest(save, match, "style", { score: 190 }, 180),
   ).toBeUndefined();
 });
 
-it("高中第 13 回合及大學第 14、30 回合共用排程", () => {
+it("高中第 13 回合及大學第 14 回合各有一次自動賽", () => {
   const high = { ...player, stage: "high", turn: 11 } satisfies Save;
   expect(nextMatch(high, "turn")).toBeUndefined();
   expect(nextMatch({ ...high, turn: 12 }, "turn")).toEqual({
@@ -110,10 +110,7 @@ it("高中第 13 回合及大學第 14、30 回合共用排程", () => {
   )!;
   expect(nextMatch({ ...save, turn: 13 }, "turn")).toBeUndefined();
   expect(nextMatch({ ...save, turn: 28 }, "turn")).toBeUndefined();
-  expect(nextMatch({ ...save, turn: 29 }, "turn")).toEqual({
-    stage: "university",
-    matchNumber: 2,
-  });
+  expect(nextMatch({ ...save, turn: 29 }, "turn")).toBeUndefined();
   expect(nextMatch(save, "tile")).toEqual({
     stage: "university",
     matchNumber: 2,
@@ -187,7 +184,10 @@ it("可匯回社團經歷、分數、項目、場次、名次和作答時間", (
       elapsedMs: 1234,
     },
   ]);
-  expect(nextMatch(restored, "tile")).toBeUndefined();
+  expect(nextMatch(restored, "tile")).toEqual({
+    stage: "junior",
+    matchNumber: 2,
+  });
 });
 
 it("搶答同分用時短者優先，抽十題且無輔助，穿搭加分每場重洗", () => {

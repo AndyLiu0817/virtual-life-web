@@ -34,17 +34,8 @@ dialog.story-dialog {
   font-size: 0.9rem;
   color: #4c6863;
 }
-.story-photo {
-  position: absolute;
-  left: 18%;
-  top: 9%;
-  height: 79%;
-  max-width: 52%;
-  object-fit: contain;
-  rotate: -6deg;
-  padding: 5px;
-  background: #fff8e7;
-  box-shadow: 0 6px 12px #31261a6e;
+.story-stage .event-npc {
+  bottom: 0;
 }
 .story-reminder {
   max-width: 650px;
@@ -313,6 +304,12 @@ dialog.story-black {
   .story-junior-opening .story-stage {
     height: clamp(150px, 29dvh, 275px);
   }
+  .story-stage[data-scene="graduation_nograndpa"] {
+    height: clamp(180px, 32dvh, 300px);
+  }
+  .story-stage[data-scene="graduation_nograndpa"] .event-background {
+    object-position: center 42%;
+  }
   .story-stage,
   .story-stage[data-scene="graduation"] {
     height: clamp(180px, 33dvh, 300px);
@@ -383,4 +380,19 @@ dialog.story-black::backdrop {
 }
 .story-black .action::before {
   display: none;
+}
+
+.story-stage .story-secondary {
+  left: 9%;
+  right: auto;
+  max-width: 43%;
+  height: 60%;
+  filter: brightness(0.55);
+  opacity: 0.75;
+  object-position: left bottom;
+}
+.story-stage:has(.story-secondary) .event-npc:not(.story-secondary) {
+  bottom: 0;
+  right: 5%;
+  max-width: 47%;
 }

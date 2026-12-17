@@ -1,3 +1,5 @@
+import { majorMatchesJob } from "./game/majors";
+import { turnaroundBonus, turnaroundNotice } from "./game/board";
 import { cityMinigameIds } from "./data/chenxi-city-minigames";
 import { playCityGame } from "./chenxi-tiles/handlers/game";
 import { cityChoice } from "./chenxi-tiles/dialog";
@@ -268,7 +270,7 @@ export function bindChenxiTurns(
                 const portrait = jobArt(job.name, save.gender, "portrait");
                 return `<li data-restricted="${Boolean(restriction) && job.name !== save.chenxi.job}">
         <img class="chenxi-tree-portrait" data-src="${portrait.url}" ${portrait.fallback ? "" : `data-fallback="${fallback}"`} width="44" height="44" loading="lazy" decoding="async" alt="">
-        <div><strong>${job.name}</strong> <span>${status}</span>
+        <div><strong>${job.name}</strong> <span>${status}</span>${majorMatchesJob(save.major, job.name) ? " <span>科系相關</span>" : ""}
         ${job.tier === 4 && save.ending === "universityExamFail" && job.examLocked ? "<span>聯考未錄取，前置職業受限</span>" : ""}
         ${requirements(job) ? `<small>${requirements(job)}</small>` : ""}</div></li>`;
               })
@@ -389,7 +391,9 @@ export function bindChenxiTurns(
           { once: true },
         );
         const label = document.createElement("span");
-        label.textContent = job.name;
+        label.textContent = majorMatchesJob(getSave().major, job.name)
+          ? `${job.name}・科系相關`
+          : job.name;
         button.replaceChildren(portrait, label);
       }
       return await choice;
@@ -421,9 +425,15 @@ export function bindChenxiTurns(
         job.name !== before.chenxi.job &&
         !jobRestriction(pay.save, job),
     );
-    const detail = pay.repaid
-      ? `抵債 ${money(pay.repaid)}，入帳 ${money(pay.received)}。`
-      : "";
+    const majorBonus = majorMatchesJob(before.major, before.chenxi.job);
+    const detail = [
+      pay.repaid
+        ? `抵債 ${money(pay.repaid)}，入帳 ${money(pay.received)}。`
+        : "",
+      majorBonus ? "科系加成：升職機率提高" : "",
+    ]
+      .filter(Boolean)
+      .join("・");
     const choice = await prompt(
       `${title(before)}・薪水 ${money(pay.gross)}`,
       detail,
@@ -444,7 +454,7 @@ export function bindChenxiTurns(
         return;
       }
     }
-    const result = promotion(getSave(), pay.gross);
+    const result = promotion(getSave(), pay.gross, Math.random, { majorBonus });
     commit(result.save);
     const labels = {
       up: "升職",
@@ -830,6 +840,14 @@ export function bindChenxiTurns(
     controls.lock(true);
     syncMapButtons();
     try {
+      if (endsTurn && !options.preview) {
+        const initial = getSave();
+        const paid = turnaroundBonus(initial);
+        if (paid !== initial) {
+          update(paid);
+          await prompt(turnaroundNotice);
+        }
+      }
       await work();
       const salary = endsTurn ? spouseSalary(getSave()) : 0;
       if (endsTurn) {

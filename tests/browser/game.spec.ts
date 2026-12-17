@@ -23,7 +23,7 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
     )
     .toContain("title_kv_portrait_final");
   await expect(page.getByRole("button", { name: "繼續遊戲" })).toHaveCount(0);
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByText("女主角", { exact: true }).click();
   await page.getByLabel("名字").fill("安安");
   await page.getByLabel("出生月份").selectOption("10");
@@ -108,7 +108,7 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
     Math.random = () => 0.2;
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
@@ -216,7 +216,7 @@ test("路徑除錯標示與逐格落點在旋轉後仍對齊", async ({ page }) 
     Math.random = () => 0.1; // 兩顆骰子各擲出 1。
   });
   await page.goto("/?debug=path");
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
@@ -346,7 +346,7 @@ test("路徑除錯標示與逐格落點在旋轉後仍對齊", async ({ page }) 
 test("橫直版均可切換全圖且鏡頭移動時不露出地圖外緣", async ({ page }) => {
   await page.setViewportSize({ width: 1240, height: 740 });
   await page.goto("/");
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
@@ -440,7 +440,7 @@ test("前景依接地點遮擋棋子，兩版圖示仍可辨認並可檢查錨�
     Math.random = () => 0.1;
   });
   await page.goto("/?debug=path");
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
@@ -555,7 +555,7 @@ for (const portrait of [false, true]) {
       Math.random = () => 0.2;
     });
     await page.goto("/");
-    await page.getByRole("button", { name: "開始新人生" }).click();
+    await page.getByRole("button", { name: "從頭開始" }).click();
     await page.getByLabel("名字").fill("小宇");
     await page.getByRole("button", { name: "查看開局結果" }).click();
     await page.getByRole("button", { name: "確認開局" }).click();

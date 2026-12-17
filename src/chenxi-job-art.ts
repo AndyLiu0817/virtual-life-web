@@ -1,4 +1,3 @@
-import { fallbackJob } from "./data/chenxi-jobs";
 import { decodeImage } from "./image-decode";
 import { floatJobs } from "./data/chenxi-job-motion";
 import manifest from "../art/jobs/jobs-manifest.json";
@@ -31,7 +30,7 @@ const failedUrls = new Set<string>();
 const pending = new Map<string, Promise<void>>();
 
 export function jobArtId(jobName: string): string | undefined {
-  return jobName === fallbackJob ? "clerk" : jobIds.get(jobName);
+  return jobIds.get(jobName);
 }
 
 export function jobArt(

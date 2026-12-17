@@ -27,7 +27,7 @@ export const contestEventIds = Object.keys(contestEvents) as ContestEvent[];
 export const contestSchedule = {
   junior: { turns: [8], lines: { trivia: 8, style: 180, rhythm: 85 } },
   high: { turns: [13], lines: { trivia: 8, style: 300, rhythm: 88 } },
-  university: { turns: [14, 30], lines: { trivia: 9, style: 450, rhythm: 90 } },
+  university: { turns: [14], lines: { trivia: 9, style: 450, rhythm: 90 } },
 } as const;
 
 export type ContestStage = keyof typeof contestSchedule;
@@ -42,21 +42,15 @@ export function nextMatch(
 ): ContestMatch | undefined {
   const { stage } = save;
   if (stage !== "junior" && stage !== "high" && stage !== "university") return;
-  const index = contestSchedule[stage].turns.findIndex(
-    (_, i) =>
-      !save.competitions.some(
-        (entry) =>
-          "stage" in entry &&
-          entry.stage === stage &&
-          entry.matchNumber === i + 1,
-      ),
-  );
+  const played = save.competitions.filter(
+    (entry) => "stage" in entry && entry.stage === stage,
+  ).length;
   if (
-    index === -1 ||
-    (trigger === "turn" && save.turn + 1 < contestSchedule[stage].turns[index])
+    trigger === "turn" &&
+    (played || save.turn + 1 < contestSchedule[stage].turns[0])
   )
     return;
-  return { stage, matchNumber: index + 1 };
+  return { stage, matchNumber: played + 1 };
 }
 
 export function championLine(

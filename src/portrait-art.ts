@@ -1,7 +1,7 @@
 export type CgPair = { landscape: string; portrait?: string };
 
 const portraitArt = import.meta.glob<string>(
-  "../art/{cg_{confession_bg,exam_result,first_job},story/cg_{graduation_male,graduation_female,world_map}}_portrait.jpg",
+  "../art/{cg_{confession_bg,exam_result,first_job},story/cg_{graduation_male,graduation_female,graduation_nograndpa_male,graduation_nograndpa_female,world_map}}_portrait.jpg",
   { eager: true, query: "?url&no-inline", import: "default" },
 );
 

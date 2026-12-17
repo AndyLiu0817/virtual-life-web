@@ -128,7 +128,7 @@ async function capture(page: Page, scene: string) {
   });
 }
 
-test("246 張素材皆可解碼，尺寸符合三種用途", async ({ page }) => {
+test("252 張素材皆可解碼，尺寸符合三種用途", async ({ page }) => {
   await page.goto("/");
   const results = await page.evaluate(
     async ({ jobs, genders }) => {
@@ -166,7 +166,7 @@ test("246 張素材皆可解碼，尺寸符合三種用途", async ({ page }) =>
     },
     { jobs: manifest.jobs, genders },
   );
-  expect(results).toEqual({ count: 246, invalid: [] });
+  expect(results).toEqual({ count: 252, invalid: [] });
 });
 
 for (const [viewportIndex, viewport] of viewports.entries()) {

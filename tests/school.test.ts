@@ -18,8 +18,7 @@ import {
   enterSchool,
   finishEntrance,
   graduate,
-  settleGsat,
-  gsatDue,
+  settleEntranceResult,
 } from "../src/game/school";
 
 const player = chooseClub(
@@ -51,7 +50,7 @@ describe("學段棋盤", () => {
     ],
     [
       "university",
-      40,
+      20,
       {
         start: 1,
         event: 2,
@@ -97,15 +96,15 @@ describe("學段棋盤", () => {
   });
 });
 
-it("聯考十題六難題，智力輔助與作答進度可匯入", () => {
+it("聯考二十題八難題，智力輔助與作答進度可匯入", () => {
   const high = enterSchool(player, "high");
   const attempt = startAssessment("universityEntrance", []);
-  expect(attempt.items).toHaveLength(10);
+  expect(attempt.items).toHaveLength(20);
   expect(
     attempt.items.filter(
       ({ id }) => questionsById.get(id)?.difficulty === "hard",
     ),
-  ).toHaveLength(6);
+  ).toHaveLength(8);
   expect(remainingAssists(attempt, 399)).toBe(3);
   useAssist(attempt, 399, () => 0);
   const item = attempt.items[0];
@@ -121,7 +120,7 @@ it("聯考十題六難題，智力輔助與作答進度可匯入", () => {
   expect(remainingAssists(restored.entranceAttempt!, 399)).toBe(2);
 });
 
-it.each([5, 6])("聯考答對 %i 題，寫入學歷、考試與結局", (correct) => {
+it.each([0, 8])("聯考答對 %i 題，寫入學歷、考試與結局", (correct) => {
   const high = {
     ...enterSchool(player, "high"),
     turn: 25,
@@ -139,8 +138,8 @@ it.each([5, 6])("聯考答對 %i 題，寫入學歷、考試與結局", (correct
   expect(result.exams).toEqual([{ id: "universityEntrance", correct }]);
   expect(result.education).toBe("high");
   expect(result.examResultPending).toBe(true);
-  if (correct === 6) {
-    expect(result).toMatchObject({
+  if (correct === 8) {
+    expect(settleEntranceResult(result, "cs")).toMatchObject({
       stage: "university",
       ending: null,
       turn: 0,
@@ -149,7 +148,7 @@ it.each([5, 6])("聯考答對 %i 題，寫入學歷、考試與結局", (correct
       nextTile: null,
     });
   } else {
-    expect(result).toMatchObject({
+    expect(settleEntranceResult(result)).toMatchObject({
       stage: "earlyExit",
       ending: "universityExamFail",
       hiddenJobUnlock: true,
@@ -243,7 +242,7 @@ it.each([
 
 it.each([
   ["high", [13]],
-  ["university", [14, 30]],
+  ["university", [14]],
 ] as const)("%s 大賽第 %j 回並支援提前參賽", (stage, turns) => {
   let save = enterSchool(player, stage);
   for (const turn of turns) {
@@ -253,7 +252,7 @@ it.each([
     save = settleContest(save, match, "style", { score: 450 }, 300)!.save;
     expect(nextMatch({ ...save, turn: turn - 1 }, "turn")).toBeUndefined();
   }
-  expect(nextMatch(save, "tile")).toBeUndefined();
+  expect(nextMatch(save, "tile")).toEqual({ stage, matchNumber: 2 });
 });
 
 it("跑道位置與景物重疊是獨立的檢查", () => {
@@ -345,42 +344,33 @@ it.each(["high", "university"] as const)(
   },
 );
 
-it.each([
-  [5, 8, 200],
-  [6, 30, 800],
-  [8, 30, 800],
-  [9, 45, 1500],
-  [10, 45, 1500],
-])("學測答對 %i 題時發獎並留在高中", (correct, intellect, cash) => {
+it.each([5, 6, 8, 9, 10])("保留學測答對 %i 題的舊紀錄，略過放榜", (correct) => {
   const save = {
     ...enterSchool(player, "high"),
     turn: 16,
-    education: "junior" as const,
+    education: "junior",
+    cash: 5_000,
+    exams: [{ id: "gsat", correct }],
+    examResultPending: true,
+    entranceAttempt: {
+      kind: "gsat",
+      items: [{ id: "old-gsat", answer: null, removed: null }],
+    },
   };
-  const attempt = startAssessment("gsat", []);
-  attempt.items.forEach((item, index) => {
-    item.answer = questionsById
-      .get(item.id)!
-      .options.findIndex((option) => option.correct === index < correct);
-  });
-  expect(gsatDue(save)).toBe(true);
-  const completed = settleGsat(save, attempt);
-  expect(completed).toMatchObject({
+  const restored = importSave(JSON.stringify(save));
+  expect(restored).toMatchObject({
     stage: "high",
     turn: 16,
     education: "junior",
     ending: null,
     hiddenJobUnlock: false,
-    exams: [{ id: "gsat", correct }],
-    stats: { intellect: save.stats.intellect + intellect },
-    cash: save.cash + cash,
+    exams: save.exams,
+    stats: save.stats,
+    cash: 5_000,
     entranceAttempt: null,
-    examResultPending: true,
+    examResultPending: false,
   });
-  expect(completed.seenQuestionIds).toHaveLength(10);
-  expect(gsatDue(completed)).toBe(false);
-  expect(settleGsat(completed, attempt)).toBe(completed);
-  expect(importSave(exportSave(completed))).toEqual(completed);
+  expect(importSave(exportSave(restored))).toEqual(restored);
 });
 
 it.each([
