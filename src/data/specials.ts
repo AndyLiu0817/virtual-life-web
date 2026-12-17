@@ -54,6 +54,25 @@ export const jobCombat: Record<
       },
     ],
   },
+  打工族: {
+    attack: 1,
+    defense: 1,
+    specials: [
+      { name: "拚命三郎", power: 3.5, description: "純傷害", effects: [] },
+      {
+        name: "熱血衝刺",
+        power: 5.0,
+        description: "增攻 +20%，2 回合",
+        effects: [{ kind: "boost", amount: 0.2, turns: 2 }],
+      },
+      {
+        name: "不屈鬥魂",
+        power: 8.0,
+        description: "保命 HP 1",
+        effects: [{ kind: "survive" }],
+      },
+    ],
+  },
   保全: {
     attack: 3,
     defense: 3,

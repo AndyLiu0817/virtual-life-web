@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { BeastId } from "../../src/data/beasts";
-import { enterChenxi } from "../../src/game/chenxi";
+import { experiencedCity } from "./tutorial-fixtures";
 import { createSave, type Save } from "../../src/game/saves";
 import { beastProfile, testBeast, withParty } from "../beast-fixtures";
 
@@ -8,7 +8,7 @@ export const slot = "virtual-life-web:v3:slot:0";
 const roster = ["shuoxin", "mingzhu", "qinglv", "nixin", "yuanxin"] as const;
 export function cityParty(levels = [5]) {
   const save = withParty(
-    enterChenxi(createSave(beastProfile)),
+    experiencedCity(createSave(beastProfile)),
     levels.map((level, index) =>
       testBeast(roster[index], level, 0, `b${index + 1}`),
     ),

@@ -6,7 +6,10 @@ import {
 import { battleTimerEnabled, setBattleTimerEnabled } from "./battle-settings";
 import "./audio-settings.css";
 
-export function openAudioSettings() {
+export function openAudioSettings(tutorial?: {
+  reset: () => void;
+  onResetClose: () => void;
+}) {
   const dialog = document.createElement("dialog");
   dialog.className = "panel audio-settings";
   dialog.setAttribute("aria-labelledby", "audio-heading");
@@ -25,6 +28,7 @@ export function openAudioSettings() {
       )
       .join("")}
     <label class="audio-mute"><input name="battleTimer" type="checkbox">戰鬥限時</label>
+    ${tutorial ? '<button class="action" type="button" name="resetTutorial">重看教學</button>' : ""}
     <button class="action" autofocus>關閉</button>
   </form>`;
   const settings = readAudioSettings();
@@ -55,6 +59,20 @@ export function openAudioSettings() {
   const timer = dialog.querySelector<HTMLInputElement>('[name="battleTimer"]')!;
   timer.checked = battleTimerEnabled();
   timer.onchange = () => setBattleTimerEnabled(timer.checked);
+  const replay = dialog.querySelector<HTMLButtonElement>(
+    '[name="resetTutorial"]',
+  );
+  if (replay && tutorial) {
+    replay.onclick = () => {
+      tutorial.reset();
+      dialog.addEventListener("close", tutorial.onResetClose, { once: true });
+      replay.textContent = "已重設教學";
+      replay.disabled = true;
+      window.setTimeout(() => {
+        if (dialog.open) dialog.close();
+      }, 650);
+    };
+  }
   document.body.append(dialog);
   openAudioDialog(dialog);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });

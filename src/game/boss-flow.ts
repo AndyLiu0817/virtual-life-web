@@ -167,6 +167,7 @@ export function restartChenxi(save: Save): Save {
   const next: Save = {
     ...structuredClone(start),
     chenxiStart: start,
+    tutorial: save.tutorial,
     stageSnapshots,
     campaign,
     chenxi: {

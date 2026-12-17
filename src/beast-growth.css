@@ -210,6 +210,12 @@
   gap: 0.5rem;
 }
 .beast-levelup-sparkle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
   width: 180px;
   aspect-ratio: 1;
   background-size: 300% 200%;

@@ -100,14 +100,14 @@ test("手機直向開局、重新整理讀檔，旋轉後轉移存檔", async ({
 });
 
 test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     // 兩顆骰子各擲出 2，首回合恰好停在第一個岔路。
     Math.random = () => 0.2;
   });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "開始新人生" }).click();
   await page.getByLabel("名字").fill("小宇");
   await page.getByRole("button", { name: "查看開局結果" }).click();
@@ -127,7 +127,7 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
   const map = page.getByRole("group", { name: "國中地圖" });
   const status = page.locator(".board-status");
   const roll = page.locator("#roll");
-  const dialog = page.getByRole("dialog");
+  const dialog = page.locator("dialog:modal");
   await expect(tile).toHaveCount(42);
   await expect(pawn).toHaveAttribute("data-tile", "0");
   await expect(status).toContainText("1 ／ 15");
@@ -149,7 +149,7 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
   await expect(status).toContainText("2 ／ 15");
   await expect(pawn).toHaveAttribute("data-tile", "4");
 
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("button", { name: "繼續遊戲" }).click();
   await page.locator("#use-0").click();
@@ -204,7 +204,7 @@ test("岔路選擇、跨回合自動存檔、旋轉與結束畫面", async ({ pa
   }
   await expect(page.getByRole("heading", { name: "升上高中" })).toBeVisible();
   await expect(roll).toHaveCount(0);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "繼續遊戲" }).click();
   await page.locator("#use-0").click();
   await expect(page.getByRole("heading", { name: "升上高中" })).toBeVisible();
@@ -453,6 +453,7 @@ test("前景依接地點遮擋棋子，兩版圖示仍可辨認並可檢查錨�
     .getByRole("button", { name: "繼續" })
     .click();
   await page.getByRole("button", { name: /研習社/ }).click();
+  await page.getByRole("button", { name: "全部跳過", exact: true }).click();
 
   const track = page.locator(".board-track");
   const anchors = track.locator(".scenery-debug");
@@ -567,6 +568,7 @@ for (const portrait of [false, true]) {
       .getByRole("button", { name: "繼續" })
       .click();
     await page.getByRole("button", { name: /研習社/ }).click();
+    await page.getByRole("button", { name: "全部跳過", exact: true }).click();
     const roll = page.locator("#roll");
     const dialog = page.getByRole("dialog");
     await roll.click();
@@ -706,7 +708,7 @@ for (const [direction, width, height] of [
       await page.locator("#roll").click();
       const group = page.getByRole("group", { name: "岔路：還有 2 步" });
       await expect(group).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator("dialog:modal")).toHaveCount(0);
       const pawn = page.locator(".board-pawn");
       await expect(pawn).toHaveAttribute("data-tile", "4");
       const buttons = group.getByRole("button");

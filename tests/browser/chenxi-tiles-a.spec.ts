@@ -1,3 +1,4 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { starters } from "../../src/data/beasts";
 import {
@@ -6,12 +7,12 @@ import {
   shopDiscount,
   shopItems,
 } from "../../src/data/chenxi-economy";
-import { enterChenxi, rivalOwner } from "../../src/game/chenxi";
+import { rivalOwner } from "../../src/game/chenxi";
 import { lotBuyoutPrice, lotToll } from "../../src/game/chenxi-lots";
 import { createSave, type Save } from "../../src/game/saves";
 
 const slot = "virtual-life-web:v3:slot:0";
-const base = enterChenxi({
+const base = experiencedCity({
   ...createSave({
     name: "小晴",
     gender: "girl",

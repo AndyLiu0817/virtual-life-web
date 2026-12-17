@@ -39,6 +39,7 @@ function stableSaveKey(save: Save) {
         const fields = value as Record<string, unknown>;
         return Object.fromEntries(
           Object.keys(fields)
+            .filter((key) => key !== "tutorial")
             .sort()
             .map((key) => [key, fields[key]]),
         );

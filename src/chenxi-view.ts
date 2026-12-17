@@ -1,3 +1,5 @@
+import { cityChoice } from "./chenxi-tiles/dialog";
+import { cityTutorial } from "./data/tutorial";
 import {
   bindMapCardTurn,
   askPayment,
@@ -88,7 +90,12 @@ import {
   districtLabel,
   districtTileIds,
 } from "./data/chenxi-board";
-import { jobByName, jobs, type ChenxiJob } from "./data/chenxi-jobs";
+import {
+  jobByName,
+  jobs,
+  jobStatThreshold,
+  type ChenxiJob,
+} from "./data/chenxi-jobs";
 import {
   buyOutRival,
   canRollChenxi,
@@ -158,7 +165,10 @@ const title = (save: Save) =>
 
 function requirements(job: ChenxiJob) {
   if (job.stats)
-    return job.stats.map((key) => STAT_LABELS[key]).join("、") + "各 500";
+    return (
+      job.stats.map((key) => STAT_LABELS[key]).join("、") +
+      `各 ${jobStatThreshold(job)}`
+    );
   if (job.experience)
     return (
       job.experience
@@ -204,6 +214,22 @@ export function bindChenxiTurns(
   function commit(save: Save) {
     update(save);
     persist(false);
+  }
+
+  async function explain(flag: keyof typeof cityTutorial) {
+    if (getSave().tutorial[flag]) return;
+    const { title, detail } = cityTutorial[flag];
+    await cityChoice(
+      app,
+      title,
+      detail,
+      [{ label: "知道了" }],
+      true,
+      undefined,
+      "chenxi-tutorial",
+    );
+    const save = getSave();
+    commit({ ...save, tutorial: { ...save.tutorial, [flag]: true } });
   }
 
   const playTrap = bindMapCardTurn(controls);
@@ -286,7 +312,10 @@ export function bindChenxiTurns(
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
   app.querySelector<HTMLButtonElement>("#chenxi-stocks")!.onclick = () =>
-    void run(() => showStocks(app, getSave, commit), false);
+    void run(async () => {
+      if (getSave().chenxi.story.awakened) await explain("cityStock");
+      await showStocks(app, getSave, commit);
+    }, false);
 
   const promptHeading = app.querySelector("#board-prompt")!;
   function promptPortrait() {
@@ -303,7 +332,7 @@ export function bindChenxiTurns(
     const selection = () =>
       prompt(
         "選擇新職業",
-        available.length ? "轉職後從第 1 級開始。" : "目前沒有符合條件的職業。",
+        available.length ? "轉職後從第 1 級開始。" : "目前沒有其他可轉的職業。",
         [...available.map(({ name }) => name), "返回升遷"],
       );
     if (!available.length) return selection();
@@ -380,11 +409,15 @@ export function bindChenxiTurns(
   }
 
   async function work() {
+    await explain("cityJob");
     const before = getSave();
     const pay = paySalary(before);
     commit(pay.save);
     const available = jobs.filter(
-      (job) => job.name !== before.chenxi.job && !jobRestriction(pay.save, job),
+      (job) =>
+        job.tier > 0 &&
+        job.name !== before.chenxi.job &&
+        !jobRestriction(pay.save, job),
     );
     const detail = pay.repaid
       ? `抵債 ${money(pay.repaid)}，入帳 ${money(pay.received)}。`
@@ -616,12 +649,13 @@ export function bindChenxiTurns(
       await prompt(pickDetour());
       return;
     }
+    await explain("cityBattle");
     const wild = nextWild;
     nextWild = null;
     const enemy = wild
       ? { ...beastStats(wild.species, wild.level), ...wild }
       : undefined;
-    const battle = new Battle(save, enemy);
+    const battle = new Battle(getSave(), enemy);
     await runBattle(battle);
     const { species, level } = battle.enemy;
     if (battle.outcome === "win" && species && isWildCapturable(species))
@@ -680,10 +714,12 @@ export function bindChenxiTurns(
     if (kind === "battle") await normalBattle(save);
     if (kind === "job") await work();
     if (kind === "district") {
-      const owner = save.chenxi.districts[tile]?.owner;
+      await explain("cityDistrict");
+      const current = getSave();
+      const owner = current.chenxi.districts[tile]?.owner;
       if (owner && owner !== "player") await rivalDistrict(tile, owner);
-      else if (guardianChallengeDue(save, tile))
-        await guardianBattle(save, tile);
+      else if (guardianChallengeDue(current, tile))
+        await guardianBattle(current, tile);
       else await property();
     }
     if (kind === "metro") {
@@ -710,6 +746,7 @@ export function bindChenxiTurns(
     }
     const handler = chenxiTileHandlers.get(kind);
     if (handler) {
+      if (kind === "lot") await explain("cityLot");
       await handler.play({
         app,
         tile,
@@ -924,6 +961,8 @@ export function bindChenxiTurns(
 
   mapButton.onclick = async () => {
     if (busy || mapButton.disabled) return;
+    if (!getSave().tutorial.cityMapCard)
+      await run(() => explain("cityMapCard"), false, { showNotice: false });
     const play = await showMapHand(app, getSave());
     if (!play) return;
     if (isTrap(play.id)) {

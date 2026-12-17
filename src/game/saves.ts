@@ -70,6 +70,21 @@ const battleCounts = z.object({
   styleWins: count.default(0),
 });
 
+const tutorialSchema = z.object({
+  skipped: z.boolean().default(false),
+  dice: z.boolean().default(false),
+  stats: z.boolean().default(false),
+  fork: z.boolean().default(false),
+  cityJob: z.boolean().default(false),
+  cityBattle: z.boolean().default(false),
+  cityLot: z.boolean().default(false),
+  cityDistrict: z.boolean().default(false),
+  cityMapCard: z.boolean().default(false),
+  cityStock: z.boolean().default(false),
+});
+
+export const tutorialDefaults = () => tutorialSchema.parse({});
+
 const saveFields = z.object({
   version: z.literal(SAVE_VERSION),
   updatedAt: z.iso.datetime(),
@@ -91,6 +106,7 @@ const saveFields = z.object({
   cards: z.array(z.string()),
   stage: z.enum([...school.options, "graduated", "earlyExit", "chenxi"]),
   turn: count,
+  tutorial: tutorialSchema.default(tutorialDefaults),
   education: school.nullable(),
   hiddenJobUnlock: z.boolean(),
   exams: z.array(z.object({ id: z.string(), correct: count })),

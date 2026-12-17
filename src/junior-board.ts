@@ -5,6 +5,7 @@ import {
 } from "./chenxi-tiles/map-status";
 import { chenxiMainline } from "./data/chenxi-mainline";
 import { openAudioDialog, playEffect } from "./audio";
+import { openAudioSettings } from "./audio-settings";
 import { collectStory } from "./game/main-story";
 import { rememberStory, showStoryFragment } from "./story-view";
 import { activityPrompt, promptForClub, promptForShop } from "./activity-view";
@@ -55,7 +56,8 @@ import { changeText, eventPresentation, sceneArt } from "./event-view";
 import { showAssessment } from "./exam-view";
 import { quizReward, scoreAttempt, startAssessment } from "./game/questions";
 import { playMinigame } from "./minigame-view";
-import type { Save } from "./game/saves";
+import { tutorialDefaults, type Save } from "./game/saves";
+import { schoolHints } from "./tutorial-view";
 import "./junior-board.css";
 import "./event-view.css";
 
@@ -97,6 +99,7 @@ function showBoard(
   complete?: (save: Save) => void,
 ) {
   let save = initial;
+  let saved = initial;
   const debugMode = new URLSearchParams(location.search).get("debug");
   const debugLove =
     import.meta.env.DEV && debugMode === "love" && board.stage === "university";
@@ -161,7 +164,15 @@ function showBoard(
     anchors.onchange = () =>
       track.classList.toggle("show-scenery-anchors", anchors.checked);
   }
-  const hud = boardHud(find(".board-controls"), board.turns);
+  const hud = boardHud(find(".board-controls"), board.turns, () =>
+    openAudioSettings({
+      reset: resetTutorial,
+      onResetClose: () => {
+        hud.closeMenu();
+        readyHint();
+      },
+    }),
+  );
   let orientation: Orientation = media.matches ? "portrait" : "landscape";
   const overview = find<HTMLButtonElement>("#overview");
   let overviewPreference: boolean | undefined;
@@ -258,6 +269,31 @@ function showBoard(
   const dice = find(".dice");
   const total = find("#dice-total");
   const notice = find("#notice");
+  const hints = schoolHints(find(".junior"), (flag) => {
+    const tutorial = { ...save.tutorial, [flag]: true };
+    save = { ...save, tutorial };
+    // Keep the last turn checkpoint intact if a hint is dismissed while walking.
+    persist(false, { ...saved, tutorial });
+  });
+  function juniorHint(flag: "dice" | "stats" | "fork") {
+    return (
+      save.stage === "junior" &&
+      !save.tutorial.skipped &&
+      !save.tutorial[flag] &&
+      (flag === "fork" || save.turn < 3)
+    );
+  }
+  function readyHint() {
+    if (roll.disabled || stageFinished(board, save)) return;
+    if (juniorHint("dice")) hints.show("dice", [roll], roll);
+    else if (save.turn > 0 && juniorHint("stats"))
+      hints.show("stats", [find(".hud-stats")], roll);
+  }
+  function resetTutorial() {
+    hints.hide();
+    save = { ...save, tutorial: tutorialDefaults() };
+    persist(false);
+  }
   const quizDialog = find<HTMLDialogElement>(".assessment-dialog");
   const navigation = Array.from(
     app.querySelectorAll<HTMLButtonElement>(
@@ -446,7 +482,10 @@ function showBoard(
               : "走捷徑";
           button.append(caption);
         }
-        button.onclick = () => resolve(tile);
+        button.onclick = () => {
+          hints.accept("fork");
+          resolve(tile);
+        };
         return button;
       });
       routeOptions.replaceChildren(...buttons);
@@ -454,6 +493,7 @@ function showBoard(
       positionRoutes();
       syncOverview(true);
       buttons[0].focus({ preventScroll: true });
+      if (juniorHint("fork")) hints.show("fork", buttons, buttons[0]);
     });
     save = { ...save, nextTile: choice };
     routeOptions.hidden = true;
@@ -631,6 +671,8 @@ function showBoard(
   async function playTurn(stage: BoardStage) {
     if (roll.disabled || stageFinished(board, save)) return;
     hud.closeMenu(false);
+    hints.accept("dice");
+    hints.hide();
     playEffect("dice_roll");
     roll.disabled = true;
     navigation.forEach((button) => (button.disabled = true));
@@ -752,11 +794,13 @@ function showBoard(
     roll.disabled = false;
     roll.focus();
     navigation.forEach((button) => (button.disabled = false));
+    readyHint();
   }
 
-  function persist(showNotice = true) {
+  function persist(showNotice = true, checkpoint = save) {
     try {
-      actions.autoSave(save);
+      actions.autoSave(checkpoint);
+      saved = checkpoint;
       if (showNotice) notice.textContent = "已自動存檔。";
     } catch {
       notice.textContent = "無法自動存檔，請確認瀏覽器允許儲存網站資料。";
@@ -867,5 +911,5 @@ function showBoard(
     roll.focus();
   }
 
-  void startBoard();
+  void startBoard().then(readyHint);
 }

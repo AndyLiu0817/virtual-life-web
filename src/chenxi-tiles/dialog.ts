@@ -31,8 +31,13 @@ export async function cityChoice(
   choices: Choice[],
   required = false,
   signal?: AbortSignal,
+  className = "",
 ) {
-  const { dialog, closed, open } = cityDialog(app, title, "chenxi-a-choice");
+  const { dialog, closed, open } = cityDialog(
+    app,
+    title,
+    `chenxi-a-choice ${className}`,
+  );
   dialog.innerHTML =
     '<form method="dialog"><h2></h2><p></p><div class="chenxi-a-buttons"></div></form>';
   dialog.querySelector("h2")!.textContent = title;

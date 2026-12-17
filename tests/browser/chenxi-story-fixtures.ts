@@ -1,11 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 import { clues } from "../../src/data/chenxi-story-script";
 import { expandScript, scriptVars } from "../../src/game/chenxi-story";
-import { enterChenxi } from "../../src/game/chenxi";
+import { experiencedCity } from "./tutorial-fixtures";
 import { createSave, type Save } from "../../src/game/saves";
 
 export const slot = "virtual-life-web:v3:slot:0";
-const city = enterChenxi({
+const city = experiencedCity({
   ...createSave({
     name: "林小晴",
     gender: "girl",

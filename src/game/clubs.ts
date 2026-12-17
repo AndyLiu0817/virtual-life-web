@@ -145,9 +145,10 @@ export function visitClub(save: Save, random = Math.random) {
   if (!entry || !isClubId(entry.clubId)) return;
   const club = clubs[entry.clubId];
   const stats = { ...save.stats };
+  const subBonus = club.sub === "fitness" || club.sub === "morality" ? 9 : 6;
   const changes = [
-    { target: club.main, amount: Math.min(12, 9999 - stats[club.main]) },
-    { target: club.sub, amount: Math.min(6, 9999 - stats[club.sub]) },
+    { target: club.main, amount: Math.min(18, 9999 - stats[club.main]) },
+    { target: club.sub, amount: Math.min(subBonus, 9999 - stats[club.sub]) },
   ];
   for (const { target, amount } of changes) stats[target] += amount;
   const cash = random() < 0.1 ? 200 : 0;
@@ -206,7 +207,11 @@ export function settleClubEvent(
   if (!selected || !event.id.startsWith(`${save.stage}-club-`)) return;
   const changes: ValueChange[] = [];
   for (const { target, amount } of selected.effects) {
-    const applied = changeValue(save, target, amount);
+    const bonus =
+      amount > 0 && (target === "fitness" || target === "morality")
+        ? Math.round(amount * 1.5)
+        : amount;
+    const applied = changeValue(save, target, bonus);
     save = applied.save;
     changes.push(applied.change);
   }

@@ -1,9 +1,9 @@
+import { experiencedCity } from "./tutorial-fixtures";
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
 import { chenxiBoard } from "../../src/data/chenxi-board";
 import { freshman } from "../../src/data/chenxi-jobs";
-import { enterChenxi } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 import { jumpPolishTile, loadPolishSave } from "./polish-fixtures";
 
@@ -48,7 +48,7 @@ const jobMotion = (page: Page) =>
   page.locator('[data-pawn-layer="pawn"]').getAttribute("data-job-motion");
 
 function city(gender: Save["gender"], job: string, walking = false) {
-  const initial = enterChenxi({
+  const initial = experiencedCity({
     ...createSave({
       name: gender === "girl" ? "小晴" : "小宇",
       gender,
@@ -275,11 +275,11 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await loadPolishSave(page, city(gender, "保全"));
       await menu(page, "轉職樹");
       const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
-      await expect(tree.locator("img")).toHaveCount(42);
+      await expect(tree.locator("img")).toHaveCount(43);
       const careers = tree.locator('img[data-src^="/art/jobs/"]');
-      await expect(careers).toHaveCount(41);
+      await expect(careers).toHaveCount(42);
       expect(await careers.and(tree.locator("img[src]")).count()).toBeLessThan(
-        41,
+        42,
       );
       await decoded(
         tree.locator('img[data-src*="/guard/"]'),

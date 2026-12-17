@@ -56,8 +56,9 @@ for (const viewport of polishViewports) {
         ({ slot, seed }) => localStorage.setItem(slot, seed),
         { slot, seed },
       );
-      await page.reload();
       const entry = page.locator('.title-actions [data-temp-test="chenxi"]');
+      await expect(entry).toHaveCount(0);
+      await page.goto("/?debug=1");
       await expect(entry).toHaveText("臨時測試：前往晨曦市");
       await expect(button(page, "重玩晨曦市")).toBeVisible();
       await expect(entry).toHaveCSS("background-color", "rgb(232, 199, 174)");

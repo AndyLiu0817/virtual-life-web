@@ -95,7 +95,7 @@ test("直向必選社團，橫向造訪領獎並更新存檔", async ({ page }) 
   await page.reload();
   await continueGame(page);
   await page.locator("#roll").click();
-  await expect(dialog).toContainText("智力 ＋12・道德 ＋6");
+  await expect(dialog).toContainText("智力 ＋18・道德 ＋9");
   await expect(dialog).toContainText("現金 ＋200 元");
   await expect(dialog.locator(".event-background")).toHaveAttribute(
     "src",

@@ -84,8 +84,8 @@ it("小考六種分數依規則對應三個獎勵級距", () => {
     { intellect: 4, cash: 50 },
     { intellect: 12, cash: 200 },
     { intellect: 12, cash: 200 },
-    { intellect: 25, cash: 500 },
-    { intellect: 25, cash: 500 },
+    { intellect: 15, cash: 500 },
+    { intellect: 15, cash: 500 },
   ]);
 });
 

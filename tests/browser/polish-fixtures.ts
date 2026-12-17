@@ -1,3 +1,4 @@
+import { afterCityTutorial } from "./tutorial-fixtures";
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { Save } from "../../src/game/saves";
 
@@ -38,7 +39,7 @@ export async function loadPolishSave(
         localStorage.setItem(key, JSON.stringify(save));
       Math.random = () => random;
     },
-    { save, random },
+    { save: afterCityTutorial(save), random },
   );
   await page.goto("/?debug=chenxi", { waitUntil });
   await page.getByRole("button", { name: "繼續遊戲", exact: true }).click();

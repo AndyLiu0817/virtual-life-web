@@ -87,14 +87,14 @@ test("直式小考可觸控作答，結算獎勵和已出題目會存檔", async
   await capture(page, "quiz-portrait");
   for (let index = 0; index < 5; index++) await answer(page, true);
   await expect(page.getByRole("dialog")).toContainText(
-    "答對 5 ／ 5 題・智力 ＋25・現金 ＋500 元",
+    "答對 5 ／ 5 題・智力 ＋15・現金 ＋500 元",
   );
   await page.getByRole("button", { name: "確定" }).click();
   await expect(page.getByRole("status")).toContainText("已自動存檔");
   const save = await readSave(page);
   expect(save.exams).toEqual([{ id: "quiz", correct: 5 }]);
   expect(save.seenQuestionIds).toHaveLength(5);
-  expect(save.stats.intellect).toBe(player.stats.intellect + 25);
+  expect(save.stats.intellect).toBe(player.stats.intellect + 15);
   expect(save.cash).toBe(player.cash + 500);
 });
 

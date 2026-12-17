@@ -152,13 +152,13 @@ function readSlots() {
 function title() {
   setMusic("title");
   const records = readSlots();
-  const debugChenxi =
-    new URLSearchParams(location.search).get("debug") === "chenxi";
-  // TEMPORARY TEST ENTRY — remove before public launch
-  const tempChenxi = debugChenxi
-    ? ""
-    : '<button id="temp-chenxi" class="action" type="button" data-temp-test="chenxi">臨時測試：前往晨曦市</button>';
-  // TEMPORARY TEST ENTRY — remove before public launch
+  const debug = new URLSearchParams(location.search).get("debug");
+  const debugChenxi = debug === "chenxi";
+  // TEMPORARY TEST ENTRY — only visible with ?debug=1
+  const tempChenxi =
+    debug === "1"
+      ? '<button id="temp-chenxi" class="action" type="button" data-temp-test="chenxi">臨時測試：前往晨曦市</button>'
+      : "";
   show(`<div class="stage title">${backdrop("title")}
     <h1 class="brand"><img alt="${gameName}" src="${assets.logo}"></h1>
     <nav class="title-actions" aria-label="遊戲選單">
@@ -186,12 +186,10 @@ function title() {
     extras.open = false;
     extras.querySelector("summary")?.focus();
   };
-  action("title-audio", openAudioSettings);
+  action("title-audio", () => openAudioSettings());
   action("start", () => setup());
   if (debugChenxi) action("debug-chenxi", startFreshChenxiDebug);
-  // TEMPORARY TEST ENTRY — remove before public launch
-  else action("temp-chenxi", startFreshChenxiDebug);
-  // TEMPORARY TEST ENTRY — remove before public launch
+  if (tempChenxi) action("temp-chenxi", startFreshChenxiDebug);
   if (records.some(({ save }) => save))
     action("continue", () => selectSlot("load"));
   if (records.some(({ save }) => canReplayChenxi(save)))

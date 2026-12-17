@@ -74,6 +74,7 @@ export function restartStage(save: Save, stage: BoardStage): Save | undefined {
       (entry) => entry.stage !== stage,
     ),
     exams: save.exams,
+    tutorial: save.tutorial,
     stageSnapshots: save.stageSnapshots,
     campaign: save.campaign,
     chenxiStart: null,

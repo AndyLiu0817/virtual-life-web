@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirmStarterCards } from "./polish-fixtures";
 import { detourLines } from "../../src/data/chenxi-mainline";
-import { enterChenxi } from "../../src/game/chenxi";
+import { experiencedCity } from "./tutorial-fixtures";
 import { createSave, type Save } from "../../src/game/saves";
 
 import { openFatherLetter } from "./chenxi-story-fixtures";
@@ -20,7 +20,7 @@ const graduate: Save = {
   ending: "universityGraduate",
   cash: 100000,
 };
-const city = enterChenxi(graduate);
+const city = experiencedCity(graduate);
 const ready: Save = {
   ...city,
   chenxi: {

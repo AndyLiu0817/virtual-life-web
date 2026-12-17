@@ -1,11 +1,19 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import manifest from "../art/jobs/jobs-manifest.json";
-import { jobArt, jobArtId, preloadJobArt } from "../src/chenxi-job-art";
-import { freshman, jobNames, jobs } from "../src/data/chenxi-jobs";
+import {
+  jobArt,
+  jobArtId,
+  jobFx,
+  jobWalkFrames,
+  preloadJobArt,
+} from "../src/chenxi-job-art";
+import { fallbackJob, freshman, jobNames, jobs } from "../src/data/chenxi-jobs";
 
-test("41 職的中文名、素材資料夾、階級與 manifest 一一對應", () => {
-  const names = jobNames.filter((name) => name !== freshman);
+test("41 個有專屬素材的職業的中文名、素材資料夾、階級與 manifest 一一對應", () => {
+  const names = jobNames.filter(
+    (name) => name !== freshman && name !== fallbackJob,
+  );
   expect(names).toHaveLength(41);
   const ids = names.map(jobArtId);
   const folder = new URL("../art/jobs/", import.meta.url);
@@ -20,13 +28,27 @@ test("41 職的中文名、素材資料夾、階級與 manifest 一一對應", (
     [...manifest.jobs].sort((a, b) => a.name.localeCompare(b.name)),
   ).toEqual(
     jobs
-      .filter(({ name }) => name !== freshman)
+      .filter(({ name }) => name !== freshman && name !== fallbackJob)
       .map(({ name, tier }) => ({ id: jobArtId(name), name, tier }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
   expect(jobArtId("會計")).toBe("accountant");
   expect(jobArtId("會計師")).toBe("cpa");
   expect(jobArtId("靈尊")).toBe("lingzun");
+});
+
+test("打工族的圖像、步行影格和特效沿用門市", () => {
+  expect(jobArtId(fallbackJob)).toBe("clerk");
+  for (const gender of ["boy", "girl"] as const) {
+    for (const kind of ["portrait", "stand", "pawn", "pawn-back"] as const)
+      expect(jobArt(fallbackJob, gender, kind)).toEqual(
+        jobArt("門市", gender, kind),
+      );
+    expect(jobWalkFrames(fallbackJob, gender)).toEqual(
+      jobWalkFrames("門市", gender),
+    );
+  }
+  expect(jobFx(fallbackJob)).toEqual(jobFx("門市"));
 });
 
 test("全部 246 個網址對應實體 WebP，備援使用原有大學美術", () => {

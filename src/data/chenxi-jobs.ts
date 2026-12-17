@@ -27,6 +27,10 @@ export interface ChenxiJob {
 type JobListing = Omit<ChenxiJob, "attack" | "defense" | "specials">;
 
 export const freshman = "社會新鮮人";
+export const fallbackJob = "打工族";
+export const tier1StatThreshold = 250;
+export const jobStatThreshold = (job: ChenxiJob) =>
+  job.tier === 1 ? tier1StatThreshold : 500;
 const first = (
   name: string,
   titles: ChenxiJob["titles"],
@@ -124,6 +128,13 @@ const listings: JobListing[] = [
     "搭捷運後可多走 1～2 格",
     true,
   ),
+  {
+    tier: 1,
+    name: fallbackJob,
+    titles: ["打工族", "兼職老手", "打工達人"],
+    income: 1,
+    examLocked: false,
+  },
   later(
     2,
     "消防員",
