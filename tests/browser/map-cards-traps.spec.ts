@@ -628,35 +628,49 @@ for (const viewport of [
       expect((await read(page)).cash).toBe(save.cash - 1500);
     });
 
-    for (const [card, destination, name] of [
-      ["lawyer", 4, "律師函"],
-      ["beastcharm", 20, "靈獸護符"],
-    ] as const) {
-      test(`影落點的 ${name} 有詢問且可擋下收購`, async ({ page }) => {
-        const save = city([card]);
-        save.chenxi.shadow.tile = destination - 2;
-        save.chenxi.shadow.cash = 140000;
-        if (card === "lawyer")
-          save.chenxi.districts[destination] = property("player");
-        else save.chenxi.economy.lots[destination] = lot("player");
-        await loadPolishSave(page, save);
-        await page.clock.install();
-        await shadowTurn(page);
-        await expect(boardDialog(page)).toContainText(`要使用「${name}」嗎？`);
-        await use(page, "使用").click();
-        await expect(banner(page)).toContainText("擋下了強制收購");
-        await advance(page);
-        await expect(roll(page)).toBeEnabled();
-        const settled = await read(page);
-        expect(settled.chenxi.mapHand).toEqual([]);
-        const asset =
-          card === "lawyer"
-            ? settled.chenxi.districts[destination]
-            : settled.chenxi.economy.lots[destination];
-        expect(asset.owner).toBe("player");
-        expect(settled.cash).toBeGreaterThan(save.cash);
-      });
-    }
+    test("影落點可用律師函擋下街區收購", async ({ page }) => {
+      const save = city(["lawyer"]);
+      save.chenxi.shadow.tile = 2;
+      save.chenxi.shadow.cash = 140000;
+      save.chenxi.districts[4] = property("player");
+      await loadPolishSave(page, save);
+      await page.clock.install();
+      await shadowTurn(page);
+      await expect(boardDialog(page)).toContainText("要使用「律師函」嗎？");
+      await use(page, "使用").click();
+      await expect(banner(page)).toContainText("擋下了強制收購");
+      await advance(page);
+      await expect(roll(page)).toBeEnabled();
+      const settled = await read(page);
+      expect(settled.chenxi.mapHand).toEqual([]);
+      expect(settled.chenxi.districts[4].owner).toBe("player");
+      expect(settled.cash).toBeGreaterThan(save.cash);
+    });
+
+    test("影使用靈獸出走時可用靈獸護符擋下", async ({ page }) => {
+      const save = city(["beastcharm"], ["beastaway"]);
+      const district = property("player");
+      const station = lot("player");
+      save.chenxi.districts[14] = district;
+      save.chenxi.economy.lots[14] = station;
+      await loadPolishSave(page, save);
+      await page.clock.install();
+      await shadowTurn(page);
+      await expect(banner(page)).toContainText("影使用了「靈獸出走」");
+      await advance(page);
+      await expect(boardDialog(page)).toContainText("要使用「靈獸護符」嗎？");
+      await use(page, "使用").click();
+      await expect(banner(page)).toContainText("靈獸護符擋下了「靈獸出走」");
+      await expect(status(tile(page, 14), "beastaway")).toHaveCount(0);
+      await advance(page);
+      await expect(roll(page)).toBeEnabled();
+      const settled = await read(page);
+      expect(settled.chenxi.mapHand).toEqual([]);
+      expect(settled.chenxi.shadow.mapHand).toEqual([]);
+      expect(settled.chenxi.districts[14]).toEqual(district);
+      expect(settled.chenxi.economy.lots[14]).toEqual(station);
+      expect(settled.cash).toBe(save.cash);
+    });
 
     for (const motion of [true, false]) {
       test(`兩層凍結冰殼、腳底錨點、重載與解凍（${motion ? "動態" : "減少動態"}）`, async ({
