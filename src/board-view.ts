@@ -805,11 +805,11 @@ export function boardView(
           delete tile.dataset.lotOwner;
           delete tile.dataset.lotSpecies;
           delete tile.dataset.lotLevel;
-          delete tile.dataset.stationLabel;
+          tile.removeAttribute("aria-description");
           continue;
         }
         const { name, element } = beastStats(lot.species, lot.level);
-        tile.dataset.stationLabel = `駐守：${name} ${lot.level} 級`;
+        tile.setAttribute("aria-description", `駐守：${name} ${lot.level} 級`);
         tile.dataset.lotOwner = lot.owner;
         tile.dataset.lotSpecies = lot.species;
         tile.dataset.lotLevel = String(lot.level);

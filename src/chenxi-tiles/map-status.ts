@@ -25,13 +25,9 @@ export function mapStatusPawn(board: Element, side: CardSide) {
   );
 }
 
-export function mapStatusTile(
-  board: Element,
-  kind: "district" | "lot",
-  tile: number,
-) {
+export function mapStatusTile(board: Element, tile: number) {
   return board.querySelector<SVGGElement>(
-    `.board-tile[data-kind="${kind}"][data-tile="${tile}"]`,
+    `.board-tile[data-kind="district"][data-tile="${tile}"]`,
   );
 }
 
@@ -133,13 +129,13 @@ export function createMapStatusFx(onRivalShield?: (active: boolean) => void) {
         }
         if (save.chenxi.mapCards.rentUp[side]) {
           const hosts = ownedTiles(save.chenxi.districts, opposite(side))
-            .map((tile) => mapStatusTile(board, "district", tile))
+            .map((tile) => mapStatusTile(board, tile))
             .filter((node) => node !== null);
           mount(`rent-${side}`, hosts, () => showRentUp(hosts));
         }
       }
       for (const tile of Object.keys(save.chenxi.mapCards.closed).map(Number)) {
-        const host = mapStatusTile(board, "district", tile);
+        const host = mapStatusTile(board, tile);
         if (host && closedDistrict(save, tile))
           mount(`closed-${tile}`, [host], () => showClosure(host));
       }

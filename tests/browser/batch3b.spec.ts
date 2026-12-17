@@ -94,6 +94,7 @@ for (const viewport of [
 ]) {
   test.describe(`${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, hasTouch: viewport.width === 390 });
+    test.describe.configure({ timeout: 60_000 });
 
     const changes = [
       [16, "story", ".chenxi-script[open]"],
@@ -110,6 +111,19 @@ for (const viewport of [
       await load(page, scenario());
       for (const [id, kind] of changes)
         await expect(tile(page, id)).toHaveAttribute("data-kind", kind);
+      if (viewport.width === 390) {
+        await page.locator("[aria-controls=hud-menu]:visible").first().click();
+        await button(page, "看全圖").click();
+      }
+      await expect
+        .poll(() =>
+          page
+            .locator(".board-world")
+            .evaluate((el) =>
+              Number(getComputedStyle(el).getPropertyValue("--board-zoom")),
+            ),
+        )
+        .toBe(1);
       await take(page, "board");
     });
 
@@ -273,6 +287,17 @@ for (const viewport of [
         await expect(view.locator("#event-text")).toHaveText(event.text);
         await expect(view.locator("#event-result")).toContainText(line);
         await take(page, `event-${no}`, view);
+        if (no !== 29) return;
+        await button(view, "確定").click();
+        await roll(page).click();
+        await expect(opened(page)).toContainText("睡過頭的早晨・這回合暫停");
+        await take(page, "skip-turn", opened(page));
+        await button(opened(page), "確定").click();
+        await expect(roll(page)).toBeEnabled();
+        const after = await saved(page);
+        expect(after.boardTile).toBe(3);
+        expect(after.turn).toBe(save.turn + 1);
+        expect(after.chenxi.lifeEffects.skipTurn).toBe(false);
       });
     }
 

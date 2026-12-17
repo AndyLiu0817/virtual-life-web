@@ -19,6 +19,7 @@
 | 人生無常・遠房親戚的遺產 | [手機](screenshots/event-22-390x844.jpg) | [桌面](screenshots/event-22-1280x800.jpg) |
 | 人生無常・舊書攤的驚喜 | [手機](screenshots/event-26-390x844.jpg) | [桌面](screenshots/event-26-1280x800.jpg) |
 | 人生無常・睡過頭的早晨 | [手機](screenshots/event-29-390x844.jpg) | [桌面](screenshots/event-29-1280x800.jpg) |
+| 下一回合暫停 | [手機](screenshots/skip-turn-390x844.jpg) | [桌面](screenshots/skip-turn-1280x800.jpg) |
 | 第 16 格・故事 | [手機](screenshots/landing-16-390x844.jpg) | [桌面](screenshots/landing-16-1280x800.jpg) |
 | 第 20 格・遊戲 | [手機](screenshots/landing-20-390x844.jpg) | [桌面](screenshots/landing-20-1280x800.jpg) |
 | 第 29 格・職業 | [手機](screenshots/landing-29-390x844.jpg) | [桌面](screenshots/landing-29-1280x800.jpg) |

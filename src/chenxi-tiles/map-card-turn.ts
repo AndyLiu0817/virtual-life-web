@@ -196,7 +196,7 @@ export function bindMapCardTurn({
           if (id === "closure") playEffect("card_stamp");
           if (event.drawn) playEffect("card_draw");
           if (id === "beastaway") {
-            const tile = mapStatusTile(app, "lot", Number(event.play.target));
+            const tile = mapStatusTile(app, Number(event.play.target));
             if (tile)
               await playBeastAway(tile, {
                 beastArt: tile.querySelector(".lot-badge") ?? undefined,
