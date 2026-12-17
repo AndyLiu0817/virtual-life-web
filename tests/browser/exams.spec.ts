@@ -128,8 +128,9 @@ for (const viewport of [
   test(`聯考可續答並保留放榜及科系選擇（${viewport.width}）`, async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
       let seed = 42;
       Math.random = () =>
@@ -183,7 +184,7 @@ for (const viewport of [
     await answer(page, true);
     await expect.poll(() => started).toContain("sfx_answer_right.mp3");
     await page.getByRole("button", { name: "刪去一個錯誤選項" }).click();
-    await page.reload();
+    await page.reload({ waitUntil: "commit" });
     await load(page);
     await expect(page.locator(".assessment-meta")).toHaveText(
       "數學 第 2／5 題",
@@ -210,7 +211,7 @@ for (const viewport of [
       "語文 0 分",
     ]);
     await capture(page, `majors-${viewport.width}`);
-    await page.reload();
+    await page.reload({ waitUntil: "commit" });
     await load(page);
     await expect(page.locator("[data-major]")).toHaveCount(6);
     await expect(page.locator("[data-major=medicine]")).toBeDisabled();

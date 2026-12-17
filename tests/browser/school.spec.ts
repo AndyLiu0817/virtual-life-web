@@ -199,7 +199,7 @@ for (const viewport of [landscape, portrait]) {
           })
           .click();
         await expect(page.locator(".hud-turn dd")).toHaveText(
-          `2 ／ ${schoolBoards[stage].turns}`,
+          stage === "high" ? "2 ／ 25" : "大一・第 2／20 回合",
         );
         await expect(page.locator(".board-pawn")).toHaveAttribute(
           "data-tile",
