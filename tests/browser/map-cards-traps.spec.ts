@@ -963,7 +963,7 @@ for (const viewport of [
       await expect(roll(page)).toBeEnabled();
       expect((await read(page)).cash).toBe(save.cash - 150);
       await page.evaluate(() => {
-        const numbers = [0.99, 0.99, 0.99, 0.15, 0];
+        const numbers = [0.9, 0.1875, 0.3];
         Math.random = () => numbers.shift() ?? 0;
       });
       await jumpPolishTile(page, 18);
@@ -977,7 +977,8 @@ for (const viewport of [
       expect(amount).toBeGreaterThan(0);
       await use(page, "承受").click();
       const event = page.locator(".event-dialog[open]");
-      await expect(event).toContainText("不見的雨傘");
+      await expect(event).toContainText("手機分期帳單");
+      await expect(event).toContainText("你：現金 −4,000");
       await event.getByRole("button", { name: "確定", exact: true }).click();
       await expect(roll(page)).toBeEnabled();
       const settled = await read(page);
