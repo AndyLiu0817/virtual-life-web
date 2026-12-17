@@ -1,3 +1,7 @@
+import {
+  cityMinigameIds,
+  cityMinigameNames,
+} from "./data/chenxi-city-minigames";
 import { closedDistrict } from "./game/map-card-state";
 import { removeFailedCardImage } from "./battle-card-face";
 import { mapCardBack } from "./map-card-face";
@@ -133,6 +137,10 @@ export const boardHudMarkup = (
                 ["battle", "平常戰"],
                 ["card", "抽卡"],
                 ["hand", "滿手牌"],
+                ...cityMinigameIds.map((id) => [
+                  `minigame-${id}`,
+                  `小遊戲：${cityMinigameNames[id]}`,
+                ]),
                 ["beast-lv9", "主力靈獸 Lv9"],
                 ["beast-lv19", "主力靈獸 Lv19"],
                 ["beast-plus", "主力靈獸 ＋1 級"],

@@ -913,3 +913,27 @@
     animation: none;
   }
 }
+
+.battle-stage > .battle-shadow-owner {
+  left: max(
+    calc(var(--enemy-x) - 14cqw),
+    calc(50% - 50vw + var(--actor-height) * 0.27 + 4px)
+  );
+  top: calc(var(--enemy-y) - 3cqh);
+  width: calc(var(--actor-height) * 568 / 1084);
+  pointer-events: none;
+}
+.battle-shadow-owner img {
+  width: auto;
+  height: var(--actor-height);
+  max-width: none;
+}
+@media (orientation: portrait) {
+  .battle-stage > .battle-shadow-owner {
+    left: max(
+      calc(var(--enemy-x) - 16cqw),
+      calc(50% - 50vw + var(--actor-height) * 0.27 + 3px)
+    );
+    top: calc(var(--enemy-y) + 4cqh);
+  }
+}

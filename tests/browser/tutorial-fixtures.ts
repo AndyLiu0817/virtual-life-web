@@ -9,6 +9,7 @@ export function afterCityTutorial(save: Save): Save {
       cityJob: true,
       cityBattle: true,
       cityLot: true,
+      cityGame: true,
       cityDistrict: true,
       cityMapCard: true,
       cityStock: true,

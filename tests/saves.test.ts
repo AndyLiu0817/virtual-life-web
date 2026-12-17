@@ -41,7 +41,7 @@ it("匯出及匯入會保留版本、角色與所有預留欄位", () => {
 
 it("舊版存檔和部分教學旗標都能讀取", () => {
   const { tutorial, ...legacy } = save;
-  expect(Object.values(tutorial)).toEqual(Array(10).fill(false));
+  expect(Object.values(tutorial)).toEqual(Array(11).fill(false));
   expect(importSave(JSON.stringify(legacy)).tutorial).toEqual(
     tutorialDefaults(),
   );
