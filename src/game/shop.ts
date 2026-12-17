@@ -184,3 +184,8 @@ export function buyShopItem(save: Save, itemId: string) {
     },
   };
 }
+
+export const resetShopVisit = (save: Save): Save => ({
+  ...save,
+  shopPurchases: save.shopPurchases.filter(({ stage }) => stage !== save.stage),
+});

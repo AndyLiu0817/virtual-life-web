@@ -1,3 +1,4 @@
+import { majorTuning } from "../data/majors";
 import highEvents from "../data/high-events.json";
 import universityEvents from "../data/university-events.json";
 import juniorEvents from "../data/junior-events.json";
@@ -51,10 +52,9 @@ export function drawEventDeity(save: Save, random: () => number) {
   };
 }
 
-export function drawEvent(
-  initial: Save,
-  random = Math.random,
-): { save: Save; outcome: EventOutcome; cashLoss?: number } {
+type DrawnEvent = { save: Save; outcome: EventOutcome; cashLoss?: number };
+
+export function drawEvent(initial: Save, random = Math.random): DrawnEvent {
   const deity = activeDeity(initial);
   const save = { ...initial, experience: initial.experience + 5 };
   const roll = random();
@@ -62,13 +62,29 @@ export function drawEvent(
   if (deity && roll < 0.23)
     return { save, outcome: { kind: "offering", id: deity.id } };
 
-  const kind = random() < goodChance(save) ? "good" : "bad";
+  return drawSchoolStory(save, random, roll < (deity ? 0.29 : 0.21));
+}
+
+function drawSchoolStory(
+  save: Save,
+  random: () => number,
+  card: boolean,
+  excluded?: Story,
+): DrawnEvent {
+  const deity = activeDeity(save);
+  const kind =
+    (excluded && deity?.id === "guard-lion") || random() < goodChance(save)
+      ? "good"
+      : "bad";
   const stage =
     save.stage === "high" || save.stage === "university"
       ? save.stage
       : "junior";
-  const story = pick(stories[stage][kind], random);
-  if (roll < (deity ? 0.29 : 0.21)) {
+  const story = pick(
+    stories[stage][kind].filter((candidate) => candidate.id !== excluded?.id),
+    random,
+  );
+  if (card) {
     return {
       save: { ...save, cards: [...save.cards, story.id] },
       outcome: { kind: "card", story },
@@ -91,11 +107,37 @@ export function drawEvent(
     save.stage === "high" || save.stage === "university"
       ? stageMultipliers[save.stage]
       : 1;
-  const delta = Math.round(randomInt(range[0], range[1], random) * multiplier);
+  let delta = Math.round(randomInt(range[0], range[1], random) * multiplier);
+  if (save.stage === "university") {
+    if (kind === "bad" && save.major === "medicine")
+      delta = Math.ceil(delta * majorTuning.medicineLoss);
+    if (kind === "good" && cash && save.major === "business")
+      delta = Math.round(delta * majorTuning.businessCash);
+  }
   const result = changeValue(save, target, kind === "good" ? delta : -delta);
   return {
     save: result.save,
     outcome: { kind, story, change: result.change },
     cashLoss: kind === "bad" && cash ? delta : undefined,
   };
+}
+
+export function drawEventChoices(save: Save, random = Math.random) {
+  const first = drawEvent(save, random);
+  const { outcome } = first;
+  if (
+    save.stage !== "university" ||
+    save.major !== "law" ||
+    (outcome.kind !== "good" && outcome.kind !== "bad")
+  )
+    return [first];
+  return [
+    first,
+    drawSchoolStory(
+      { ...save, experience: first.save.experience },
+      random,
+      false,
+      outcome.story,
+    ),
+  ];
 }

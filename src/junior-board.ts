@@ -1,3 +1,6 @@
+import { majorTuning, universityYears } from "./data/majors";
+import { universityYear, yearlySkillAvailable } from "./game/majors";
+import { resetShopVisit } from "./game/shop";
 import { bindShieldPeek, insureCashEvent } from "./chenxi-tiles/map-card-turn";
 import {
   createMapStatusFx,
@@ -15,6 +18,12 @@ import {
   drawClubEvent,
   settleClubEvent,
   visitClub,
+  juniorClub,
+  juniorClubChoices,
+  playJuniorClubChoice,
+  clubIds,
+  clubs,
+  isClubId,
 } from "./game/clubs";
 import { nextMatch } from "./game/contests";
 import type {
@@ -24,7 +33,6 @@ import type {
 } from "./data/school-board";
 import { chenxiBoard } from "./data/chenxi-board";
 import { bindChenxiTurns } from "./chenxi-view";
-import { gsatDue } from "./game/school";
 import { playLoveTile } from "./love-view";
 import { chenxiTileLabels, tileLabels } from "./data/junior";
 import routeArrow from "../art/route-arrow.webp";
@@ -41,6 +49,8 @@ import {
   rollDice,
   stageFinished,
   walkStep,
+  turnaroundBonus,
+  turnaroundNotice,
 } from "./game/board";
 import {
   activeDeity,
@@ -51,10 +61,15 @@ import {
   stepChoices,
   walkingSteps,
 } from "./game/deities";
-import { drawEvent } from "./game/events";
+import { drawEventChoices } from "./game/events";
 import { changeText, eventPresentation, sceneArt } from "./event-view";
 import { showAssessment } from "./exam-view";
-import { quizReward, scoreAttempt, startAssessment } from "./game/questions";
+import {
+  juniorQuizReward,
+  quizReward,
+  scoreAttempt,
+  startAssessment,
+} from "./game/questions";
 import { playMinigame } from "./minigame-view";
 import { tutorialDefaults, type Save } from "./game/saves";
 import { schoolHints } from "./tutorial-view";
@@ -503,7 +518,28 @@ function showBoard(
 
   async function playEvent() {
     const before = save;
-    let { save: updated, outcome, cashLoss } = drawEvent(before);
+    const candidates = drawEventChoices(before);
+    let selected = candidates[0];
+    if (candidates.length > 1) {
+      const index = await activityPrompt(activityDialog, {
+        art: sceneArt("classroom"),
+        speaker: "法律系技能",
+        title: "選擇事件",
+        choices: candidates.flatMap(({ outcome }) =>
+          outcome.kind === "good" || outcome.kind === "bad"
+            ? [
+                {
+                  name: outcome.story.title,
+                  detail: changeText(outcome.change),
+                },
+              ]
+            : [],
+        ),
+        choiceLayout: "club-event",
+      });
+      selected = candidates[index];
+    }
+    let { save: updated, outcome, cashLoss } = selected;
     if (cashLoss && outcome.kind === "bad") {
       updated = (
         await insureCashEvent(
@@ -564,7 +600,11 @@ function showBoard(
   }
 
   async function playQuiz(stage: BoardStage) {
-    const attempt = startAssessment("quiz", save.seenQuestionIds, stage);
+    const attempt = startAssessment(
+      stage === "junior" ? "juniorQuiz" : "quiz",
+      save.seenQuestionIds,
+      stage,
+    );
     await new Promise<void>((resolve) => {
       showAssessment(
         quizDialog,
@@ -579,7 +619,8 @@ function showBoard(
     quizDialog.close();
     quizDialog.replaceChildren();
     const correct = scoreAttempt(attempt);
-    const reward = quizReward(correct);
+    const reward =
+      stage === "junior" ? juniorQuizReward(correct) : quizReward(correct);
     const intellect = Math.min(9999, save.stats.intellect + reward.intellect);
     const gained = intellect - save.stats.intellect;
     save = {
@@ -597,7 +638,7 @@ function showBoard(
     status();
     await prompt(
       "小考成績",
-      `答對 ${correct} ／ 5 題・智力 ＋${gained}・現金 ＋${reward.cash} 元`,
+      `答對 ${correct}${stage === "junior" ? "／" : " ／ "}${attempt.items.length} 題・智力 ＋${gained}・現金 ＋${reward.cash} 元`,
     );
   }
 
@@ -625,6 +666,47 @@ function showBoard(
         text: result.text,
         details: [result.changes.map(changeText).join("・")],
         choiceLayout: "club-event",
+      });
+      return;
+    }
+    const entry = juniorClub(save);
+    if (entry && entry.visits > 0 && isClubId(entry.clubId)) {
+      const club = clubs[entry.clubId];
+      const art = sceneArt(
+        entry.visits % 2 === 0 ? "clubroom" : "field",
+        "senior-girl",
+      );
+      const index = await activityPrompt(activityDialog, {
+        art,
+        speaker: "社團學姊",
+        title: club.name,
+        choices: juniorClubChoices.map((name) => ({ name })),
+        choiceLayout: "club-event",
+      });
+      const choice = juniorClubChoices[index];
+      const options = clubIds.filter((id) => id !== entry.clubId);
+      const next =
+        choice === "轉社團"
+          ? await activityPrompt(activityDialog, {
+              art,
+              speaker: "社團學姊",
+              title: "轉社團",
+              choices: options.map((id) => ({ name: clubs[id].name })),
+              choiceLayout: "clubs",
+            })
+          : -1;
+      const result = playJuniorClubChoice(save, choice, options[next]);
+      if (!result) return;
+      save = result.save;
+      status();
+      await activityPrompt(activityDialog, {
+        art,
+        speaker: "社團學姊",
+        title: result.club.name,
+        text: result.text,
+        details: result.changes.length
+          ? [result.changes.map(changeText).join("・")]
+          : [],
       });
       return;
     }
@@ -656,19 +738,15 @@ function showBoard(
 
   async function contestTile() {
     const match = nextMatch(save, "tile");
-    if (match) {
+    if (match)
       save = await playContest(activityDialog, quizDialog, save, match, true);
-    } else {
-      await activityPrompt(activityDialog, {
-        art: sceneArt("auditorium", "host"),
-        speaker: "大賽主持人",
-        title: "大賽觀賽",
-        text: "這場已經比完啦！你留下來幫忙，把最後一排椅子也排得像頒獎隊伍。",
-      });
-    }
   }
 
-  async function playTurn(stage: BoardStage) {
+  async function playTurn(
+    stage: BoardStage,
+    sports = false,
+    random = Math.random,
+  ) {
     if (roll.disabled || stageFinished(board, save)) return;
     hud.closeMenu(false);
     hints.accept("dice");
@@ -679,6 +757,12 @@ function showBoard(
     notice.textContent = "";
     total.textContent = "";
     persist(false);
+    const paid = turnaroundBonus(save);
+    if (paid !== save) {
+      save = paid;
+      status();
+      await prompt(turnaroundNotice);
+    }
     const beforeDeity = save;
     const effect = deityTurnEffect(save);
     save = effect.cashLoss
@@ -693,7 +777,7 @@ function showBoard(
         ).save
       : effect.save;
     const deityCashChange = save.cash - beforeDeity.cash;
-    const draw = beforeRoll(save);
+    const draw = beforeRoll(save, random);
     save = draw.save;
     status();
     if (draw.notice) await prompt(draw.notice);
@@ -719,12 +803,48 @@ function showBoard(
       steps = choices[choice];
       total.textContent = `指定 ${steps} 步`;
     } else {
-      const values = rollDice(count);
-      if (!reducedMotion) {
-        showDice([]);
-        await playDiceFlight(find(".junior"), find(".board-map"), roll, values);
+      let range: (typeof majorTuning.sportsRanges)[number] | undefined;
+      if (sports && yearlySkillAvailable(save, "sports")) {
+        const index = await prompt(
+          "體育系技能",
+          "",
+          ["小步（1–3）", "大步（4–6）", "這次不用"],
+          false,
+          "decline",
+        );
+        range = majorTuning.sportsRanges[index];
+        if (range)
+          save = { ...save, majorSkillYear: universityYear(save.turn) };
       }
-      showDice(values);
+      const animateRoll = async (values: number[]) => {
+        if (!reducedMotion) {
+          showDice([]);
+          await playDiceFlight(
+            find(".junior"),
+            find(".board-map"),
+            roll,
+            values,
+          );
+        }
+        showDice(values);
+        return values;
+      };
+      let values = await animateRoll(rollDice(count, random, range));
+      if (yearlySkillAvailable(save, "cs")) {
+        const index = await prompt(
+          "要用資工系技能重擲嗎？（每學年一次）",
+          "",
+          ["重擲", "不用"],
+          false,
+          "decline",
+        );
+        if (index === 0) {
+          save = { ...save, majorSkillYear: universityYear(save.turn) };
+          playEffect("dice_roll");
+          values = await animateRoll(rollDice(count, random));
+        }
+      }
+      status();
       const points = values.reduce((sum, value) => sum + value, 0);
       steps = walkingSteps(save, points);
       total.textContent =
@@ -770,14 +890,17 @@ function showBoard(
     if (kind === "quiz") await playQuiz(stage);
     if (kind === "club") await playClubVisit();
     if (kind === "contest") await contestTile();
-    if (kind === "shop")
+    if (kind === "shop") {
+      save = resetShopVisit(save);
       await promptForShop(activityDialog, save, (updated) => {
         save = updated;
         status();
       });
+    }
     if (kind === "love") save = await playLoveTile(loveDialog, save);
     if (kind === "game") save = await playMinigame(activityDialog, save);
 
+    const year = universityYear(save.turn);
     const finished = finishTurn(save, deityJustArrived);
     save = finished.save;
     playEffect("turn");
@@ -785,11 +908,13 @@ function showBoard(
     persist();
     if (finished.turnaroundStarted)
       await prompt("否極泰來！", "水星逆行已結束。接下來 3 回合為否極泰來。");
-    if (stageFinished(board, save) || gsatDue(save)) {
+    if (stageFinished(board, save)) {
       orientationChange.disconnect();
       complete?.(save);
       return;
     }
+    if (stage === "university" && universityYear(save.turn) !== year)
+      await prompt(`升上${universityYears[universityYear(save.turn) - 1]}`);
     await automaticContest();
     roll.disabled = false;
     roll.focus();
@@ -893,6 +1018,11 @@ function showBoard(
     };
   }
   find("h1").focus({ preventScroll: true });
+
+  if (!city)
+    find<HTMLButtonElement>("#sports-skill").onclick = () => {
+      if (stage === "university") void playTurn(stage, true);
+    };
 
   async function startBoard() {
     const needsClub = clubChoice(save, stage);

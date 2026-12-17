@@ -1,3 +1,12 @@
+import {
+  directCityStart,
+  entranceSubjects,
+  majorIds,
+  majors,
+  subjectLabels,
+  type MajorId,
+} from "./data/majors";
+import { majorRequirements } from "./game/majors";
 import { jobArt } from "./chenxi-job-art";
 import { confirmReplayChenxi } from "./boss-result-view";
 import { preloadStoryCgs } from "./chenxi-tiles/clue-art";
@@ -36,9 +45,7 @@ import {
   enterSchool,
   finishEntrance,
   graduate,
-  gsatReward,
-  gsatDue,
-  settleGsat,
+  settleEntranceResult,
 } from "./game/school";
 import { graduationDetails, introArt, endingScene } from "./school-view";
 import firstJob from "../art/cg_first_job_final.jpg";
@@ -64,12 +71,7 @@ import {
   type Save,
 } from "./game/saves";
 import { stageFinished } from "./game/board";
-import {
-  allowsAssists,
-  passesExam,
-  startAssessment,
-  type MajorExam,
-} from "./game/questions";
+import { startAssessment } from "./game/questions";
 import { resultScene, scoreText, showAssessment } from "./exam-view";
 import "./style.css";
 
@@ -162,7 +164,8 @@ function title() {
   show(`<div class="stage title">${backdrop("title")}
     <h1 class="brand"><img alt="${gameName}" src="${assets.logo}"></h1>
     <nav class="title-actions" aria-label="遊戲選單">
-      ${button("start", "開始新人生")}
+      ${button("start", "從頭開始")}
+      ${button("direct-city", "直接出社會")}
       ${records.some(({ save }) => save) ? button("continue", "繼續遊戲") : ""}
       ${records.some(({ save }) => canReplayChenxi(save)) ? button("replay-chenxi", "重玩晨曦市") : ""}
       ${tempChenxi}
@@ -188,6 +191,7 @@ function title() {
   };
   action("title-audio", () => openAudioSettings());
   action("start", () => setup());
+  action("direct-city", () => setup(initialProfile, true));
   if (debugChenxi) action("debug-chenxi", startFreshChenxiDebug);
   if (tempChenxi) action("temp-chenxi", startFreshChenxiDebug);
   if (records.some(({ save }) => save))
@@ -234,9 +238,9 @@ function careerPortrait(save: Save) {
   return art.fallback ? undefined : art.url;
 }
 
-function setup(profile = initialProfile) {
+function setup(profile = initialProfile, direct = false) {
   panel(
-    "建立你的角色",
+    direct ? "直接出社會" : "建立你的角色",
     `<form id="profile">
     <div class="setup-grid">
       <fieldset class="characters"><legend>選擇主角</legend>
@@ -247,16 +251,20 @@ function setup(profile = initialProfile) {
       </fieldset>
       <div class="fields">
         <label class="wide">名字<input id="name" name="name" required maxlength="20" autocomplete="off" placeholder="輸入角色名字"></label>
-        <fieldset class="wide birthday"><legend>生日</legend>
+        ${
+          direct
+            ? ""
+            : `<fieldset class="wide birthday"><legend>生日</legend>
           <select id="month" aria-label="出生月份">${options(numbers(12), " 月")}</select>
           <select id="day" aria-label="出生日期"></select>
         </fieldset>
         <div>星座 <output id="zodiac" aria-label="星座"></output></div>
         <label>血型<select id="blood">${options(Object.keys(BLOOD_TYPES), " 型")}</select></label>
-        <div class="wide">出生季節 <output id="season" aria-label="出生季節"></output></div>
+        <div class="wide">出生季節 <output id="season" aria-label="出生季節"></output></div>`
+        }
       </div>
     </div>
-    <div class="actions">${button("back", "回標題")}<button class="action" type="submit">查看開局結果</button></div>
+    <div class="actions">${button("back", direct ? "返回" : "回標題")}<button class="action" type="submit">${direct ? "開始" : "查看開局結果"}</button></div>
   </form>`,
   );
   const name = element<HTMLInputElement>("#name");
@@ -268,7 +276,7 @@ function setup(profile = initialProfile) {
   element<HTMLInputElement>(`[name=gender][value=${profile.gender}]`).checked =
     true;
   name.value = profile.name;
-  blood.value = profile.bloodType;
+  if (!direct) blood.value = profile.bloodType;
   function sync(birthday: Birthday) {
     month.value = String(birthday.month);
     day.innerHTML = options(numbers(daysInMonth(birthday.month)), " 日");
@@ -276,17 +284,19 @@ function setup(profile = initialProfile) {
     zodiac.value = `${zodiacFor(birthday)[0]}座`;
     season.value = seasonFor(birthday.month)[0];
   }
-  sync(profile.birthday);
+  if (!direct) sync(profile.birthday);
   const currentBirthday = () => ({
     month: Number(month.value),
     day: Number(day.value),
   });
-  month.onchange = () =>
-    sync({
-      month: Number(month.value),
-      day: Math.min(Number(day.value), daysInMonth(Number(month.value))),
-    });
-  day.onchange = () => sync(currentBirthday());
+  if (!direct) {
+    month.onchange = () =>
+      sync({
+        month: Number(month.value),
+        day: Math.min(Number(day.value), daysInMonth(Number(month.value))),
+      });
+    day.onchange = () => sync(currentBirthday());
+  }
   name.oninput = () => name.setCustomValidity("");
   element<HTMLFormElement>("#profile").onsubmit = (event) => {
     event.preventDefault();
@@ -295,12 +305,23 @@ function setup(profile = initialProfile) {
       name.reportValidity();
       return;
     }
-    confirmOpening({
+    const chosen: Profile = {
       name: name.value.trim(),
       gender: element<HTMLInputElement>("[name=gender]:checked")
         .value as Profile["gender"],
-      birthday: currentBirthday(),
-      bloodType: blood.value as Profile["bloodType"],
+      birthday: direct ? initialProfile.birthday : currentBirthday(),
+      bloodType: direct
+        ? initialProfile.bloodType
+        : (blood.value as Profile["bloodType"]),
+    };
+    if (!direct) return confirmOpening(chosen);
+    if (!confirmOverwrite()) return;
+    const { stat, cash, major } = directCityStart;
+    arriveChenxi({
+      ...graduate(createSave(chosen)),
+      stats: { intellect: stat, morality: stat, charm: stat, fitness: stat },
+      cash,
+      major,
     });
   };
   action("back", title);
@@ -321,6 +342,13 @@ function character(save: Save) {
       <div class="cash"><dt>現金</dt><dd>${save.cash.toLocaleString("zh-TW")} 元</dd></div>
     </dl>`;
 }
+function confirmOverwrite() {
+  return (
+    !readSlots()[0].save ||
+    window.confirm("開始新人生將覆蓋自動存檔。確定開始嗎？")
+  );
+}
+
 function confirmOpening(profile: Profile) {
   const save = createSave(profile);
   const { bonuses } = calculateOpening(profile.birthday, profile.bloodType);
@@ -341,11 +369,7 @@ function confirmOpening(profile: Profile) {
   const confirm = element<HTMLButtonElement>("#confirm");
   action("confirm", async () => {
     try {
-      if (
-        readSlots()[0].save &&
-        !window.confirm("開始新人生將覆蓋自動存檔。確定開始嗎？")
-      )
-        return;
+      if (!confirmOverwrite()) return;
       confirm.disabled = true;
       await showStoryFragment(juniorOpening, save.gender);
       const updated = snapshotStage({
@@ -384,10 +408,7 @@ function board(save: Save, message = "", showStarterCards = false): void {
   }
 
   const school = schoolBoards[save.stage];
-  const exam = save.entranceAttempt?.kind;
-  if (save.stage === "high" && exam && allowsAssists(exam))
-    return schoolExam(save, exam);
-  if (gsatDue(save)) return schoolExam(save, "gsat");
+  if (save.stage === "high" && save.entranceAttempt) return schoolExam(save);
   setMusic(boardMusic(school.stage));
   if (stageFinished(school, save)) {
     void completeSchool(save);
@@ -526,7 +547,6 @@ async function gallery(save: Save) {
 }
 
 async function completeSchool(save: Save): Promise<void> {
-  if (gsatDue(save)) return schoolExam(save, "gsat");
   if (isBoardStage(save.stage)) {
     const stage = save.stage;
     while (true) {
@@ -546,7 +566,7 @@ async function completeSchool(save: Save): Promise<void> {
     );
     return board(updated, persistExam(updated));
   }
-  if (save.stage === "high") schoolExam(save, "universityEntrance");
+  if (save.stage === "high") schoolExam(save);
 }
 
 function persistExam(save: Save) {
@@ -558,10 +578,11 @@ function persistExam(save: Save) {
   }
 }
 
-function schoolExam(save: Save, kind: MajorExam) {
+function schoolExam(save: Save) {
   setMusic("mg_memory");
   const attempt =
-    save.entranceAttempt ?? startAssessment(kind, save.seenQuestionIds);
+    save.entranceAttempt ??
+    startAssessment("universityEntrance", save.seenQuestionIds);
   const inProgress = { ...save, entranceAttempt: attempt };
   show('<main class="stage assessment-screen"></main>', false);
   function persistProgress() {
@@ -578,10 +599,7 @@ function schoolExam(save: Save, kind: MajorExam) {
     save.stats.intellect,
     persistProgress,
     () => {
-      const completed =
-        kind === "gsat"
-          ? settleGsat(save, attempt)
-          : finishEntrance(save, attempt);
+      const completed = finishEntrance(save, attempt);
       schoolResult(completed, persistExam(completed));
     },
   );
@@ -589,40 +607,63 @@ function schoolExam(save: Save, kind: MajorExam) {
 }
 
 function schoolResult(save: Save, message: string) {
-  const exam = [...save.exams]
-    .reverse()
-    .find(({ id }) => id === "gsat" || id === "universityEntrance");
-  const gsat = exam?.id === "gsat";
-  const correct = exam?.correct ?? 0;
-  const passed = gsat ? passesExam(correct) : save.stage === "university";
-  const reward = gsatReward(correct);
+  const scores = save.entranceScores;
+  const choices = scores
+    ? majorIds.map((id) => {
+        const requirements = majorRequirements(id, scores, save.stats);
+        const missing = requirements.filter((req) => req.missing);
+        return { id, requirements, missing };
+      })
+    : [];
+  // A result saved before subject scores existed has already settled the stage.
+  const passed = scores
+    ? choices.some(({ missing }) => !missing.length)
+    : save.stage === "university";
+  const list = choices
+    .map(
+      ({
+        id,
+        requirements,
+        missing,
+      }) => `<li><button class="action" type="button" data-major="${id}" ${missing.length ? "disabled" : ""}>
+    <strong>${majors[id].name}</strong>
+    <span>${requirements.map(({ label, minimum, unit }) => `${label} ≥ ${minimum}${unit}`).join("・")}</span>
+    <span>${majors[id].skill}</span>
+    ${missing.length ? `<small>${missing.map(({ label, missing, unit }) => `${label}還差 ${missing}${unit}`).join("・")}</small>` : ""}
+  </button></li>`,
+    )
+    .join("");
   setMusic(passed ? "board_high" : "story");
   show(
     resultScene(
-      gsat ? "高中學測放榜" : "大學聯考放榜",
-      `<h2>${gsat ? (correct >= 9 ? "高分通過！" : passed ? "通過！" : "未通過") : passed ? "錄取！" : "未錄取"}</h2>
-      ${exam ? `<p>${scoreText(correct, gsat ? "通過" : "錄取")}</p>` : ""}
-      ${
-        gsat
-          ? `<p>智力 ＋${reward.intellect}・現金 ＋${reward.cash.toLocaleString("zh-TW")} 元</p>
-      <p>${passed ? "帶著這次的成果迎接高三。" : "把這次的經驗帶進高三，繼續努力吧。"}高三結束仍要參加大學聯考。</p>`
-          : ""
-      }
-      <div class="actions">${button("continue-result", gsat ? "繼續前往高三、仍須參加大學聯考" : passed ? "前往大學篇" : "查看結局")}</div>`,
+      "大學聯考放榜",
+      `
+    ${scores ? `<ul class="subject-scores">${entranceSubjects.map((subject) => `<li>${subjectLabels[subject]} ${scores[subject]} 分</li>`).join("")}</ul>` : ""}
+    ${!passed ? "<h2>未錄取</h2>" : scores ? "<h2>選擇科系</h2>" : "<h2>錄取！</h2>"}
+    ${list ? `<ul class="major-options">${list}</ul>` : ""}
+    ${!passed || !scores ? `<div class="actions">${button("continue-result", passed ? "前往大學篇" : "查看結局")}</div>` : ""}
+  `,
       passed,
-      gsat ? "classroom" : "gate_dusk",
     ),
   );
-  element("#continue-result").dataset.audioAction = "";
-  action("continue-result", () => {
+  const advance = (major?: MajorId) => {
     playEffect("turn");
-    const acknowledged = {
-      ...save,
-      examResultPending: false,
-      updatedAt: new Date().toISOString(),
-    };
-    const updated = snapshotStage(acknowledged);
+    const updated = snapshotStage(
+      scores
+        ? settleEntranceResult(save, major)
+        : {
+            ...save,
+            examResultPending: false,
+            updatedAt: new Date().toISOString(),
+          },
+    );
     board(updated, persistExam(updated));
+  };
+  if (app.querySelector("#continue-result"))
+    action("continue-result", () => advance());
+  app.querySelectorAll<HTMLButtonElement>("[data-major]").forEach((choice) => {
+    choice.dataset.audioAction = "";
+    choice.onclick = () => advance(choice.dataset.major as MajorId);
   });
   element("#notice").textContent = message;
 }
@@ -643,7 +684,7 @@ function showEnding(save: Save, message: string) {
       title,
       `${copy}
     ${!graduated && storyEnding(save) ? `<p>${storyEnding(save)}</p>` : ""}
-    ${!graduated && exam ? `<p>${scoreText(exam.correct)}</p>` : ""}
+    ${!graduated && exam ? `<p>${scoreText(exam.correct, save.entranceScores !== null)}</p>` : ""}
     <div class="actions">${button("advance-ending", graduated ? "查看結算" : "前往晨曦市")}</div>
     ${graduated ? "" : endingActions(save)}`,
       graduated

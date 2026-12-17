@@ -4,7 +4,10 @@ import {
   categories,
   drawQuestions,
   intellectAssists,
-  passesExam,
+  entranceBank,
+  entranceBankSchema,
+  entranceSubjects,
+  scoreEntrance,
   questionBank,
   questionsById,
   quizReward,
@@ -51,13 +54,13 @@ it("按考試類型配置難度，並在題庫不足時才重用舊題", () => {
     4,
   );
   const exam = drawQuestions(
-    "gsat",
+    "universityEntrance",
     quiz.map(({ id }) => id),
   );
   expect(exam.filter(({ difficulty }) => difficulty === "hard")).toHaveLength(
-    3,
+    8,
   );
-  expect(new Set([...quiz, ...exam].map(({ id }) => id)).size).toBe(15);
+  expect(new Set([...quiz, ...exam].map(({ id }) => id)).size).toBe(25);
   const fresh = questionBank.slice(-2);
   const seen = questionBank.slice(0, -2).map(({ id }) => id);
   const refill = drawQuestions("quiz", seen);
@@ -65,17 +68,20 @@ it("按考試類型配置難度，並在題庫不足時才重用舊題", () => {
   expect(refill).toEqual(expect.arrayContaining(fresh));
 });
 
-it("依答對題數計分，升學考答對六題開始錄取", () => {
-  const attempt = startAssessment("gsat", []);
+it("依答對題數計分，聯考依科目分開計分", () => {
+  const attempt = startAssessment("universityEntrance", []);
   attempt.items.forEach((item, index) => {
     item.answer = questionsById
       .get(item.id)!
       .options.findIndex(({ correct }) => correct === index < 6);
   });
   expect(scoreAttempt(attempt)).toBe(6);
-  expect(passesExam(5)).toBe(false);
-  expect(passesExam(6)).toBe(true);
-  expect(passesExam(10)).toBe(true);
+  expect(scoreEntrance(attempt)).toEqual({
+    math: 100,
+    science: 20,
+    social: 0,
+    language: 0,
+  });
 });
 
 it("小考六種分數依規則對應三個獎勵級距", () => {
@@ -94,7 +100,7 @@ it("智力每達 100 給一次輔助，上限三次，每題最多刪去一個�
     0, 0, 1, 1, 2, 2, 3, 3,
   ]);
   expect(remainingAssists(startAssessment("quiz", []), 999)).toBe(0);
-  const attempt = startAssessment("gsat", []);
+  const attempt = startAssessment("universityEntrance", []);
   const first = attempt.items[0];
   useAssist(attempt, 200);
   expect(questionsById.get(first.id)!.options[first.removed!].correct).toBe(
@@ -125,50 +131,49 @@ it("三個題庫各有五類、每類 12 題，題號與題幹全域唯一", () 
   ).toHaveLength(180);
 });
 
-it.each([
-  ["gsat", "high", { easy: 2, normal: 5, hard: 3 }],
-  ["universityEntrance", "university", { easy: 1, normal: 3, hard: 6 }],
-] as const)("%s 只用本庫，平衡分類及難度", (kind, stage, counts) => {
-  const bank = schoolQuestionBanks[stage];
-  const seen = bank.slice(0, 5).map(({ id }) => id);
-  const draw = drawQuestions(kind, seen, () => 0.5);
-  expect(
-    draw.every(
-      (question) => bank.includes(question) && !seen.includes(question.id),
-    ),
-  ).toBe(true);
-  for (const category of categories) {
-    expect(
-      draw.filter((question) => question.category === category),
-    ).toHaveLength(2);
-  }
-  for (const [difficulty, count] of Object.entries(counts)) {
-    expect(
-      draw.filter((question) => question.difficulty === difficulty),
-    ).toHaveLength(count);
+it("聯考依序出四科、保留難度順序且第二次不重複", () => {
+  const first = drawQuestions("universityEntrance", [], () => 0.5);
+  const seen = first.map(({ id }) => id);
+  const second = drawQuestions("universityEntrance", seen, () => 0.5);
+  expect(new Set([...seen, ...second.map(({ id }) => id)]).size).toBe(40);
+  for (const draw of [first, second]) {
+    expect(draw.every((q) => entranceBank.some(({ id }) => id === q.id))).toBe(
+      true,
+    );
+    for (const [index, subject] of entranceSubjects.entries()) {
+      const questions = draw.slice(index * 5, index * 5 + 5);
+      expect(questions.map((q) => q.subject)).toEqual(Array(5).fill(subject));
+      expect(questions.map((q) => q.difficulty)).toEqual([
+        "easy",
+        "normal",
+        "normal",
+        "hard",
+        "hard",
+      ]);
+    }
   }
 });
 
-it("大考優先耗用各類新題，放寬難度後才重用同庫舊題", () => {
-  const bank = schoolQuestionBanks.high;
-  const seen = bank
-    .filter(
-      ({ category, difficulty }) =>
-        category === "生活" || difficulty !== "normal",
-    )
+it("聯考優先同科新題，題數不足才回用舊題", () => {
+  const fresh = entranceBank.filter(
+    (q) => q.subject === "math" && q.difficulty === "normal",
+  );
+  const seen = entranceBank
+    .filter((q) => !fresh.includes(q))
     .map(({ id }) => id);
-  const draw = drawQuestions("gsat", seen, () => 0.5);
-  expect(new Set(draw.map(({ id }) => id)).size).toBe(10);
-  expect(draw.every((question) => bank.includes(question))).toBe(true);
-  expect(draw.filter(({ id }) => seen.includes(id))).toHaveLength(2);
+  const draw = drawQuestions("universityEntrance", seen, () => 0.5);
+  expect(draw).toHaveLength(20);
   expect(
-    draw.filter(({ difficulty }) => difficulty === "normal").length,
-  ).toBeGreaterThanOrEqual(8);
-  for (const category of categories) {
-    expect(
-      draw.filter((question) => question.category === category),
-    ).toHaveLength(2);
-  }
+    draw
+      .slice(0, 5)
+      .map(({ id }) => id)
+      .sort(),
+  ).toEqual(fresh.map(({ id }) => id).sort());
+  expect(new Set(draw.map(({ id }) => id)).size).toBe(20);
+  expect(entranceBankSchema.safeParse(entranceBank.slice(1)).success).toBe(
+    false,
+  );
+  expect(entranceBankSchema.parse(entranceBank)).toHaveLength(48);
 });
 
 it.each(["quiz", "contestTrivia"] as const)(

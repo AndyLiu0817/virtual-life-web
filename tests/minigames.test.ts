@@ -4,7 +4,7 @@ import {
   memoryDeck,
   minigameIds,
   minigameTier,
-  pickMinigame,
+  pickSchoolMinigame,
   settleMinigame,
   type Minigame,
 } from "../src/game/minigames";
@@ -110,11 +110,11 @@ test("random pick uses all games in the data list", () => {
   ] satisfies Minigame[]);
   expect(
     minigameIds.map((_, i) =>
-      pickMinigame(() => (i + 0.5) / minigameIds.length),
+      pickSchoolMinigame(undefined, () => (i + 0.5) / minigameIds.length),
     ),
   ).toEqual(minigameIds);
-  expect(pickMinigame(() => 0)).toBe(minigameIds[0]);
-  expect(pickMinigame(() => 0.999)).toBe(minigameIds.at(-1));
+  expect(pickSchoolMinigame(undefined, () => 0)).toBe(minigameIds[0]);
+  expect(pickSchoolMinigame(undefined, () => 0.999)).toBe(minigameIds.at(-1));
 });
 
 test("memory deck has two copies of each of the eight faces", () => {

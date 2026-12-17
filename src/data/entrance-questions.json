@@ -1,0 +1,1202 @@
+[
+  {
+    "id": "entrance-math-01",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "easy",
+    "prompt": "解方程式 3x − 7 = 14，x 等於多少？",
+    "options": [
+      {
+        "text": "7",
+        "correct": true
+      },
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "5",
+        "correct": false
+      },
+      {
+        "text": "9",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-02",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "easy",
+    "prompt": "等差數列首項為 4、公差為 3，第 6 項是多少？",
+    "options": [
+      {
+        "text": "22",
+        "correct": false
+      },
+      {
+        "text": "19",
+        "correct": true
+      },
+      {
+        "text": "16",
+        "correct": false
+      },
+      {
+        "text": "21",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-03",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "easy",
+    "prompt": "盒中有 3 顆紅球和 5 顆白球，任取一顆是紅球的機率為何？",
+    "options": [
+      {
+        "text": "1／3",
+        "correct": false
+      },
+      {
+        "text": "5／8",
+        "correct": false
+      },
+      {
+        "text": "3／8",
+        "correct": true
+      },
+      {
+        "text": "3／5",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-04",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "normal",
+    "prompt": "二次函數 y = x² − 6x + 11 的最小值是多少？",
+    "options": [
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "5",
+        "correct": false
+      },
+      {
+        "text": "11",
+        "correct": false
+      },
+      {
+        "text": "2",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-05",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "normal",
+    "prompt": "兩點 (−1, 2) 與 (3, 10) 所在直線的斜率為何？",
+    "options": [
+      {
+        "text": "2",
+        "correct": true
+      },
+      {
+        "text": "1／2",
+        "correct": false
+      },
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "4",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-06",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "normal",
+    "prompt": "以年利率 5% 複利存入 4,000 元，兩年後的本利和是多少？",
+    "options": [
+      {
+        "text": "4,800 元",
+        "correct": false
+      },
+      {
+        "text": "4,410 元",
+        "correct": true
+      },
+      {
+        "text": "4,400 元",
+        "correct": false
+      },
+      {
+        "text": "4,200 元",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-07",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "normal",
+    "prompt": "圓心在 (2, −1)、半徑為 3 的圓通過哪一點？",
+    "options": [
+      {
+        "text": "(0, 0)",
+        "correct": false
+      },
+      {
+        "text": "(2, −1)",
+        "correct": false
+      },
+      {
+        "text": "(5, −1)",
+        "correct": true
+      },
+      {
+        "text": "(2, 3)",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-08",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "normal",
+    "prompt": "若 2 的 x 次方乘以 4 的 x 次方等於 64，則 x 為何？",
+    "options": [
+      {
+        "text": "3",
+        "correct": false
+      },
+      {
+        "text": "4",
+        "correct": false
+      },
+      {
+        "text": "6",
+        "correct": false
+      },
+      {
+        "text": "2",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-09",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "hard",
+    "prompt": "四位同學排成一列，甲、乙不得相鄰，共有幾種排法？",
+    "options": [
+      {
+        "text": "12",
+        "correct": true
+      },
+      {
+        "text": "8",
+        "correct": false
+      },
+      {
+        "text": "16",
+        "correct": false
+      },
+      {
+        "text": "24",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-10",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "hard",
+    "prompt": "袋中有 4 顆藍球與 3 顆黃球，不放回抽兩顆，恰有一顆藍球的機率為何？",
+    "options": [
+      {
+        "text": "5／7",
+        "correct": false
+      },
+      {
+        "text": "4／7",
+        "correct": true
+      },
+      {
+        "text": "2／7",
+        "correct": false
+      },
+      {
+        "text": "3／7",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-11",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "hard",
+    "prompt": "函數 f(x) = x³ − 12x 在閉區間 [0, 3] 的最小值是多少？",
+    "options": [
+      {
+        "text": "−9",
+        "correct": false
+      },
+      {
+        "text": "0",
+        "correct": false
+      },
+      {
+        "text": "−16",
+        "correct": true
+      },
+      {
+        "text": "−12",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-math-12",
+    "subject": "math",
+    "category": "數學邏輯",
+    "difficulty": "hard",
+    "prompt": "若向量 (2, t) 與 (3, −4) 互相垂直，t 為何？",
+    "options": [
+      {
+        "text": "−3／2",
+        "correct": false
+      },
+      {
+        "text": "2／3",
+        "correct": false
+      },
+      {
+        "text": "−2／3",
+        "correct": false
+      },
+      {
+        "text": "3／2",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-01",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "easy",
+    "prompt": "冬天用相同瓦數的電暖器加熱同一房間，門窗敞開時較難升溫。最直接的原因是什麼？",
+    "options": [
+      {
+        "text": "室內空氣的比熱變為零",
+        "correct": false
+      },
+      {
+        "text": "熱量更容易傳到室外",
+        "correct": true
+      },
+      {
+        "text": "電暖器的功率一定變小",
+        "correct": false
+      },
+      {
+        "text": "冷空氣不會吸收熱量",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-02",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "easy",
+    "prompt": "植物行光合作用釋出的氧氣主要來自哪種反應物？",
+    "options": [
+      {
+        "text": "葡萄糖",
+        "correct": false
+      },
+      {
+        "text": "無機鹽",
+        "correct": false
+      },
+      {
+        "text": "水",
+        "correct": true
+      },
+      {
+        "text": "二氧化碳",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-03",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "easy",
+    "prompt": "鋒面通過前後，地面測站通常能觀察到哪一項變化？",
+    "options": [
+      {
+        "text": "重力消失",
+        "correct": false
+      },
+      {
+        "text": "日出方向逆轉",
+        "correct": false
+      },
+      {
+        "text": "海水鹽度處處相同",
+        "correct": false
+      },
+      {
+        "text": "風向改變",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-04",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "normal",
+    "prompt": "質量 2 公斤的推車受到 6 牛頓的水平合力，加速度是多少？",
+    "options": [
+      {
+        "text": "3 公尺／秒²",
+        "correct": true
+      },
+      {
+        "text": "4 公尺／秒²",
+        "correct": false
+      },
+      {
+        "text": "8 公尺／秒²",
+        "correct": false
+      },
+      {
+        "text": "12 公尺／秒²",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-05",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "normal",
+    "prompt": "定溫下將密閉針筒內的氣體體積縮為一半，壓力如何變化？",
+    "options": [
+      {
+        "text": "變為四倍",
+        "correct": false
+      },
+      {
+        "text": "變為兩倍",
+        "correct": true
+      },
+      {
+        "text": "減為一半",
+        "correct": false
+      },
+      {
+        "text": "維持不變",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-06",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "normal",
+    "prompt": "兩株帶有同一隱性等位基因的雜合豌豆雜交，子代呈隱性性狀的機率是多少？",
+    "options": [
+      {
+        "text": "3／4",
+        "correct": false
+      },
+      {
+        "text": "1",
+        "correct": false
+      },
+      {
+        "text": "1／4",
+        "correct": true
+      },
+      {
+        "text": "1／2",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-07",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "normal",
+    "prompt": "將 0.2 莫耳的食鹽配成 0.5 公升溶液，其莫耳濃度是多少？",
+    "options": [
+      {
+        "text": "0.1 M",
+        "correct": false
+      },
+      {
+        "text": "0.25 M",
+        "correct": false
+      },
+      {
+        "text": "2.5 M",
+        "correct": false
+      },
+      {
+        "text": "0.4 M",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-08",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "normal",
+    "prompt": "北半球夏至前後，日照時間比臺北長的城市是何者？",
+    "options": [
+      {
+        "text": "札幌",
+        "correct": true
+      },
+      {
+        "text": "新加坡",
+        "correct": false
+      },
+      {
+        "text": "馬尼拉",
+        "correct": false
+      },
+      {
+        "text": "高雄",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-09",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "hard",
+    "prompt": "同材質的金屬線拉長為原長兩倍，若體積不變且溫度固定，其電阻成為原來幾倍？",
+    "options": [
+      {
+        "text": "1／2 倍",
+        "correct": false
+      },
+      {
+        "text": "4 倍",
+        "correct": true
+      },
+      {
+        "text": "2 倍",
+        "correct": false
+      },
+      {
+        "text": "1 倍",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-10",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "hard",
+    "prompt": "混合等體積的 0.02 M 鹽酸與 0.01 M 氫氧化鈉溶液，混合後的氫離子濃度最接近多少？",
+    "options": [
+      {
+        "text": "0.010 M",
+        "correct": false
+      },
+      {
+        "text": "0.015 M",
+        "correct": false
+      },
+      {
+        "text": "0.005 M",
+        "correct": true
+      },
+      {
+        "text": "0.001 M",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-11",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "hard",
+    "prompt": "一族群符合哈溫平衡，隱性性狀比例為 9%，雜合個體的比例是多少？",
+    "options": [
+      {
+        "text": "9%",
+        "correct": false
+      },
+      {
+        "text": "21%",
+        "correct": false
+      },
+      {
+        "text": "49%",
+        "correct": false
+      },
+      {
+        "text": "42%",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-science-12",
+    "subject": "science",
+    "category": "自然",
+    "difficulty": "hard",
+    "prompt": "岩層甲被斷層截斷，斷層被岩層乙覆蓋且未切入乙。由老到新的順序為何？",
+    "options": [
+      {
+        "text": "甲、斷層、乙",
+        "correct": true
+      },
+      {
+        "text": "斷層、甲、乙",
+        "correct": false
+      },
+      {
+        "text": "乙、斷層、甲",
+        "correct": false
+      },
+      {
+        "text": "甲、乙、斷層",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-01",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "easy",
+    "prompt": "在臺灣，一般選舉由哪個機關主管？",
+    "options": [
+      {
+        "text": "中央銀行",
+        "correct": false
+      },
+      {
+        "text": "國家發展委員會",
+        "correct": false
+      },
+      {
+        "text": "中央選舉委員會",
+        "correct": true
+      },
+      {
+        "text": "司法院",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-02",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "easy",
+    "prompt": "臺灣對外貿易統計中的「出口」是指哪種情況？",
+    "options": [
+      {
+        "text": "旅行者在國內購物",
+        "correct": false
+      },
+      {
+        "text": "進口商從國外購入貨品",
+        "correct": false
+      },
+      {
+        "text": "臺灣廠商在國內調撥貨品",
+        "correct": false
+      },
+      {
+        "text": "臺灣廠商把貨品賣到國外",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-03",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "easy",
+    "prompt": "依地方自治制度，哪一職位由直轄市選民選出？",
+    "options": [
+      {
+        "text": "直轄市市長",
+        "correct": true
+      },
+      {
+        "text": "行政院院長",
+        "correct": false
+      },
+      {
+        "text": "考試院院長",
+        "correct": false
+      },
+      {
+        "text": "內政部部長",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-04",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "normal",
+    "prompt": "冬季東北季風盛行時，臺灣北部迎風坡比西南平原更常下雨。主因是什麼？",
+    "options": [
+      {
+        "text": "冬季洋流只經過北部",
+        "correct": false
+      },
+      {
+        "text": "潮濕空氣遇山抬升冷卻",
+        "correct": true
+      },
+      {
+        "text": "山區氣壓都高於平地",
+        "correct": false
+      },
+      {
+        "text": "西南平原離海洋較遠",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-05",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "normal",
+    "prompt": "稻米歉收而需求不變，在競爭市場中通常會發生什麼變化？",
+    "options": [
+      {
+        "text": "均衡價格與交易量皆上升",
+        "correct": false
+      },
+      {
+        "text": "均衡價格與交易量皆下降",
+        "correct": false
+      },
+      {
+        "text": "均衡價格上升、交易量下降",
+        "correct": true
+      },
+      {
+        "text": "均衡價格下降、交易量上升",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-06",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "normal",
+    "prompt": "某地方志記載官府設置隘寮，限制居民越界開墾。這較能反映什麼治理問題？",
+    "options": [
+      {
+        "text": "工業區污染管制",
+        "correct": false
+      },
+      {
+        "text": "鐵路私有化爭議",
+        "correct": false
+      },
+      {
+        "text": "戰後外匯分配",
+        "correct": false
+      },
+      {
+        "text": "拓墾移民與原住民族生活空間的衝突",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-07",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "normal",
+    "prompt": "下列何者最符合比例代表制的設計目的？",
+    "options": [
+      {
+        "text": "使政黨席次較接近其得票比例",
+        "correct": true
+      },
+      {
+        "text": "讓每個選區只選一名代表",
+        "correct": false
+      },
+      {
+        "text": "保證第一大黨取得過半席次",
+        "correct": false
+      },
+      {
+        "text": "讓各地的投票率維持一致",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-08",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "normal",
+    "prompt": "日治時期修築縱貫鐵路，對島內經濟最直接的影響是什麼？",
+    "options": [
+      {
+        "text": "使政府放棄港口建設",
+        "correct": false
+      },
+      {
+        "text": "縮短南北運輸時間並串連市場",
+        "correct": true
+      },
+      {
+        "text": "立刻終止臺灣對外貿易",
+        "correct": false
+      },
+      {
+        "text": "使所有人口轉往東部",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-09",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "hard",
+    "prompt": "甲每小時能做 6 份便當或 3 杯茶，乙能做 4 份便當或 4 杯茶。依比較利益，應如何分工？",
+    "options": [
+      {
+        "text": "兩人都專做便當",
+        "correct": false
+      },
+      {
+        "text": "乙兩樣都有比較利益",
+        "correct": false
+      },
+      {
+        "text": "甲專做便當，乙專做茶",
+        "correct": true
+      },
+      {
+        "text": "甲專做茶，乙專做便當",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-10",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "hard",
+    "prompt": "某市的老年人口占比上升，卻無法確認老年人口數是否增加。哪種情況可能造成這個結果？",
+    "options": [
+      {
+        "text": "老年人口不變，總人口增加",
+        "correct": false
+      },
+      {
+        "text": "老年人口與總人口按同一比例減少",
+        "correct": false
+      },
+      {
+        "text": "老年人口減少，總人口增加",
+        "correct": false
+      },
+      {
+        "text": "老年人口減少，總人口減少的比例更大",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-11",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "hard",
+    "prompt": "比較不同時期的行政區人口時，若曾改劃區界，最適合採取什麼做法？",
+    "options": [
+      {
+        "text": "將各期人口換算到相同的區界",
+        "correct": true
+      },
+      {
+        "text": "只比較兩期行政區的數量",
+        "correct": false
+      },
+      {
+        "text": "直接比較同名行政區的原始總數",
+        "correct": false
+      },
+      {
+        "text": "將各期人數除以全國出生率",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-social-12",
+    "subject": "social",
+    "category": "社會",
+    "difficulty": "hard",
+    "prompt": "若政府以每公噸碳排量課稅，主要是希望廠商在決策時考量什麼？",
+    "options": [
+      {
+        "text": "廠商進入市場的固定成本必然歸零",
+        "correct": false
+      },
+      {
+        "text": "原由社會承擔的排放成本",
+        "correct": true
+      },
+      {
+        "text": "所有研究成本都是沉沒成本",
+        "correct": false
+      },
+      {
+        "text": "替代產品的價格必然上升",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-01",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "easy",
+    "prompt": "下列哪個詞語的字形正確？",
+    "options": [
+      {
+        "text": "再接再勵",
+        "correct": false
+      },
+      {
+        "text": "再接再礪",
+        "correct": false
+      },
+      {
+        "text": "在接在厲",
+        "correct": false
+      },
+      {
+        "text": "再接再厲",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-02",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "easy",
+    "prompt": "「巷口的老鐘咳了三聲，街燈便一一睡著。」這句主要使用哪種修辭？",
+    "options": [
+      {
+        "text": "擬人",
+        "correct": true
+      },
+      {
+        "text": "引用",
+        "correct": false
+      },
+      {
+        "text": "設問",
+        "correct": false
+      },
+      {
+        "text": "雙關",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-03",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "easy",
+    "prompt": "「她向店家借了一把傘，隔天以乾淨的毛巾擦好，親自送回去。」哪個詞最適合形容她的行為？",
+    "options": [
+      {
+        "text": "急躁",
+        "correct": false
+      },
+      {
+        "text": "守信",
+        "correct": true
+      },
+      {
+        "text": "多疑",
+        "correct": false
+      },
+      {
+        "text": "健忘",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-04",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "normal",
+    "prompt": "「與其在捷運車廂裡反覆查看延誤通知，不如先告訴同伴要晚點到。」句中兩個做法是什麼關係？",
+    "options": [
+      {
+        "text": "並列",
+        "correct": false
+      },
+      {
+        "text": "遞進",
+        "correct": false
+      },
+      {
+        "text": "取捨",
+        "correct": true
+      },
+      {
+        "text": "因果",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-05",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "normal",
+    "prompt": "「她從來不說想念。每逢雨天，她總把那雙他的雨鞋刷得乾乾淨淨。」這段藉什麼傳達感情？",
+    "options": [
+      {
+        "text": "人物直接表白",
+        "correct": false
+      },
+      {
+        "text": "事件的確切年份",
+        "correct": false
+      },
+      {
+        "text": "旁人公開評價",
+        "correct": false
+      },
+      {
+        "text": "反覆出現的日常動作",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-06",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "normal",
+    "prompt": "文言句「眾皆去，獨子留」中的「獨」義為何？",
+    "options": [
+      {
+        "text": "只有",
+        "correct": true
+      },
+      {
+        "text": "孤單地生活",
+        "correct": false
+      },
+      {
+        "text": "獨自出門",
+        "correct": false
+      },
+      {
+        "text": "偏偏反對",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-07",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "normal",
+    "prompt": "下列何句的「行」指行列？",
+    "options": [
+      {
+        "text": "是法可行",
+        "correct": false
+      },
+      {
+        "text": "柳樹沿堤成行",
+        "correct": true
+      },
+      {
+        "text": "泛舟行於水上",
+        "correct": false
+      },
+      {
+        "text": "謹於言而敏於行",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-08",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "normal",
+    "prompt": "「我把信塞回抽屜。這已經是它第五次被我『寄出』了。」引號中的「寄出」有何作用？",
+    "options": [
+      {
+        "text": "標示一個真正的地名",
+        "correct": false
+      },
+      {
+        "text": "代表生僻字的讀音",
+        "correct": false
+      },
+      {
+        "text": "以反語凸顯寄信始終未成",
+        "correct": true
+      },
+      {
+        "text": "表示引用郵局的公告",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-09",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "hard",
+    "prompt": "文言句「非不能也，是不為也」所強調的重點是什麼？",
+    "options": [
+      {
+        "text": "沒有能力也沒有意願",
+        "correct": false
+      },
+      {
+        "text": "努力了仍辦不到",
+        "correct": false
+      },
+      {
+        "text": "拒絕承認自己有能力",
+        "correct": false
+      },
+      {
+        "text": "有能力卻選擇不做",
+        "correct": true
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-10",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "hard",
+    "prompt": "「市場拆掉那天，阿姨仍在原地擺出三隻空簍。她說，魚會認得路。」若把「魚」理解為象徵，最貼近文意的是什麼？",
+    "options": [
+      {
+        "text": "對過往生意與人情的依戀",
+        "correct": true
+      },
+      {
+        "text": "對漁市有新魚種的預測",
+        "correct": false
+      },
+      {
+        "text": "對環境整治的贊同",
+        "correct": false
+      },
+      {
+        "text": "對魚類行為的實驗假設",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-11",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "hard",
+    "prompt": "「他說：『我當然歡迎意見。』隨即收走桌上每張空白便條。」文字主要透過什麼表現人物態度？",
+    "options": [
+      {
+        "text": "場景的誇飾",
+        "correct": false
+      },
+      {
+        "text": "言行反差",
+        "correct": true
+      },
+      {
+        "text": "作者直接評斷",
+        "correct": false
+      },
+      {
+        "text": "時間倒敘",
+        "correct": false
+      }
+    ]
+  },
+  {
+    "id": "entrance-language-12",
+    "subject": "language",
+    "category": "生活",
+    "difficulty": "hard",
+    "prompt": "甲：「小路若有名字，遠行的人就有地址。」乙：「小路若有路燈，晚歸的人便看得見家。」下列何者最能概括兩句的共同意象？",
+    "options": [
+      {
+        "text": "取路名比架路燈更能吸引旅人",
+        "correct": false
+      },
+      {
+        "text": "故鄉只有遠行者才能理解",
+        "correct": false
+      },
+      {
+        "text": "日常設施承載了對歸屬的想望",
+        "correct": true
+      },
+      {
+        "text": "城市擴張必然縮小住宅空間",
+        "correct": false
+      }
+    ]
+  }
+]

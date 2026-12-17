@@ -1,3 +1,4 @@
+import { majorTuning } from "../data/majors";
 import { boostActivityReward } from "./deities";
 import type { Save } from "./saves";
 
@@ -94,8 +95,9 @@ export function catchPoints(score: number, junk: boolean) {
   return junk ? penalizeScore(score, 2) : score + 1;
 }
 
-export function pickMinigame(random = Math.random) {
-  return minigameIds[Math.floor(random() * minigameIds.length)];
+export function pickSchoolMinigame(last?: Minigame, random = Math.random) {
+  const available = minigameIds.filter((game) => game !== last);
+  return available[Math.floor(random() * available.length)];
 }
 
 export function minigameTier(
@@ -131,12 +133,16 @@ const rewards = {
 export function settleMinigame(save: Save, game: Minigame, result: RoundScore) {
   const tier = minigameTier(game, result);
   const reward = rewards[tier];
+  const multiplier =
+    save.stage === "university" && save.major === "art"
+      ? majorTuning.artReward
+      : 1;
   const target = minigames[game].stat;
   const stat = Math.min(
     9999 - save.stats[target],
-    boostActivityReward(save, reward.stat),
+    Math.round(boostActivityReward(save, reward.stat) * multiplier),
   );
-  const cash = boostActivityReward(save, reward.cash);
+  const cash = Math.round(boostActivityReward(save, reward.cash) * multiplier);
   return {
     tier,
     stat,

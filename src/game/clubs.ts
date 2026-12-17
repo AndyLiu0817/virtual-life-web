@@ -1,3 +1,4 @@
+import { juniorClubTuning } from "../data/school-tuning";
 import highClubEvents from "../data/high-club-events.json" with { type: "json" };
 import universityClubEvents from "../data/university-club-events.json" with { type: "json" };
 import { changeValue, pick, type ValueChange } from "./deities";
@@ -164,6 +165,70 @@ export function visitClub(save: Save, random = Math.random) {
       cash: save.cash + cash,
       clubHistory: save.clubHistory.map((item) =>
         item === entry ? { ...item, visits: item.visits + 1 } : item,
+      ),
+    },
+  };
+}
+
+export const juniorClubChoices = [
+  "輕鬆參加",
+  "認真練習",
+  "拚命衝刺",
+  "轉社團",
+] as const;
+export type JuniorClubChoice = (typeof juniorClubChoices)[number];
+export const juniorClub = (save: Save) =>
+  save.clubHistory.find(({ stage }) => stage === "junior");
+
+export function playJuniorClubChoice(
+  save: Save,
+  choice: JuniorClubChoice,
+  clubId?: ClubId,
+  random = Math.random,
+) {
+  const entry = juniorClub(save);
+  if (save.stage !== "junior" || !entry || !isClubId(entry.clubId)) return;
+  const original = clubs[entry.clubId];
+  const selected = choice === "轉社團" ? clubId : entry.clubId;
+  if (
+    !selected ||
+    !isClubId(selected) ||
+    (choice === "轉社團" && selected === entry.clubId)
+  )
+    return;
+  const { main, sub } = original;
+  const tune = juniorClubTuning;
+  const effects: ValueChange[] = {
+    輕鬆參加: [
+      { target: main, amount: tune.easy.main },
+      { target: sub, amount: tune.easy.sub },
+      { target: "cash" as const, amount: tune.easy.cash },
+    ],
+    認真練習: [{ target: main, amount: tune.practice }],
+    拚命衝刺: [
+      { target: main, amount: tune.sprint.main },
+      { target: "fitness" as const, amount: tune.sprint.fitness },
+    ],
+    轉社團: [],
+  }[choice];
+  let updated = save;
+  const changes = effects.map(({ target, amount }) => {
+    const result = changeValue(updated, target, amount);
+    updated = result.save;
+    return result.change;
+  });
+  const club = clubs[selected];
+  return {
+    club,
+    changes,
+    scene: entry.visits % 2 === 0 ? "clubroom" : "field",
+    text: pick(club.lines, random),
+    save: {
+      ...updated,
+      clubHistory: save.clubHistory.map((item) =>
+        item === entry
+          ? { ...item, clubId: selected, visits: item.visits + 1 }
+          : item,
       ),
     },
   };

@@ -1,6 +1,7 @@
 import { openAudioDialog } from "./audio";
 import { cgPicture, portraitCg, type CgPair } from "./portrait-art";
-import { sceneArt } from "./event-view";
+import noGrandpaMale from "../art/story/cg_graduation_nograndpa_male_1280.jpg";
+import noGrandpaFemale from "../art/story/cg_graduation_nograndpa_female_1280.jpg";
 import {
   galleryRecord,
   juniorOpening,
@@ -17,7 +18,6 @@ import type { Save } from "./game/saves";
 import worldmap from "../art/story/cg_world_map_1280.jpg";
 import male from "../art/story/cg_graduation_male_1280.jpg";
 import female from "../art/story/cg_graduation_female_1280.jpg";
-import father from "../art/story/father_memory.jpg";
 import "./story-view.css";
 
 const people = import.meta.glob<string>("../art/story/*.webp", {
@@ -49,19 +49,40 @@ const background = (scene: string, gender: Gender) =>
     ? worldMapCg
     : scene === "graduation"
       ? graduationCg(gender)
-      : { landscape: locations[`../art/event_${scene}_final.jpg`] };
+      : scene === "graduation_nograndpa"
+        ? {
+            landscape: gender === "boy" ? noGrandpaMale : noGrandpaFemale,
+            portrait: portraitCg(
+              `story/cg_graduation_nograndpa_${gender === "boy" ? "male" : "female"}`,
+            ),
+          }
+        : { landscape: locations[`../art/event_${scene}_final.jpg`] };
 const img = (url: string, css: string) =>
   `<img class="${css}" src="${url}" alt="">`;
 
-function art(scene: string, figure: string | null, gender: Gender) {
-  if (figure?.startsWith("npc:")) return sceneArt(scene, figure.slice(4));
-  const person =
+function art(
+  scene: string,
+  figure: string | null,
+  gender: Gender,
+  figure2?: string,
+) {
+  const figureId =
     figure === "father"
-      ? img(father, "story-photo")
-      : figure
-        ? img(people[`../art/story/${figure}.webp`], "event-npc")
-        : "";
-  return cgPicture(background(scene, gender), "event-background") + person;
+      ? "father_stand"
+      : figure?.startsWith("hero:")
+        ? `hero_${gender}_${figure.slice(5)}`
+        : figure;
+  const person = figureId
+    ? img(people[`../art/story/${figureId}.webp`], "event-npc")
+    : "";
+  const secondary = figure2
+    ? img(people[`../art/story/${figure2}.webp`], "event-npc story-secondary")
+    : "";
+  return (
+    cgPicture(background(scene, gender), "event-background") +
+    secondary +
+    person
+  );
 }
 
 const option = (value: string, label: string, disabled = false) =>
@@ -123,14 +144,19 @@ export async function showStoryFragment(
     .join(" ");
   const paragraphs = fragment.text.split("\n");
   const opening = fragment.id === juniorOpening.id;
-  const scenery = art(fragment.scene, fragment.figure, gender);
+  const scenery = art(
+    fragment.scene,
+    fragment.figure,
+    gender,
+    fragment.figure2,
+  );
   if (opening) {
     const first = await dialogPage(
       sceneMarkup(
         fragment.title,
         `<p>${paragraphs.shift()}</p>`,
         option("page", "下一頁") + (reread ? option("back", "回畫廊") : ""),
-        scenery,
+        art(fragment.scene, "father", gender),
         fragment.scene,
         label,
       ),

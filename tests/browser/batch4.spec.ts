@@ -567,7 +567,7 @@ for (const viewport of viewports) {
       }) => {
         await page.goto("/");
         await expect(
-          page.getByRole("button", { name: "開始新人生", exact: true }),
+          page.getByRole("button", { name: "從頭開始", exact: true }),
         ).toBeVisible();
         await page.emulateMedia({
           reducedMotion: reduced ? "reduce" : "no-preference",

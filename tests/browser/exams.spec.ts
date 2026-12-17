@@ -17,12 +17,14 @@ const player = chooseClub(
 );
 
 async function seed(page: Page, save: unknown) {
-  await page.goto("/");
-  await page.evaluate(
-    ([key, data]) => localStorage.setItem(key, JSON.stringify(data)),
+  await page.addInitScript(
+    ([key, data]) => {
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify(data));
+    },
     [slot, save] as const,
   );
-  await page.reload();
+  await page.goto("/", { waitUntil: "commit" });
   await load(page);
 }
 
@@ -40,10 +42,14 @@ async function answer(page: Page, correct: boolean) {
   const question = [...questionsById.values()].find(
     (item) => item.prompt === prompt,
   )!;
-  const index = question.options.findIndex(
-    (option) => option.correct === correct,
-  );
-  await page.locator(".assessment-option").nth(index).click();
+  const options = page.locator(".assessment-option");
+  for (const [index, option] of question.options.entries()) {
+    if (option.correct === correct && (await options.nth(index).isEnabled())) {
+      await options.nth(index).click();
+      return;
+    }
+  }
+  throw new Error("No enabled answer matched the fixture");
 }
 
 async function capture(page: Page, file: string) {
@@ -67,37 +73,6 @@ async function capture(page: Page, file: string) {
   }
 }
 
-test("直式小考可觸控作答，結算獎勵和已出題目會存檔", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    Math.random = () => 0.1;
-  });
-  await seed(page, { ...player, boardTile: 3, previousTile: 2 });
-  await page.getByRole("button", { name: "擲骰" }).click();
-  await page.getByRole("button", { name: /沿外圈/ }).click();
-  await expect(
-    page.getByRole("heading", { name: "小考", exact: true }),
-  ).toBeVisible();
-  await expect(page.locator(".assessment-meta")).toContainText("第 1 ／ 5 題");
-  await expect(page.getByRole("button", { name: "智力輔助" })).toHaveCount(0);
-  expect(
-    (await page.locator(".assessment-option").first().boundingBox())!.height,
-  ).toBeGreaterThanOrEqual(44);
-  await capture(page, "quiz-portrait");
-  for (let index = 0; index < 5; index++) await answer(page, true);
-  await expect(page.getByRole("dialog")).toContainText(
-    "答對 5 ／ 5 題・智力 ＋15・現金 ＋500 元",
-  );
-  await page.getByRole("button", { name: "確定" }).click();
-  await expect(page.getByRole("status")).toContainText("已自動存檔");
-  const save = await readSave(page);
-  expect(save.exams).toEqual([{ id: "quiz", correct: 5 }]);
-  expect(save.seenQuestionIds).toHaveLength(5);
-  expect(save.stats.intellect).toBe(player.stats.intellect + 15);
-  expect(save.cash).toBe(player.cash + 500);
-});
-
 const high = chooseClub(
   {
     ...player,
@@ -113,10 +88,52 @@ for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
 ]) {
-  test(`高中學測可存讀檔，放榜後續讀高三並參加聯考（${viewport.width}）`, async ({
+  test(`國中小考三題會存下獎勵與題目（${viewport.width}）`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      Math.random = () => 0.1;
+    });
+    await seed(page, { ...player, boardTile: 3, previousTile: 2 });
+    await page.getByRole("button", { name: "擲骰" }).click();
+    await page.getByRole("button", { name: /沿外圈/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "小考", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".assessment-meta")).toContainText(
+      "第 1 ／ 3 題",
+    );
+    await expect(
+      page.getByRole("button", { name: "刪去一個錯誤選項" }),
+    ).toHaveCount(0);
+    expect(
+      (await page.locator(".assessment-option").first().boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
+    await capture(page, `quiz-${viewport.width}`);
+    for (let index = 0; index < 3; index++) await answer(page, true);
+    await expect(page.getByRole("dialog")).toContainText(
+      "答對 3／3 題・智力 ＋15・現金 ＋500 元",
+    );
+    await page.getByRole("button", { name: "確定" }).click();
+    await expect(page.getByRole("status")).toContainText("已自動存檔");
+    const save = await readSave(page);
+    expect(save.exams).toEqual([{ id: "quiz", correct: 3 }]);
+    expect(save.seenQuestionIds).toHaveLength(3);
+    expect(save.stats.intellect).toBe(player.stats.intellect + 15);
+    expect(save.cash).toBe(player.cash + 500);
+  });
+
+  test(`聯考可續答並保留放榜及科系選擇（${viewport.width}）`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      let seed = 42;
+      Math.random = () =>
+        (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    });
     const started: string[] = [];
     await page.exposeFunction("recordExamAudio", (name: string) =>
       started.push(name),
@@ -149,95 +166,97 @@ for (const viewport of [
           window.recordExamAudio(url.split("/").at(-1)!);
       };
     });
-    await seed(page, {
-      ...high,
-      turn: 16,
-      stats: { ...high.stats, intellect: 220 },
-    });
-    await expect(
-      page.getByRole("heading", { name: "高中學測", exact: true }),
-    ).toBeVisible();
-    await expect.poll(() => started).toContain("bgm_mg_memory.mp3");
-    const original = (await readSave(page)).entranceAttempt!;
-    expect(original.items.every(({ id }) => id.startsWith("gsat-"))).toBe(true);
-    await answer(page, true);
-    await expect.poll(() => started).toContain("sfx_answer_right.mp3");
-    await page.getByRole("button", { name: "智力輔助" }).click();
-    await page.reload();
-    await load(page);
-    await expect(page.locator(".assessment-meta")).toContainText(
-      "第 2 ／ 10 題",
-    );
-    await expect(page.getByRole("button", { name: /已排除/ })).toBeDisabled();
-    const resumed = (await readSave(page)).entranceAttempt!;
-    expect(resumed.items.map(({ id }) => id)).toEqual(
-      original.items.map(({ id }) => id),
-    );
-    const correct = viewport.width === 390 ? 5 : 6;
-    for (let index = 1; index < 10; index++)
-      await answer(page, index < correct);
-    await expect(
-      page.getByRole("heading", { name: "高中學測放榜" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(`答對 ${correct} ／ 10 題・通過門檻 6 題`),
-    ).toBeVisible();
-    await page.reload();
-    await load(page);
-    await page
-      .getByRole("button", { name: "繼續前往高三、仍須參加大學聯考" })
-      .click();
-    await expect(page.locator(".hud-turn")).toContainText("17 ／ 25");
-    const after = await readSave(page);
-    expect(after).toMatchObject({
-      stage: "high",
-      turn: 16,
-      ending: null,
-      examResultPending: false,
-      exams: [{ id: "gsat", correct }],
-    });
-
-    const previousStarts = started.length;
-    await seed(page, { ...after, turn: 25 });
+    const stats = { ...high.stats, intellect: 320, fitness: 0 };
+    await seed(page, { ...high, turn: 25, stats });
     await page.getByRole("button", { name: "繼續前進" }).click();
     await expect(
       page.getByRole("heading", { name: "大學聯考", exact: true }),
     ).toBeVisible();
+    await expect.poll(() => started).toContain("bgm_mg_memory.mp3");
+    const original = (await readSave(page)).entranceAttempt!;
+    expect(original.items).toHaveLength(20);
+    expect(original.items.every(({ id }) => id.startsWith("entrance-"))).toBe(
+      true,
+    );
+    await capture(page, `entrance-${viewport.width}`);
+    await answer(page, true);
+    await expect.poll(() => started).toContain("sfx_answer_right.mp3");
+    await page.getByRole("button", { name: "刪去一個錯誤選項" }).click();
+    await page.reload();
+    await load(page);
+    await expect(page.locator(".assessment-meta")).toHaveText(
+      "數學 第 2／5 題",
+    );
+    await expect(page.getByRole("button", { name: /已排除/ })).toBeDisabled();
     expect(
-      (await readSave(page)).entranceAttempt!.items.every(({ id }) =>
-        id.startsWith("joint-"),
-      ),
-    ).toBe(true);
-    await expect
-      .poll(() => started.slice(previousStarts))
-      .toContain("bgm_mg_memory.mp3");
-    for (let index = 0; index < 10; index++)
-      await answer(page, index < correct);
-    await expect
-      .poll(() => started.slice(previousStarts))
-      .toContain("sfx_answer_wrong.mp3");
+      (await readSave(page)).entranceAttempt!.items.map(({ id }) => id),
+    ).toEqual(original.items.map(({ id }) => id));
+    const labels = ["數學", "自然", "社會", "語文"];
+    for (let index = 1; index < 20; index++) {
+      await expect(page.locator(".assessment-meta")).toHaveText(
+        `${labels[Math.floor(index / 5)]} 第 ${(index % 5) + 1}／5 題`,
+      );
+      await answer(page, index < 8);
+    }
+    await expect.poll(() => started).toContain("sfx_answer_wrong.mp3");
     await expect(
       page.getByRole("heading", { name: "大學聯考放榜" }),
     ).toBeVisible();
-    if (correct === 5) {
-      await page.getByRole("button", { name: "查看結局" }).click();
-      await expect(
-        page.getByRole("heading", { name: "聯考落榜" }),
-      ).toBeVisible();
-      expect(await readSave(page)).toMatchObject({
-        ending: "universityExamFail",
-        hiddenJobUnlock: true,
-      });
-    } else {
-      await page.getByRole("button", { name: "前往大學篇" }).click();
-      await expect(
-        page.getByRole("heading", { name: "進入大學" }),
-      ).toBeVisible();
-    }
+    await expect(page.locator(".subject-scores li")).toHaveText([
+      "數學 100 分",
+      "自然 60 分",
+      "社會 0 分",
+      "語文 0 分",
+    ]);
+    await capture(page, `majors-${viewport.width}`);
+    await page.reload();
+    await load(page);
+    await expect(page.locator("[data-major]")).toHaveCount(6);
+    await expect(page.locator("[data-major=medicine]")).toBeDisabled();
+    await page.getByRole("button", { name: /資訊工程系/ }).click();
+    await expect(page.getByRole("heading", { name: "進入大學" })).toBeVisible();
+    await page.getByRole("button", { name: "開始", exact: true }).click();
+    await page.getByRole("button", { name: /保留研習社/ }).click();
+    await expect(page.locator(".hud-turn dd")).toHaveText(
+      "大一・第 1／20 回合",
+    );
+    await expect(page.locator(".hud-major")).toHaveText(
+      "資訊工程系・重擲（本學年可用）",
+    );
+    expect((await readSave(page)).stageSnapshots.university?.major).toBe("cs");
+    await capture(page, `university-hud-${viewport.width}`);
+  });
+
+  test(`沒有科系錄取時進入原本的落榜結局（${viewport.width}）`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.addInitScript(() => {
+      Math.random = () => 0.5;
+    });
+    await seed(page, {
+      ...high,
+      turn: 25,
+      stats: { ...high.stats, fitness: 0 },
+    });
+    await page.getByRole("button", { name: "繼續前進" }).click();
+    for (let index = 0; index < 20; index++) await answer(page, false);
+    await expect(
+      page.getByRole("heading", { name: "未錄取", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("[data-major]:disabled")).toHaveCount(6);
+    await capture(page, `entrance-fail-${viewport.width}`);
+    await page.getByRole("button", { name: "查看結局" }).click();
+    await expect(page.getByRole("heading", { name: "聯考落榜" })).toBeVisible();
+    expect(await readSave(page)).toMatchObject({
+      stage: "earlyExit",
+      ending: "universityExamFail",
+      hiddenJobUnlock: true,
+    });
   });
 }
 
-test("高中第 16 回踩到故事格會先讀故事，再進學測", async ({ page }) => {
+test("高中第 16 回讀完故事後直接繼續棋盤", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     Math.random = () => 0.1;
@@ -261,13 +280,12 @@ test("高中第 16 回踩到故事格會先讀故事，再進學測", async ({ p
     .filter({ hasText: "主線故事・高中 1／6" });
   await expect(story).toBeVisible();
   await story.getByRole("button", { name: "繼續" }).click();
-  await expect(
-    page.getByRole("heading", { name: "高中學測", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator("#roll")).toBeEnabled();
+  await expect(page.locator(".hud-turn dd")).toHaveText("17 ／ 25");
   expect(await readSave(page)).toMatchObject({
     turn: 16,
     storyTilesUsed: [{ stage: "high", tile }],
-    entranceAttempt: { kind: "gsat" },
+    entranceAttempt: null,
   });
 });
 
@@ -294,13 +312,19 @@ test("讀取舊國中落榜存檔會接到高中第 1 回", async ({ page }) => 
   });
 });
 
-test("既有聯考作答可保留國中舊題及答案", async ({ page }) => {
+test("舊聯考十題進度會重新開始分科聯考", async ({ page }) => {
   const entranceAttempt = {
     ...startAssessment("contestTrivia", []),
     kind: "universityEntrance" as const,
   };
   entranceAttempt.items[0].answer = 1;
   await seed(page, { ...high, turn: 25, entranceAttempt });
-  await expect(page.locator(".assessment-meta")).toContainText("第 2 ／ 10 題");
-  expect((await readSave(page)).entranceAttempt).toEqual(entranceAttempt);
+  await page.getByRole("button", { name: "繼續前進" }).click();
+  await expect(page.locator(".assessment-meta")).toHaveText("數學 第 1／5 題");
+  expect((await readSave(page)).entranceAttempt?.items).toHaveLength(20);
+  expect(
+    (await readSave(page)).entranceAttempt?.items.every(
+      ({ answer }) => answer === null,
+    ),
+  ).toBe(true);
 });

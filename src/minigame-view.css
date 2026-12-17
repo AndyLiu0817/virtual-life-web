@@ -128,7 +128,8 @@
 }
 
 .mg-deck {
-  width: min(94cqw, 94cqh, 428px);
+  width: min(100cqw - 1rem, 100cqh - 1rem, 428px);
+  box-sizing: border-box;
   aspect-ratio: 1;
   display: grid;
   grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));

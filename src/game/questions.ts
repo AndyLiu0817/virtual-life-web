@@ -1,4 +1,15 @@
 import { z } from "zod";
+import entranceQuestions from "../data/entrance-questions.json" with { type: "json" };
+import {
+  entranceSubjects,
+  entranceSubjectPlan,
+  entrancePoints,
+  entranceBankMinimum,
+  juniorQuizPlan,
+  juniorQuizRewards,
+  type EntranceScores,
+} from "../data/majors";
+export { entranceSubjects } from "../data/majors";
 import questions from "../data/questions.json" with { type: "json" };
 
 import gsatQuestions from "../data/gsat-questions.json" with { type: "json" };
@@ -29,19 +40,41 @@ export const bankSchema = z
       new Set(bank.map(({ prompt }) => prompt)).size === bank.length,
   );
 export const questionBank = bankSchema.parse(questions);
-export type Question = z.infer<typeof questionSchema>;
+const entranceQuestionSchema = questionSchema.safeExtend({
+  subject: z.enum(entranceSubjects),
+});
+export const entranceBankSchema = z
+  .array(entranceQuestionSchema)
+  .refine((bank) =>
+    entranceSubjects.every((subject) =>
+      Object.entries(entranceBankMinimum).every(
+        ([difficulty, minimum]) =>
+          bank.filter(
+            (q) => q.subject === subject && q.difficulty === difficulty,
+          ).length >= minimum,
+      ),
+    ),
+  );
+export const entranceBank = entranceBankSchema.parse(entranceQuestions);
+export type Question = z.infer<typeof questionSchema> & {
+  subject?: keyof EntranceScores;
+};
 export const schoolQuestionBanks = {
   junior: questionBank,
   high: bankSchema.parse(gsatQuestions),
   university: bankSchema.parse(jointQuestions),
 };
+const allQuestions = [
+  ...Object.values(schoolQuestionBanks).flat(),
+  ...entranceBank,
+];
+bankSchema.parse(allQuestions);
 export const questionsById = new Map(
-  bankSchema
-    .parse(Object.values(schoolQuestionBanks).flat())
-    .map((question) => [question.id, question]),
+  allQuestions.map((question): [string, Question] => [question.id, question]),
 );
 export const examPlans = {
   quiz: ["easy", "easy", "easy", "easy", "normal"],
+  juniorQuiz: juniorQuizPlan,
   contestTrivia: [
     "easy",
     "easy",
@@ -54,35 +87,10 @@ export const examPlans = {
     "normal",
     "normal",
   ],
-  gsat: [
-    "normal",
-    "normal",
-    "normal",
-    "normal",
-    "normal",
-    "easy",
-    "easy",
-    "hard",
-    "hard",
-    "hard",
-  ],
-  universityEntrance: [
-    "normal",
-    "normal",
-    "normal",
-    "easy",
-    "hard",
-    "hard",
-    "hard",
-    "hard",
-    "hard",
-    "hard",
-  ],
+  universityEntrance: entranceSubjects.flatMap(() => entranceSubjectPlan),
 } as const;
 export type Assessment = keyof typeof examPlans;
-export type MajorExam = "gsat" | "universityEntrance";
-export const allowsAssists = (kind: Assessment): kind is MajorExam =>
-  kind === "gsat" || kind === "universityEntrance";
+export const allowsAssists = (kind: string) => kind === "universityEntrance";
 
 function shuffle<T>(items: readonly T[], random: () => number): T[] {
   const result = [...items];
@@ -93,59 +101,24 @@ function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return result;
 }
 
-// Keep two questions per category. For each difficulty total, retain the
-// selection with the fewest repeats, then compare totals against the plan.
-function drawMajorExam(
-  pool: Question[],
-  seen: ReadonlySet<string>,
-  kind: MajorExam,
-) {
-  type Selection = {
-    items: Question[];
-    easy: number;
-    hard: number;
-    repeats: number;
-  };
-  let selections: Selection[] = [{ items: [], easy: 0, hard: 0, repeats: 0 }];
-  for (const category of categories) {
-    const candidates = pool.filter(
-      (question) => question.category === category,
+function drawEntrance(seen: ReadonlySet<string>, random: () => number) {
+  return entranceSubjects.flatMap((subject) => {
+    const available = shuffle(
+      entranceBank.filter((q) => q.subject === subject),
+      random,
     );
-    const next = new Map<string, Selection>();
-    for (const selection of selections) {
-      for (const [index, first] of candidates.entries()) {
-        for (const second of candidates.slice(index + 1)) {
-          const pair = [first, second];
-          const easy =
-            selection.easy + pair.filter((q) => q.difficulty === "easy").length;
-          const hard =
-            selection.hard + pair.filter((q) => q.difficulty === "hard").length;
-          const repeats =
-            selection.repeats + pair.filter((q) => seen.has(q.id)).length;
-          const key = `${easy}:${hard}`;
-          if (repeats < (next.get(key)?.repeats ?? Infinity)) {
-            next.set(key, {
-              items: [...selection.items, ...pair],
-              easy,
-              hard,
-              repeats,
-            });
-          }
-        }
-      }
-    }
-    selections = [...next.values()];
-  }
-  const plan: readonly Question["difficulty"][] = examPlans[kind];
-  const easy = plan.filter((difficulty) => difficulty === "easy").length;
-  const hard = plan.filter((difficulty) => difficulty === "hard").length;
-  const deviation = (selection: Selection) =>
-    Math.abs(selection.easy - easy) +
-    Math.abs(selection.hard - hard) +
-    Math.abs(selection.easy + selection.hard - easy - hard);
-  return selections.sort(
-    (a, b) => a.repeats - b.repeats || deviation(a) - deviation(b),
-  )[0].items;
+    return entranceSubjectPlan.map((difficulty) => {
+      const index = available.findIndex(
+        (q) => q.difficulty === difficulty && !seen.has(q.id),
+      );
+      const fresh = available.findIndex((q) => !seen.has(q.id));
+      const matching = available.findIndex((q) => q.difficulty === difficulty);
+      return available.splice(
+        index >= 0 ? index : fresh >= 0 ? fresh : Math.max(matching, 0),
+        1,
+      )[0];
+    });
+  });
 }
 
 export function drawQuestions(
@@ -155,22 +128,14 @@ export function drawQuestions(
   stage: keyof typeof schoolQuestionBanks = "junior",
 ) {
   const seen = new Set(seenIds);
-  const bank =
-    schoolQuestionBanks[
-      kind === "gsat"
-        ? "high"
-        : kind === "universityEntrance"
-          ? "university"
-          : stage
-    ];
+  if (kind === "universityEntrance") return drawEntrance(seen, random);
+  const bank = schoolQuestionBanks[stage];
   const available = shuffle(
-    stage === "university" && !allowsAssists(kind)
+    stage === "university"
       ? bank.filter(({ difficulty }) => difficulty !== "hard")
       : bank,
     random,
   );
-  if (allowsAssists(kind))
-    return shuffle(drawMajorExam(available, seen, kind), random);
   const fresh = available.filter(({ id }) => !seen.has(id));
   const selected: Question[] = [];
   const missing: Question["difficulty"][] = [];
@@ -195,8 +160,32 @@ export function drawQuestions(
   return shuffle(selected, random);
 }
 
-export const passScore = 6;
-export const passesExam = (correct: number) => correct >= passScore;
+export const juniorQuizReward = (correct: number) => ({
+  intellect:
+    juniorQuizRewards.intellect +
+    Math.round(
+      (juniorQuizRewards.intellectSpread * correct) / juniorQuizPlan.length,
+    ),
+  cash:
+    juniorQuizRewards.cash +
+    Math.round(
+      (juniorQuizRewards.cashSpread * correct) / juniorQuizPlan.length,
+    ),
+});
+
+export function scoreEntrance(attempt: Attempt): EntranceScores {
+  const scores = { math: 0, science: 0, social: 0, language: 0 };
+  for (const { id, answer } of attempt.items) {
+    const question = questionsById.get(id);
+    if (
+      question?.subject &&
+      answer !== null &&
+      question.options[answer].correct
+    )
+      scores[question.subject] += entrancePoints;
+  }
+  return scores;
+}
 export const intellectAssists = (intellect: number) =>
   Math.min(3, Math.floor(intellect / 100));
 export const quizReward = (correct: number) =>
@@ -209,10 +198,16 @@ export const quizReward = (correct: number) =>
 const optionIndex = z.number().int().min(0).max(3);
 export const attemptSchema = z
   .object({
-    kind: z.enum(["quiz", "gsat", "universityEntrance", "contestTrivia"]),
+    kind: z.enum([
+      "quiz",
+      "juniorQuiz",
+      "gsat",
+      "universityEntrance",
+      "contestTrivia",
+    ]),
     items: z.array(
       z.object({
-        id: text.refine((id) => questionsById.has(id)),
+        id: text,
         answer: optionIndex.nullable(),
         removed: optionIndex.nullable(),
       }),
@@ -220,8 +215,23 @@ export const attemptSchema = z
   })
   .refine(({ kind, items }) => {
     if (
+      kind === "gsat" ||
+      (kind === "universityEntrance" &&
+        items.length !== examPlans.universityEntrance.length)
+    )
+      return true;
+    if (
       items.length !== examPlans[kind].length ||
-      new Set(items.map(({ id }) => id)).size !== items.length
+      new Set(items.map(({ id }) => id)).size !== items.length ||
+      items.some(({ id }, index) => {
+        const question = questionsById.get(id);
+        return (
+          !question ||
+          (kind === "universityEntrance" &&
+            question.subject !==
+              entranceSubjects[Math.floor(index / entranceSubjectPlan.length)])
+        );
+      })
     )
       return false;
     let unanswered = false;
@@ -240,16 +250,19 @@ export const attemptSchema = z
     }
     return used <= (allowsAssists(kind) ? 3 : 0);
   });
-export type Attempt = z.infer<typeof attemptSchema>;
+export type Attempt = Omit<z.infer<typeof attemptSchema>, "kind"> & {
+  kind: Assessment;
+};
 
 export function startAssessment(
   kind: Assessment,
   seenIds: readonly string[],
   stage?: keyof typeof schoolQuestionBanks,
+  random = Math.random,
 ): Attempt {
   return {
     kind,
-    items: drawQuestions(kind, seenIds, Math.random, stage).map(({ id }) => ({
+    items: drawQuestions(kind, seenIds, random, stage).map(({ id }) => ({
       id,
       answer: null,
       removed: null,

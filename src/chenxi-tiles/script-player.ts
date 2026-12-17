@@ -351,7 +351,8 @@ export async function playScript(
     const { kind, url } = onStage;
     const image = backgroundImage(url);
     image.className = "chenxi-script-portrait";
-    if (kind === "cutout") image.dataset.cutout = "true";
+    if (kind === "cutout" || kind === "partner") image.dataset.cutout = "true";
+    if (kind === "partner") image.dataset.partner = "true";
     image.setAttribute("aria-hidden", "true");
     image.dataset.visible = "true";
     image.onerror = () => {

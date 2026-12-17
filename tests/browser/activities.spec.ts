@@ -56,7 +56,7 @@ test.beforeEach(async ({ page }) => {
 test("直向必選社團，橫向造訪領獎並更新存檔", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "開始新人生" }).click();
+  await page.getByRole("button", { name: "從頭開始" }).click();
   await page.getByLabel("名字").fill("小晴");
   await page.getByRole("button", { name: "查看開局結果" }).click();
   await page.getByRole("button", { name: "確認開局" }).click();
@@ -193,7 +193,7 @@ test("回合 8 在擲骰前選項目、揭曉穿搭並發放護心獅加成", as
   await expect(dialog).toHaveCount(0);
 });
 
-test("提前搶答存十題與用時，取消第 8 回合大賽，回到大賽格可觀賽", async ({
+test("提前搶答存十題與用時，取消第 8 回合大賽，回到大賽格會再次參賽", async ({
   page,
 }) => {
   await page.goto("/");
@@ -205,7 +205,9 @@ test("提前搶答存十題與用時，取消第 8 回合大賽，回到大賽�
   await expect(dialog).toContainText("提前抵達");
   await dialog.getByRole("button", { name: /智囊搶答/ }).click();
   await expect(dialog.getByRole("heading", { name: "智囊搶答" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "智力輔助" })).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: "刪去一個錯誤選項" }),
+  ).toHaveCount(0);
   for (let i = 0; i < 10; i++) {
     await expect(dialog.locator(".assessment-meta")).toContainText(
       `第 ${i + 1} ／ 10 題`,
@@ -236,8 +238,19 @@ test("提前搶答存十題與用時，取消第 8 回合大賽，回到大賽�
   await continueGame(page);
   await expect(dialog).toHaveCount(0);
   await page.locator("#roll").click();
-  await expect(dialog.getByRole("heading", { name: "大賽觀賽" })).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "虛擬城大賽" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: /風采秀/ }).click();
+  await dialog.getByRole("button", { name: /晴天郵差/ }).click();
   await dialog.getByRole("button", { name: "確定" }).click();
   await expect(page.locator("#roll")).toBeEnabled();
-  expect((await readSave(page)).competitions).toEqual(save.competitions);
+  expect((await readSave(page)).competitions).toEqual([
+    ...save.competitions,
+    expect.objectContaining({
+      stage: "junior",
+      matchNumber: 2,
+      event: "style",
+    }),
+  ]);
 });

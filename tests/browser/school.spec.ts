@@ -3,7 +3,7 @@ import { confirmStarterCards } from "./polish-fixtures";
 import { measureTrack } from "../../src/board-track";
 import { schoolBoards, type BoardStage } from "../../src/data/school-board";
 import { chooseClub } from "../../src/game/clubs";
-import { schoolQuestionBanks } from "../../src/game/questions";
+import { entranceBank, schoolQuestionBanks } from "../../src/game/questions";
 import { createSave, type Save } from "../../src/game/saves";
 import { enterSchool } from "../../src/game/school";
 
@@ -51,7 +51,7 @@ function schoolSave(stage: Exclude<BoardStage, "junior">): Save {
 }
 
 function completeScheduledContests(save: Save): Save {
-  const matchNumbers = save.stage === "university" ? [1, 2] : [1];
+  const matchNumbers = [1];
   const stage = save.stage === "university" ? "university" : "high";
   return {
     ...save,
@@ -163,9 +163,11 @@ for (const viewport of [landscape, portrait]) {
         await expect(
           page.getByRole("group", { name: `${name}地圖` }),
         ).toBeVisible();
-        await expect(page.locator(".hud-stage")).toHaveText(`${name} 1 年級`);
+        await expect(page.locator(".hud-stage")).toHaveText(
+          stage === "high" ? "高中 1 年級" : "大學",
+        );
         await expect(page.locator(".hud-turn dd")).toHaveText(
-          `1 ／ ${schoolBoards[stage].turns}`,
+          stage === "high" ? "1 ／ 25" : "大一・第 1／20 回合",
         );
         await expect(page.locator(".hud-hero:visible").first()).toHaveAttribute(
           "src",
@@ -246,7 +248,7 @@ for (const viewport of [landscape, portrait]) {
       await expect(
         page.getByRole("heading", { name: "大學聯考", exact: true }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "智力輔助" }).click();
+      await page.getByRole("button", { name: "刪去一個錯誤選項" }).click();
       await expect(page.getByRole("button", { name: /已排除/ })).toBeDisabled();
       if (pass) {
         await capture(page, "university-exam");
@@ -256,14 +258,12 @@ for (const viewport of [landscape, portrait]) {
           page.getByRole("button", { name: /已排除/ }),
         ).toBeDisabled();
       }
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 20; i++) {
         const prompt = await page.locator(".assessment-question").textContent();
-        const question = schoolQuestionBanks.university.find(
-          (q) => q.prompt === prompt,
-        )!;
+        const question = entranceBank.find((q) => q.prompt === prompt)!;
         const answer = question.options.findIndex(
           (option, j) =>
-            option.correct === i < (pass ? 6 : 5) &&
+            option.correct === i < (pass ? 8 : 0) &&
             !(i === 0 && j === question.options.findIndex((o) => !o.correct)),
         );
         await page.locator(".assessment-option").nth(answer).click();
@@ -276,7 +276,7 @@ for (const viewport of [landscape, portrait]) {
         pass ? "university-exam-pass" : "university-exam-fail",
       );
       await page
-        .getByRole("button", { name: pass ? "前往大學篇" : "查看結局" })
+        .getByRole("button", { name: pass ? /資訊工程系/ : "查看結局" })
         .click();
       if (pass) {
         await expect(
@@ -286,10 +286,14 @@ for (const viewport of [landscape, portrait]) {
         await page.getByRole("button", { name: "開始", exact: true }).click();
         await page.getByRole("button", { name: /保留研習社/ }).click();
         await expect(page.locator("#roll")).toBeEnabled();
-        await expect(page.locator(".hud-turn dd")).toHaveText("1 ／ 40");
+        await expect(page.locator(".hud-turn dd")).toHaveText(
+          "大一・第 1／20 回合",
+        );
         await page.reload();
         await openSlot(page);
-        await expect(page.locator(".hud-turn dd")).toHaveText("1 ／ 40");
+        await expect(page.locator(".hud-turn dd")).toHaveText(
+          "大一・第 1／20 回合",
+        );
         await expect(page.getByRole("dialog")).toHaveCount(0);
       } else {
         await expect(
@@ -315,19 +319,21 @@ for (const viewport of [landscape, portrait]) {
       }
     });
 
-    test("大學第 40 回畢業、結算與前往晨曦市", async ({ page }) => {
+    test("大學第 20 回畢業、結算與前往晨曦市", async ({ page }) => {
       const save = completeScheduledContests(schoolSave("university"));
       await seed(page, {
         ...save,
-        turn: 39,
+        turn: 19,
         partner: "chen_boyu",
         metPartners: ["chen_boyu"],
         dating: true,
         affection: 82,
         stats: { ...save.stats, intellect: 9999 },
       });
-      await expect(page.locator(".hud-stage")).toHaveText("大學 4 年級");
-      await expect(page.locator(".hud-turn dd")).toHaveText("40 ／ 40");
+      await expect(page.locator(".hud-stage")).toHaveText("大學");
+      await expect(page.locator(".hud-turn dd")).toHaveText(
+        "大四・第 20／20 回合",
+      );
       await capture(page, `university-hud-${direction}`);
       await page.locator("#roll").click();
       await expect(page.getByRole("dialog")).toContainText("陳柏宇");
@@ -817,7 +823,7 @@ for (const [direction, viewport] of [
     expect((await buy.boundingBox())!.height).toBeGreaterThanOrEqual(72);
     await buy.click();
     await expect(dialog.getByRole("status")).toContainText("智力 ＋10");
-    await expect(buy).toContainText("剩餘限購 1 件");
+    await expect(buy).toContainText("本次限購 1 件");
     await expect(
       dialog.getByRole("button", { name: /校慶福袋/ }),
     ).toBeDisabled();
@@ -832,7 +838,7 @@ for (const [direction, viewport] of [
     if (direction === "portrait") await captureShopIcons(page, direction);
     await buy.click();
     await expect(buy).toBeDisabled();
-    await expect(buy).toContainText("剩餘限購 0 件");
+    await expect(buy).toContainText("本次限購 0 件");
     await dialog.getByRole("button", { name: /運動飲料/ }).click();
     await expect(dialog.getByRole("status")).toContainText("體能 ＋8");
     if (direction === "portrait") {

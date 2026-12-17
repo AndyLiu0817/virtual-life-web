@@ -331,7 +331,7 @@ export async function playLoveTile(
       art: `${cgPicture({ landscape: confessionBg, portrait: portraitCg("cg_confession_bg") }, "love-confession-bg")}
         <div class="love-couple">
           <img src="${player}" alt="主角"${career?.fallback === false ? ' class="love-career-portrait"' : ""}>
-          <img src="${loveCutout(partner.id)}" alt="${partner.name}">
+          <img class="love-partner-cutout" src="${loveCutout(partner.id)}" alt="${partner.name}">
         </div>`,
       actions: button("確定"),
     });

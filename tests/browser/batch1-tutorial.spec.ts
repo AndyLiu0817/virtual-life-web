@@ -109,14 +109,14 @@ for (const viewport of [
       page,
     }) => {
       await openGame(page);
-      await expect(button(page, "開始新人生")).toBeVisible();
+      await expect(button(page, "從頭開始")).toBeVisible();
       await expect(page.locator("#temp-chenxi")).toHaveCount(0);
       await capture(page, "title");
       await page.locator(".title-extras summary").click();
       await button(page, "音訊設定").click();
       await expect(button(page, "重看教學")).toHaveCount(0);
       await button(page, "關閉").click();
-      await button(page, "開始新人生").click();
+      await button(page, "從頭開始").click();
       await page.getByText("女主角", { exact: true }).click();
       await page.getByLabel("名字").fill("小晴");
       await page.getByLabel("出生月份").selectOption("5");
@@ -338,7 +338,7 @@ for (const viewport of [
       await button(dialog(page, "地圖卡手牌"), "關閉").click();
     });
 
-    test("打工族可用門市頭像轉職，且沒有其他門檻達標時有空清單訊息", async ({
+    test("打工族可用專屬頭像轉職，且沒有其他門檻達標時有空清單訊息", async ({
       page,
     }) => {
       await openGame(page, { ...city(), ending: "universityExamFail" }, true);
@@ -348,18 +348,20 @@ for (const viewport of [
       const fallback = button(prompt(page), "打工族");
       await expect(fallback.locator("img")).toHaveAttribute(
         "src",
-        /\/jobs\/clerk\//,
+        /\/jobs\/parttime\//,
       );
+      await capture(page, "parttime-portrait");
       await fallback.click();
       await expect(prompt(page)).toContainText("轉職成功・打工族");
       await expect(prompt(page).locator("img")).toHaveAttribute(
         "src",
-        /\/jobs\/clerk\//,
+        /\/jobs\/parttime\//,
       );
       await button(prompt(page), "確定").click();
       await expect(
         page.locator('.board-pawn image[visibility="visible"]'),
-      ).toHaveAttribute("href", /\/jobs\/clerk\//);
+      ).toHaveAttribute("href", /\/jobs\/parttime\//);
+      await capture(page, "parttime-pawn");
       await jump(page, "job");
       await button(prompt(page), "轉職").click();
       await expect(prompt(page)).toContainText("目前沒有其他可轉的職業。");

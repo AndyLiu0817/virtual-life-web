@@ -1,7 +1,7 @@
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import {
   minigames,
-  pickMinigame,
+  pickSchoolMinigame,
   settleMinigame,
   type Minigame,
 } from "./game/minigames";
@@ -78,8 +78,15 @@ export async function closeMinigame(dialog: HTMLDialogElement) {
   dialog.replaceChildren();
 }
 
-export async function playMinigame(dialog: HTMLDialogElement, save: Save) {
-  const game = pickMinigame();
+export async function playMinigame(
+  dialog: HTMLDialogElement,
+  save: Save,
+  random = Math.random,
+) {
+  const { stage } = save;
+  if (stage !== "junior" && stage !== "high" && stage !== "university")
+    return save;
+  const game = pickSchoolMinigame(save.schoolLastGame[stage], random);
   const result = await playMinigameRound(dialog, game);
   const reward = settleMinigame(save, game, result);
   playEffect(reward.tier === "未達" ? "mg_fail" : "mg_clear");
@@ -104,5 +111,8 @@ export async function playMinigame(dialog: HTMLDialogElement, save: Save) {
   );
   await confirmation(dialog);
   await closeMinigame(dialog);
-  return reward.save;
+  return {
+    ...reward.save,
+    schoolLastGame: { ...save.schoolLastGame, [stage]: game },
+  };
 }

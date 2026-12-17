@@ -6,7 +6,10 @@ import { loveCutout } from "../love-art";
 import { npcPortrait } from "./npc-art";
 import { shadowExpression, shadowPortrait } from "./shadow-art";
 
-export type StoryPortrait = { url: string; kind?: "cutout" | "hunter" };
+export type StoryPortrait = {
+  url: string;
+  kind?: "cutout" | "partner" | "hunter";
+};
 type ScriptLine = ReturnType<typeof expandScript>[number];
 
 export function hidesStoryCast(sceneId: string, cg: string | undefined) {
@@ -25,7 +28,7 @@ export function storyPortrait(
       url:
         (id && loveCutout(id)) ??
         loveCutout(gender === "boy" ? "hero-girl" : "hero-boy"),
-      kind: "cutout",
+      kind: id ? "partner" : "cutout",
     };
   }
   if (!line.protagonist) {

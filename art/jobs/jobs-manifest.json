@@ -2,6 +2,11 @@
  "note": "Chenxi career art. Game job key = name (Chinese). Files: art/jobs/<id>/{boy,girl}-{portrait(256x256),stand(h1024 full body),pawn(232x394 board pawn)}.webp",
  "jobs": [
   {
+   "id": "parttime",
+   "name": "打工族",
+   "tier": 1
+  },
+  {
    "id": "assistant",
    "name": "助理",
    "tier": 1

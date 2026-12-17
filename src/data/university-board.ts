@@ -21,7 +21,7 @@ export const universityBoard: SchoolBoard = {
     portrait: new URL("../../art/map_uni_portrait_final.jpg", import.meta.url)
       .href,
   },
-  turns: 40,
+  turns: 20,
   start: 0,
   pawnFolder: "university/",
   walkFolder: "university/walk/",
