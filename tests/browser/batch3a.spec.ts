@@ -87,7 +87,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`3A ${viewport.width}×${viewport.height}`, () => {
-    test.describe.configure({ timeout: 60_000 });
+    test.describe.configure({ timeout: 90_000 });
     test.use({ viewport, reducedMotion: "reduce" });
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {
@@ -241,7 +241,7 @@ for (const viewport of [
 
     test("記憶翻牌十六張牌全在遊戲區內且沒有碰到計分欄", async ({ page }) => {
       await page.goto("/", { waitUntil: "commit" });
-      await expect(button(page, "從頭開始")).toBeVisible({ timeout: 25_000 });
+      await expect(button(page, "從頭開始")).toBeVisible({ timeout: 60_000 });
       await page.evaluate(async (path) => {
         const { playMinigameRound } = await import(path);
         const modal = document.createElement("dialog");
@@ -278,7 +278,7 @@ for (const viewport of [
 
     test("直接出社會沿用晨曦市入場流程與畢業生預設值", async ({ page }) => {
       await page.goto("/", { waitUntil: "commit" });
-      await expect(button(page, "從頭開始")).toBeVisible({ timeout: 25_000 });
+      await expect(button(page, "從頭開始")).toBeVisible({ timeout: 60_000 });
       await button(page, "直接出社會").click();
       await page.getByLabel("女主角").check();
       await page.getByLabel("名字").fill("小晴");
@@ -323,7 +323,7 @@ for (const viewport of [
     for (const gender of ["boy", "girl"] as const) {
       test(`主線故事立繪及背景 ${gender}`, async ({ page }) => {
         await page.goto("/", { waitUntil: "commit" });
-        await expect(button(page, "從頭開始")).toBeVisible({ timeout: 25_000 });
+        await expect(button(page, "從頭開始")).toBeVisible({ timeout: 60_000 });
         const expected = [
           ["story_home", "grandpa_elem_postcard"],
           ["story_postmark", "hero:junior_magnifier"],

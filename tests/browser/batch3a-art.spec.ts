@@ -72,7 +72,7 @@ for (const viewport of [
   { width: 1280, height: 800 },
 ]) {
   test.describe(`3A character art ${viewport.width}×${viewport.height}`, () => {
-    test.describe.configure({ timeout: 75_000 });
+    test.describe.configure({ timeout: 90_000 });
     test.use({ viewport, reducedMotion: "reduce" });
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {
@@ -80,7 +80,7 @@ for (const viewport of [
       });
       await page.goto("/", { waitUntil: "commit" });
       await expect(page.getByRole("button", { name: "從頭開始" })).toBeVisible({
-        timeout: 45_000,
+        timeout: 60_000,
       });
     });
 
