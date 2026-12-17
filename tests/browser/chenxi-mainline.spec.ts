@@ -1120,12 +1120,8 @@ for (const viewport of [
       });
       await menu(page);
       await page.evaluate(() => {
-        let first = true;
-        Math.random = () => {
-          if (!first) return 0.8;
-          first = false;
-          return 0.4;
-        };
+        const rolls = [0.5, 0.4];
+        Math.random = () => rolls.shift() ?? 0.8;
       });
       await choice(page, "平常戰").click();
       await choice(page, "親自戰鬥").click();
