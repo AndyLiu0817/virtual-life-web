@@ -313,8 +313,11 @@ test("讀取舊國中落榜存檔會接到高中第 1 回", async ({ page }) => 
 });
 
 test("舊聯考十題進度會重新開始分科聯考", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
   const entranceAttempt = {
-    ...startAssessment("contestTrivia", []),
+    ...startAssessment("contestTrivia", [], undefined, () => 0.5),
     kind: "universityEntrance" as const,
   };
   entranceAttempt.items[0].answer = 1;
