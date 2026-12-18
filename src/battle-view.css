@@ -535,6 +535,8 @@
   position: absolute;
   inset: 26% auto auto 50%;
   translate: -50% -50%;
+  box-sizing: border-box;
+  width: max-content;
   max-width: calc(100% - 24px);
   padding: 6px 12px;
   border-radius: 8px;
@@ -824,7 +826,7 @@
     );
   }
   .battle-log:has([data-resonance]) {
-    top: 44%;
+    top: 43%;
   }
   .battle-spotlight:has(.battle-cue) {
     top: 40%;
