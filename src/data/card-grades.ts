@@ -1,3 +1,5 @@
+export const battleCardTileChance = 0.5;
+
 export const cardGrades = ["D", "C", "B", "A", "S", "SS", "SSS"] as const;
 export type CardGrade = (typeof cardGrades)[number];
 

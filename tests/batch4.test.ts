@@ -18,11 +18,18 @@ test("已購的兩個陣營各三個等級都有立體房子和空磚", () => {
   for (const owner of ["mine", "rival"] as const) {
     for (const [index, heightRatio] of [0.62, 0.76, 0.9].entries()) {
       const key = `${owner}-lv${index + 1}.webp`;
-      expect(houseArt(owner, index + 1)).toEqual({
+      const art = houseArt(owner, index + 1);
+      expect(art).toMatchObject({
         house: expect.stringContaining(`/chenxi-houses/${key}`),
         ground: expect.stringContaining(`/chenxi-tiles/blank-${key}`),
         heightRatio,
       });
+      const { x, y, frontY } = art!.footprint;
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(1);
+      expect(y).toBeGreaterThan(0);
+      expect(frontY).toBeGreaterThan(y);
+      expect(frontY).toBeLessThanOrEqual(1);
     }
     expect(houseArt(owner, 0)).toBeUndefined();
   }

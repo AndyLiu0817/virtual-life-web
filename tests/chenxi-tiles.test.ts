@@ -39,7 +39,7 @@ function withDistricts(
   return { ...city, cash, chenxi: { ...city.chenxi, districts } };
 }
 
-it("resolves all nineteen Chenxi textures and preserves the school names", () => {
+it("resolves all eighteen Chenxi textures and preserves the school names", () => {
   const kinds = [
     ...new Set(chenxiBoard.tiles.map(({ kind }) => kind)),
     "fork",
@@ -56,12 +56,15 @@ it("resolves all nineteen Chenxi textures and preserves the school names", () =>
       names.push(name);
     }
   }
-  expect(kinds).toHaveLength(13);
+  expect(kinds).toHaveLength(12);
   for (const kind of kinds)
     expect(tileArtName("chenxi", kind)).toBe(`chenxi/chenxi-${kind}-clay`);
   expect(names.map((name) => `${name}.webp`).sort()).toEqual(
     readdirSync(new URL("chenxi/", art))
-      .filter((name) => name.endsWith("-clay.webp"))
+      .filter(
+        (name) =>
+          name.endsWith("-clay.webp") && name !== "chenxi-lot-clay.webp",
+      )
       .map((name) => `chenxi/${name}`)
       .sort(),
   );

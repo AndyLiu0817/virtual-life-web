@@ -13,18 +13,18 @@ import {
   type ActiveBeast,
 } from "../src/game/beast-growth";
 import { chenxiStep, enterChenxi } from "../src/game/chenxi";
-import { investInLot, investInLotWithGrowth } from "../src/game/chenxi-lots";
+import { applyLifeEvent } from "../src/game/chenxi-life-events";
+import { chenxiLifeEvents } from "../src/data/chenxi-life-events";
 import {
   createSave,
   exportSave,
   importSave,
   SAVE_VERSION,
 } from "../src/game/saves";
-import { chenxiLot } from "../src/data/chenxi-economy";
 
 const beast: ActiveBeast = { id: "b1", species: "shuoxin", level: 9, xp: 17 };
 const reserve = { id: "b2", species: "mingzhu", level: 9, xp: 3 };
-const [tile] = chenxiLot.tiles;
+const tile = 20;
 const lot = { ...reserve, id: "b3", owner: "player", invested: 0 };
 const base = enterChenxi(
   createSave({
@@ -120,27 +120,23 @@ test.each([1, 2])("剩 %s 步抵達起點只升攜帶的靈獸", (steps) => {
   ]);
 });
 
-test("自己的靈獸格投資回傳進化，滿級後不扣錢", () => {
-  const result = investInLotWithGrowth(city, tile)!;
-  expect(result.beastLevelUp.evolutions).toEqual([
-    { from: "溟珠", to: "澄幕", rank: 1, level: 10 },
+test("人生無常的等級獎勵回傳進化，滿級後保持原級", () => {
+  const event = chenxiLifeEvents.find(({ no }) => no === 10)!;
+  const result = applyLifeEvent(city, event, "player", () => 0)!;
+  expect(result.growth[0].evolutions).toEqual([
+    { from: "爍芯", to: "炎弧", rank: 1, level: 10 },
   ]);
-  expect(result.save.chenxi.economy.lots[tile]).toEqual({
-    ...lot,
-    level: 10,
-    invested: chenxiLot.investCost,
-  });
+  expect(result.save.chenxi.beast).toEqual({ ...beast, level: 10 });
+  expect(result.save.chenxi.economy.lots[tile]).toEqual(lot);
+  expect(result.save.cash).toBe(city.cash);
   const max = {
     ...city,
-    chenxi: {
-      ...city.chenxi,
-      economy: {
-        ...city.chenxi.economy,
-        lots: { [tile]: { ...lot, level: 30 } },
-      },
-    },
+    chenxi: { ...city.chenxi, beast: { ...beast, level: 30 } },
   };
-  expect(investInLot(max, tile)).toBe(max);
+  const capped = applyLifeEvent(max, event, "player", () => 0)!;
+  expect(capped.growth).toEqual([]);
+  expect(capped.save.chenxi.beast).toEqual(max.chenxi.beast);
+  expect(capped.save.cash).toBe(max.cash);
 });
 
 test("每段進化只對指定強項加一次 Lv1 數值的 15%", () => {
@@ -184,8 +180,11 @@ test("舊存檔的靈獸欄位與驗證保持相容", () => {
   const { version, chenxi } = importSave(exportSave(city));
   expect(version).toBe(SAVE_VERSION);
   expect(chenxi.beast).toEqual(beast);
-  expect(chenxi.economy.beastHouse).toEqual([reserve]);
-  expect(chenxi.economy.lots[tile]).toEqual(lot);
+  expect(chenxi.economy.beastHouse).toEqual([
+    reserve,
+    { ...reserve, id: lot.id },
+  ]);
+  expect(chenxi.economy.lots[tile]).toBeUndefined();
   const invalid = (species: string, level: number) =>
     JSON.stringify({
       ...city,

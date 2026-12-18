@@ -26,7 +26,6 @@ export const chenxiTileLabels = {
   district: "街區",
   card: "卡片",
   battle: "平常戰",
-  lot: "空地",
   metro: "捷運",
 } as const;
 

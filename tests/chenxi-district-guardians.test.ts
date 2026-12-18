@@ -91,7 +91,7 @@ describe("街區守衛靈獸", () => {
   });
 
   it.each([0, 1, 2, 3, 4, 5])(
-    "勝利後保證收服並記錄清除，原隊伍 %i 隻",
+    "勝利後成功收服並記錄清除，原隊伍 %i 隻",
     (size) => {
       const save = withParty(
         bossFixture(),
@@ -99,13 +99,13 @@ describe("街區守衛靈獸", () => {
           testBeast("shuoxin", 8, 0, `b${i + 1}`),
         ),
       );
-      const result = captureGuardian(save, 1, guardian, "win")!;
+      const result = captureGuardian(save, 1, guardian, "win", () => 0.29)!;
       const joins = size > 0 && size < 5;
-      expect(result.destination).toBe(joins ? "party" : "house");
-      expect(result.beast).toMatchObject({ ...guardian, xp: 0 });
+      expect(result.capture!.destination).toBe(joins ? "party" : "house");
+      expect(result.capture!.beast).toMatchObject({ ...guardian, xp: 0 });
       expect(getParty(result.save.chenxi)).toHaveLength(size + Number(joins));
       expect(result.save.chenxi.economy.beastHouse).toEqual(
-        joins ? [] : [result.beast],
+        joins ? [] : [result.capture!.beast],
       );
       expect(result.save.chenxi.clearedGuardians).toEqual([1]);
       expect(result.save.chenxi.districts[1]).toBeUndefined();

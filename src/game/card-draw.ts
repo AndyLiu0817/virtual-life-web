@@ -1,5 +1,6 @@
 import { battleCards, cardIds, type CardId } from "../data/battle-cards";
 import {
+  battleCardTileChance,
   cardDrawWeights,
   drawGraded,
   startCardWeights,
@@ -9,8 +10,9 @@ import type { Save } from "./saves";
 
 export type CardDraw =
   { kind: "battle"; id: CardId } | { kind: "map"; id: MapCardId };
+const battlePool = cardIds.map((id) => ({ kind: "battle" as const, id }));
 const pool: CardDraw[] = [
-  ...cardIds.map((id) => ({ kind: "battle" as const, id })),
+  ...battlePool,
   ...mapCardIds.map((id) => ({ kind: "map" as const, id })),
 ];
 
@@ -22,7 +24,7 @@ export function drawnCardName(card: CardDraw) {
   return `「${name}」（${grade}）`;
 }
 
-const battleDropPool = pool.filter((card) => {
+const battleDropPool = battlePool.filter((card) => {
   const { grade } = drawnCard(card);
   return grade !== "SS" && grade !== "SSS";
 });
@@ -31,6 +33,17 @@ export function drawCard(random = Math.random, battleDrop = false): CardDraw {
   const eligible = battleDrop ? battleDropPool : pool;
   return drawGraded(
     eligible,
+    (card) => drawnCard(card).grade,
+    cardDrawWeights,
+    random,
+  )!;
+}
+
+export function drawCardTile(random = Math.random): CardDraw {
+  if (random() >= battleCardTileChance)
+    return { kind: "map", id: drawMapCard(random) };
+  return drawGraded(
+    battlePool,
     (card) => drawnCard(card).grade,
     cardDrawWeights,
     random,

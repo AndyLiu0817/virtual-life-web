@@ -1,6 +1,6 @@
-import { drawCard, type CardDraw } from "./card-draw";
+import { drawCard, drawMapCard, type CardDraw } from "./card-draw";
 import { partyTuning } from "../data/beast-party";
-import { getParty, withParty } from "./beast-party";
+import { getParty, ownedBeasts, withParty } from "./beast-party";
 import { shopItems } from "../data/chenxi-economy";
 import {
   cityEconomy,
@@ -103,13 +103,12 @@ export function damage(
   );
 }
 
-const habitats: Record<number, readonly BeastId[]> = {
-  8: ["nixin"],
-  16: ["qinglv", "dieyin", "zhiyuan"],
+export const habitats: Record<number, readonly BeastId[]> = {
+  8: ["qinglv", "dieyin", "nixin"],
   26: ["mingzhu", "boleng", "yuanxin"],
-  33: ["shuoxin", "nixin"],
   43: ["shanleng", "qingmang"],
-  47: ["shanleng", "qingmang"],
+  49: ["shuoxin", "zhiyuan"],
+  54: ["shuoxin", "nixin", "qingmang"],
 };
 export const wildPool = [...new Set(Object.values(habitats).flat())];
 const uncommon = new Set<BeastId>(["dieyin", "qingmang"]);
@@ -164,6 +163,11 @@ export function wildBeastLevel(turn: number, random = Math.random) {
 }
 
 export function encounter(save: Save, random = Math.random): Enemy {
+  if (
+    !ownedBeasts(save).some(({ beast }) => beast.species === "xishu") &&
+    random() < tuning.legendaryChance
+  )
+    return wildBeastEnemy("xishu", wildBeastLevel(save.turn, random), true);
   const baseLevel = enemyLevel(save.turn);
   if (random() < tuning.thugChance) {
     const form = thugVariants[Math.floor(random() * thugVariants.length)];
@@ -684,7 +688,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   let companionXp = 0;
   const levelUps: ReturnType<typeof applyBeastXp>[] = [];
 
-  let drop: CardDraw | undefined;
+  const drops: CardDraw[] = [];
   let penalty = 0;
   const bonus =
     outcome !== "escape" && chenxi.job === "業務"
@@ -721,10 +725,19 @@ export function settleBattle(battle: Battle, random = Math.random) {
     }
     if (!automatic && (battle.chained || !battle.hurt))
       chenxi.battles.styleWins++;
-    if (!automatic && random() < tuning.cardDrop) {
-      drop = drawCard(random, true);
-      if (drop.kind === "battle") chenxi.hand.push(drop.id);
-      else chenxi.mapHand.push(drop.id);
+    if (!automatic) {
+      const battleDrop = random() < tuning.cardDrop;
+      const mapDrop = random() < tuning.mapCardDrop;
+      if (battleDrop) {
+        const card = drawCard(random, true);
+        drops.push(card);
+        chenxi.hand.push(card.id);
+      }
+      if (mapDrop) {
+        const id = drawMapCard(random);
+        drops.push({ kind: "map", id });
+        chenxi.mapHand.push(id);
+      }
     }
   } else if (outcome === "loss") {
     chenxi.battles.losses++;
@@ -745,7 +758,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     ),
     cash,
     xp,
-    drop,
+    drops,
     penalty,
     bonus,
     upgraded: beastLevelUp?.beast ?? null,

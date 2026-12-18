@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { beastIdSchema } from "./beast-party-schema";
-import { chenxiLot } from "../data/chenxi-economy";
+import { battleTuning } from "../data/battle-tuning";
 
 const count = z.number().int().min(0);
 const gearLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
@@ -8,7 +8,7 @@ const equippedLevel = z.union([z.literal(0), gearLevel]);
 const beastFields = {
   id: beastIdSchema,
   species: z.string(),
-  level: count.min(1).max(chenxiLot.levelCap),
+  level: count.min(1).max(battleTuning.maxBeastLevel),
   xp: count.default(0),
 };
 

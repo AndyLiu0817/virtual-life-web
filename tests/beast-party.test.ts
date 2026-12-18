@@ -25,10 +25,10 @@ import {
   freeBeastGear,
 } from "../src/game/chenxi-gear";
 import {
-  placeBeast,
-  placeableBeasts,
-  recallBeast,
-} from "../src/game/chenxi-lots";
+  stationBeast,
+  stationCandidates,
+  releaseStation,
+} from "../src/game/chenxi-stations";
 import {
   createSave,
   exportSave,
@@ -94,8 +94,9 @@ it("舊存檔及階段快照按隊伍、靈獸之家、格號補編號（I1、I3
         beastHouse: [
           { id: "b2", ...legacy("nixin", 1) },
           { id: "b3", ...legacy("qinglv", 2) },
+          { id: "b4", ...legacy("mingzhu", 1) },
         ],
-        lots: { 20: { id: "b4" }, 29: { id: "b5" } },
+        lots: {},
         gear: { beastOwned: { "claw-1": 1 }, beastEquipped: { b1: "claw-1" } },
       },
     });
@@ -246,11 +247,14 @@ it("同種個體裝備獨立且隨主力、駐守與帶走資料生效", () => {
   const switched = setLead(save, second.id);
   expect(new Battle(switched).ally).toEqual(equipped);
   expect(new BossBattle(switched).ally.attack).toBe(equipped.attack);
-  expect(placeBeast(switched, 20, second.id)).toBe(switched);
+  expect(stationBeast(switched, 20, second.id)).toBe(switched);
+  switched.chenxi.districts[1] = { owner: "player", level: 1, invested: 20000 };
   const resting = moveToHouse(switched, second.id);
-  expect(placeableBeasts(resting).map(({ id }) => id)).toEqual([second.id]);
-  const stationed = placeBeast(resting, 20, second.id);
-  expect(stationed.chenxi.economy.lots[20].id).toBe(second.id);
+  expect(stationCandidates(resting, 1).map(({ beast }) => beast.id)).toEqual([
+    second.id,
+  ]);
+  const stationed = stationBeast(resting, 1, second.id);
+  expect(stationed.chenxi.economy.lots[1].id).toBe(second.id);
   expect(ownedBeasts(stationed).map(({ where }) => where)).toEqual([
     "party",
     "lot",
@@ -262,11 +266,14 @@ it("同種個體裝備獨立且隨主力、駐守與帶走資料生效", () => {
     beasts: [lead, second],
     cash: totalAssets(stationed),
   });
-  expect(Object.keys(carried.gear.beastEquipped)).toEqual([second.id]);
+  expect(carried.gear.beastEquipped).toEqual({});
   expect(chenxiRating(stationed).caught).toBe(2);
-  const recalled = recallBeast(stationed, 20);
+  const recalled = releaseStation(stationed, 1);
   expect(recalled.chenxi.economy.beastHouse).toEqual([second]);
-  expect(recalled.chenxi.economy.gear).toEqual(save.chenxi.economy.gear);
+  expect(recalled.chenxi.economy.gear).toEqual({
+    ...save.chenxi.economy.gear,
+    beastEquipped: {},
+  });
 });
 
 it.each([

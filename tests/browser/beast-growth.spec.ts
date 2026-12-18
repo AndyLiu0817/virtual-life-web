@@ -3,7 +3,6 @@ import { withLead } from "../beast-fixtures";
 import reviewedSkillEffects from "../fixtures/beast-skill-effects.json" with { type: "json" };
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { beastStats, type BeastId } from "../../src/data/beasts";
-import { chenxiLot } from "../../src/data/chenxi-economy";
 import { partnerIds } from "../../src/data/love-partners";
 import { createSave, type Save } from "../../src/game/saves";
 
@@ -68,6 +67,12 @@ async function menu(page: Page, label: string) {
   const entry = button(page, label);
   if (!(await entry.isVisible()))
     await page.locator("[aria-controls=hud-menu]:visible").first().click();
+  if (label === "平常戰")
+    await page.evaluate(() => {
+      const random = Math.random;
+      const encounterRolls = [0.5];
+      Math.random = () => encounterRolls.shift() ?? random();
+    });
   await entry.click();
 }
 async function openBeastCardFixture(page: Page, save: Save) {
@@ -96,6 +101,20 @@ async function openEvolutionFixture(page: Page, save: Save, levels = 1) {
       );
     },
     { fixture: save, growthModule, viewModule, levels },
+  );
+}
+
+async function grantLifeEventLevel(page: Page) {
+  await page.evaluate(() => {
+    const random = [0.9, 0.27, 0, 0];
+    Math.random = () => random.shift() ?? 0;
+    const debug = window as unknown as {
+      __chenxiJump(id: number): Promise<void>;
+    };
+    void debug.__chenxiJump(3);
+  });
+  await expect(page.locator(".event-dialog[open]")).toContainText(
+    "靈氣滿溢的午後",
   );
 }
 
@@ -415,41 +434,15 @@ for (const viewport of [
       await page.clock.resume();
     });
 
-    test("靈獸格投資即時存檔，Esc 略過，減少動態照樣播音效", async ({
+    test("人生無常升級即時存檔，Esc 略過，減少動態照樣播音效", async ({
       page,
     }) => {
       const effects = await audioLog(page);
-      const [tile] = chenxiLot.tiles;
-      const start = withBeast(beast(2));
-      await seed(page, {
-        ...start,
-        chenxi: {
-          ...start.chenxi,
-          economy: {
-            ...start.chenxi.economy,
-            lots: {
-              [tile]: {
-                ...beast(9, 18, "mingzhu"),
-                owner: "player",
-                invested: 0,
-              },
-            },
-          },
-        },
-      });
-      await page.evaluate((tile) => {
-        const debug = window as unknown as {
-          __chenxiJump: (id: number) => Promise<void>;
-        };
-        void debug.__chenxiJump(tile);
-      }, tile);
-      await dialog(page, "你的靈獸格")
-        .getByRole("button", { name: /^投資/ })
-        .click();
-      const prompt = page.locator(".board-dialog[open]");
-      await expect(prompt).toContainText("投資成功");
+      await seed(page, withBeast(beast(9, 18, "mingzhu")));
+      await grantLifeEventLevel(page);
+      const prompt = page.locator(".event-dialog[open]");
       await expect
-        .poll(async () => (await saved(page)).chenxi.economy.lots[tile])
+        .poll(async () => (await saved(page)).chenxi.beast)
         .toMatchObject({ level: 10, xp: 18 });
       await expect(evolution(page)).toHaveCount(0);
       await freeze(page);
@@ -771,22 +764,24 @@ for (const viewport of [
       await expect(evo).toHaveCount(0);
     });
 
-    test("追加驗收：起點與投資的閃光放大置中，減少動態時保留提示", async ({
+    test("追加驗收：起點與人生無常升級的閃光放大置中，減少動態時保留提示", async ({
       page,
     }) => {
-      const [tile] = chenxiLot.tiles;
-      const start = withBeast(beast(8, 13));
+      const tile = 4;
+      const start = withBeast(beast(6, 13));
       await seed(page, {
         ...start,
         boardTile: 47,
         previousTile: 46,
         chenxi: {
           ...start.chenxi,
+          districts: { 4: { owner: "player", level: 1, invested: 20000 } },
           economy: {
             ...start.chenxi.economy,
             lots: {
               [tile]: {
                 ...beast(7, 18, "mingzhu"),
+                id: "b2",
                 owner: "player",
                 invested: 0,
               },
@@ -798,7 +793,7 @@ for (const viewport of [
       await roll(page).click();
       const level = dialog(page, "靈獸升級");
       const size = viewport.width === 390 ? 160 : 180;
-      await expect(level).toContainText("爍芯 升到 Lv9");
+      await expect(level).toContainText("爍芯 升到 Lv7");
       const sparkle = await checkLevelUpLayout(page, size);
       await expect(sparkle).toHaveCSS(
         "background-image",
@@ -812,7 +807,7 @@ for (const viewport of [
         });
       await expect
         .poll(async () => (await saved(page)).chenxi.beast)
-        .toEqual(beast(9, 13));
+        .toEqual(beast(7, 13));
       await sparkle.evaluate((element) => {
         const animation = element.getAnimations()[0];
         if (animation) animation.finish();
@@ -823,34 +818,27 @@ for (const viewport of [
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
 
-      async function invest() {
-        await page.evaluate((tile) => {
-          const debug = window as unknown as {
-            __chenxiJump: (id: number) => Promise<void>;
-          };
-          void debug.__chenxiJump(tile);
-        }, tile);
-        await dialog(page, "你的靈獸格")
-          .getByRole("button", { name: /^投資/ })
-          .click();
+      async function advanceLifeEvent() {
+        await grantLifeEventLevel(page);
+        await button(page.locator(".event-dialog[open]"), "確定").click();
       }
-      await invest();
-      await expect(level).toContainText("溟珠 升到 Lv8");
+      await advanceLifeEvent();
+      await expect(level).toContainText("爍芯 升到 Lv8");
       await checkLevelUpLayout(page, size);
       await expect(sparkle).toHaveCSS(
         "background-image",
-        /levelup_sparkle_sheet_water/,
+        /levelup_sparkle_sheet_fire/,
       );
       await expect
-        .poll(async () => (await saved(page)).chenxi.economy.lots[tile])
-        .toMatchObject({ level: 8, xp: 18 });
+        .poll(async () => (await saved(page)).chenxi.beast)
+        .toMatchObject({ level: 8, xp: 13 });
       await button(level, "確定").click();
       await expect(roll(page)).toBeEnabled();
 
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await invest();
+      await advanceLifeEvent();
       await checkLevelUpLayout(page, 0);
-      await expect(level).toContainText("溟珠 升到 Lv9");
+      await expect(level).toContainText("爍芯 升到 Lv9");
       await expect(sparkle).toBeHidden();
       await expect(sparkle).toHaveCSS("background-image", "none");
       await buttonBounds(page, button(level, "確定"));

@@ -1,3 +1,4 @@
+import { showLifeEvent } from "./handlers/event";
 import { mapCards } from "../data/map-cards";
 import { rollDice } from "../game/board";
 import { activateShield } from "../game/map-card-state";
@@ -167,11 +168,13 @@ export function bindMainline({
 
   async function playShadowTurn(dice?: number[]) {
     let baseDice = dice;
-    const plan = planShadowCard(
-      getSave(),
-      Math.random,
-      () => (baseDice ??= rollDice(2)),
-    );
+    const plan = getSave().chenxi.shadow.skipTurn
+      ? null
+      : planShadowCard(
+          getSave(),
+          Math.random,
+          () => (baseDice ??= rollDice(2)),
+        );
     const notice = app.querySelector("#notice");
     const usedTrap = plan?.kind === "trap" && (await playTrap(plan, "shadow"));
     const trapNotice = usedTrap ? notice?.textContent : "";
@@ -207,6 +210,8 @@ export function bindMainline({
       const completed = completeShadowBuyout(getSave(), result.pending, use);
       commit(completed.save);
       buyout = completed.buyout;
+      if (notice && completed.notice)
+        notice.textContent += ` ${completed.notice}`;
       if (use) {
         defenseSound(card);
         await cardBanner(
@@ -226,6 +231,7 @@ export function bindMainline({
       );
       placeRival?.(result.save.chenxi.shadow.tile, "win");
     }
+    if (result.lifeEvent) await showLifeEvent(app, result.lifeEvent, true);
     if (result.duel) await shadowDuel();
     return false;
   }

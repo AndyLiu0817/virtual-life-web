@@ -551,7 +551,6 @@ export function showLost(pawn: SVGGElement): Handle {
 
 export function playBeastAway(
   tile: SVGGElement,
-  options: { beastArt?: Element } = {},
 ): Handle & { done: Promise<void> } {
   let finish!: () => void;
   const done = new Promise<void>((resolve) => {
@@ -565,21 +564,6 @@ export function playBeastAway(
     0,
     motion.reduced ? -size * 0.23 : 0,
   );
-  if (options.beastArt)
-    motion.play(
-      options.beastArt,
-      motion.reduced
-        ? [{ opacity: 1 }, { opacity: 0 }]
-        : [
-            { opacity: 1, transform: "scale(1)" },
-            { opacity: 0, transform: "scale(0.85)" },
-          ],
-      {
-        duration: motion.reduced ? 180 : 600,
-        fill: "forwards",
-        composite: "add",
-      },
-    );
   if (!trail || motion.reduced) {
     if (trail)
       motion.play(

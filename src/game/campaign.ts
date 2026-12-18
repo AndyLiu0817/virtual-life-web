@@ -1,7 +1,7 @@
 import { getParty, ownedBeasts } from "./beast-party";
 import { ratingTable } from "../data/boss-tuning";
 import type { ChenxiRating } from "./boss-schema";
-import { lotValue } from "./chenxi-lots";
+import { stationValue } from "./chenxi-stations";
 import { mainlineFlags } from "./chenxi-mainline";
 import { stockIds } from "../data/chenxi-stocks";
 import type { Save } from "./saves";
@@ -39,7 +39,7 @@ export function totalAssets(save: Save) {
   return (
     save.cash +
     districts.reduce((value, { invested }) => value + invested, 0) +
-    lots.reduce((value, lot) => value + lotValue(lot), 0) +
+    lots.reduce((value, lot) => value + stationValue(lot), 0) +
     stockValue(save)
   );
 }

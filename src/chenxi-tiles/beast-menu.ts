@@ -1,6 +1,6 @@
 import { playEffect } from "../audio";
 import { partyTuning } from "../data/beast-party";
-import { chenxiLot } from "../data/chenxi-economy";
+import { districtLabel } from "../data/chenxi-board";
 import {
   beastLabel,
   getParty,
@@ -207,7 +207,7 @@ export async function showBeastMenu(
           const badge = lead
             ? '<span class="beast-badge-lead">主力</span>'
             : lot
-              ? `<span class="beast-badge-lot">駐守中・靈獸格 ${chenxiLot.tiles.findIndex((id) => id === tile) + 1}</span>`
+              ? `<span class="beast-badge-lot">駐守：${districtLabel(tile!)}</span>`
               : "";
           const buttons =
             where === "party"
@@ -220,7 +220,7 @@ export async function showBeastMenu(
             save,
             beast,
             badge,
-            `${lot ? '<p class="beast-lot-note">到該靈獸格才能收回</p>' : ""}
+            `${lot ? '<p class="beast-lot-note">停在該街區時可以更換駐守靈獸</p>' : ""}
         ${editable ? `<div class="beast-card-actions">${buttons}</div>` : ""}`,
           );
         })

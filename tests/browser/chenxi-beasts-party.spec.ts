@@ -128,19 +128,24 @@ for (const viewport of [
       expect(economy.beastHouse).toEqual([testBeast("boleng", 1, 0, "b6")]);
     });
 
-    test("隊伍切換、靈獸格徽章、個體裝備和長清單捲動", async ({ page }) => {
+    test("隊伍切換、駐守徽章、個體裝備和長清單捲動", async ({ page }) => {
       const initial = cityParty([5, 5, 5, 5, 5]);
       initial.chenxi.party[1] = testBeast("shuoxin", 5, 0, "b2");
       initial.chenxi.beastSeq = 7;
       const { economy } = initial.chenxi;
       economy.beastHouse = [testBeast("xishu", 15, 0, "b6")];
-      economy.lots[20] = {
+      initial.chenxi.districts[1] = {
+        owner: "player",
+        level: 1,
+        invested: 20000,
+      };
+      economy.lots[1] = {
         ...testBeast("mingzhu", 3, 0, "b7"),
         owner: "player",
         invested: 0,
       };
       economy.gear.beastOwned = { "claw-1": 2, "claw-2": 1 };
-      economy.gear.beastEquipped = { b1: "claw-1", b7: "claw-2" };
+      economy.gear.beastEquipped = { b1: "claw-1", b3: "claw-2" };
       await load(page, initial);
       await openHud(page, "#chenxi-beast");
       const screen = menu(page);
@@ -159,7 +164,7 @@ for (const viewport of [
       await screenshot(page, "menu-party-scrolled");
       await house.click();
       await expect(button(card("b6"), "隊伍已滿")).toBeDisabled();
-      await expect(card("b7")).toContainText("駐守中・靈獸格 1");
+      await expect(card("b7")).toContainText("駐守：晨光西町一");
       await expect(button(card("b7"), "加入隊伍")).toHaveCount(0);
       await fits(page, screen);
       await screenshot(page, "menu-house");

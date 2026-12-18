@@ -133,7 +133,7 @@ test("逐條測陷害條件與多目標的優先順序", () => {
   expect(rule("bearrumor").when(save)).toBe(true);
   expect(rule("bearrumor").target?.(save)).toBe("shuxiang");
   save.chenxi.economy.lots = {
-    20: {
+    1: {
       owner: "player",
       id: "b2",
       species: "qinglv",
@@ -141,7 +141,7 @@ test("逐條測陷害條件與多目標的優先順序", () => {
       xp: 0,
       invested: 0,
     },
-    29: {
+    4: {
       owner: "player",
       id: "b3",
       species: "qinglv",
@@ -151,7 +151,7 @@ test("逐條測陷害條件與多目標的優先順序", () => {
     },
   };
   expect(rule("beastaway").when(save)).toBe(true);
-  expect(rule("beastaway").target?.(save)).toBe(29);
+  expect(rule("beastaway").target?.(save)).toBe(4);
 });
 
 test.each([

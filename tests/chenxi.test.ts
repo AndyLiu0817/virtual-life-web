@@ -106,10 +106,10 @@ describe("晨曦市棋盤", () => {
     expect(chenxiBoard.tiles.map(({ kind }) => kind)).toEqual(
       (
         "start district job event district love card district battle metro story district " +
-        "job game district shop battle district event district lot card district story " +
-        "job district battle game district lot love district event battle district shop " +
-        "card metro district job story district lot battle district game event battle " +
-        "card battle event battle card event battle card"
+        "job game district shop story district event district game card district story " +
+        "job district battle game district job love district event story district shop " +
+        "card metro district job story district love battle district game love shop " +
+        "card battle event shop card event battle card"
       ).split(" "),
     );
     for (const [id, { next }] of chenxiBoard.tiles.entries()) {

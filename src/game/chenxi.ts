@@ -1,3 +1,4 @@
+import { lifeEventTuning } from "../data/chenxi-life-events";
 import { majorTuning } from "../data/majors";
 import { closedDistrict, districtCharge } from "./map-card-state";
 import { drawMapCard, grantCard } from "./card-draw";
@@ -31,7 +32,7 @@ import { walkStep } from "./board";
 import { activeDeity, changeValue, nextDeity } from "./deities";
 import { battleDefaults, type Save } from "./saves";
 import { battleTuning } from "../data/battle-tuning";
-import { chenxiLot } from "../data/chenxi-economy";
+import { stationToll, withDistricts } from "./chenxi-stations";
 import { heroMaxHp } from "./chenxi-gear";
 
 import { chenxiLove } from "../data/chenxi-story";
@@ -58,6 +59,7 @@ export function enterChenxi(save: Save): Save {
     updatedAt: new Date().toISOString(),
     chenxi: {
       ...battleDefaults(),
+      lifeEffects: { skipTurn: false, doubleSalary: false },
       mapHand: save.chenxiStart
         ? [...save.chenxi.mapHand]
         : [...starterMapCards, ...save.chenxi.mapHand],
@@ -139,8 +141,11 @@ export function salary(save: Save) {
   );
 }
 
-export function paySalary(save: Save, gross = salary(save)) {
+export function paySalary(save: Save, bonus?: number) {
   const { chenxi } = save;
+  const doubled = bonus === undefined && chenxi.lifeEffects.doubleSalary;
+  const gross =
+    bonus ?? salary(save) * (doubled ? lifeEventTuning.salaryMultiplier : 1);
   const multiplier = chenxi.job === "會計師" ? 1.2 : 1;
   const withheld = Math.min(gross, Math.ceil(chenxi.debt / multiplier));
   const repaid = Math.min(chenxi.debt, Math.floor(withheld * multiplier));
@@ -151,7 +156,13 @@ export function paySalary(save: Save, gross = salary(save)) {
     save: {
       ...save,
       cash: save.cash + gross - withheld,
-      chenxi: { ...chenxi, debt: chenxi.debt - repaid },
+      chenxi: {
+        ...chenxi,
+        debt: chenxi.debt - repaid,
+        lifeEffects: doubled
+          ? { ...chenxi.lifeEffects, doubleSalary: false }
+          : chenxi.lifeEffects,
+      },
     },
   };
 }
@@ -244,12 +255,14 @@ export function toll(
   ownerJob ??= property.owner === "player" ? save.chenxi.job : undefined;
   payerJob ??= property.owner !== "player" ? save.chenxi.job : undefined;
   const ownerBonus = ownerJob === "律師" ? 1.5 : ownerJob === "倉管" ? 1.1 : 1;
-  return Math.round(
-    property.invested *
-      [0.2, 0.4, 0.8][property.level - 1] *
-      (monopoly ? 2 : 1) *
-      ownerBonus *
-      (payerJob === "房仲" ? 0.5 : 1),
+  return (
+    Math.round(
+      property.invested *
+        [0.2, 0.4, 0.8][property.level - 1] *
+        (monopoly ? 2 : 1) *
+        ownerBonus *
+        (payerJob === "房仲" ? 0.5 : 1),
+    ) + stationToll(save, tile)
   );
 }
 
@@ -284,6 +297,7 @@ export function payToll(save: Save, amount: number): Save {
     cash += property.invested;
     delete districts[tile];
   }
+  save = withDistricts(save, districts);
   return {
     ...save,
     cash: Math.max(0, cash - amount),
@@ -380,14 +394,10 @@ export function buyOutRival(save: Save, tile: number, lawyerLetter = false) {
   if (property === current) return null;
   return {
     price,
-    save: {
-      ...save,
-      cash: save.cash - price,
-      chenxi: {
-        ...save.chenxi,
-        districts: { ...save.chenxi.districts, [tile]: property },
-      },
-    },
+    save: withDistricts(
+      { ...save, cash: save.cash - price },
+      { ...save.chenxi.districts, [tile]: property },
+    ),
   };
 }
 
@@ -433,7 +443,7 @@ export const ownedDistricts = (save: Save) =>
   districtTileIds.filter((id) => save.chenxi.districts[id]?.owner === "player")
     .length;
 export const ownedBeastLots = (save: Save) =>
-  chenxiLot.tiles.filter(
+  districtTileIds.filter(
     (id) => save.chenxi.economy?.lots[id]?.owner === "player",
   ).length;
 export const progress = (save: Save) => [

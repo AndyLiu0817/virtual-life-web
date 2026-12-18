@@ -156,7 +156,7 @@ const outcomes = { win: "戰鬥勝利", loss: "戰鬥落敗", escape: "成功撤
 const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
 
 function resultRows(battle: Battle, result: Settlement) {
-  const { cash, xp, bonus, penalty, drop, companionXp, levelUps, save } =
+  const { cash, xp, bonus, penalty, drops, companionXp, levelUps, save } =
     result;
   const rows = [
     ["回合", String(battle.round)],
@@ -172,9 +172,9 @@ function resultRows(battle: Battle, result: Settlement) {
   if (companionXp) rows.push(["隊員經驗", `各 +${companionXp}`]);
   for (const { beast } of levelUps)
     rows.push(["靈獸升級", `${beastLabel(save, beast)} 升到 Lv${beast.level}`]);
-  if (drop)
+  for (const drop of drops)
     rows.push([
-      drop.kind === "battle" ? "獲得戰鬥卡" : "獲得地圖卡",
+      drop.kind === "battle" ? "獲得戰鬥卡" : "獲得道具卡",
       drawnCardName(drop),
     ]);
   if (battle.outcome === "win" && !battle.enemy.species)
@@ -648,7 +648,7 @@ function renderBattle(
           result = await settlement;
           animating = false;
         } else result = settlement;
-        if (result.drop) playEffect("card_draw");
+        if (result.drops.length) playEffect("card_draw");
       }
       displayedHealth = battle;
       if (!battle.outcome) timeLeft = roundLimit;

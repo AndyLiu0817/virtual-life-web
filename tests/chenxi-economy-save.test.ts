@@ -62,17 +62,27 @@ describe("晨曦市經濟存檔", () => {
       lastDrinkTurn: 2,
       beastHouse: [{ id: "b1", species: "nixin", level: 1, xp: 9 }],
       lots: {
-        20: {
+        1: {
           id: "b22",
           owner: "player",
           species: "qinglv",
           level: 5,
-          invested: 2000,
+          invested: 0,
           xp: 19,
         },
       },
     });
-    const save = { ...city, chenxi: { ...city.chenxi, economy, beastSeq: 22 } };
+    const save = {
+      ...city,
+      chenxi: {
+        ...city.chenxi,
+        economy,
+        beastSeq: 22,
+        districts: {
+          1: { owner: "player", level: 1 as const, invested: 20000 },
+        },
+      },
+    };
     expect(importSave(exportSave(save))).toEqual(save);
     expect(economySchema.safeParse({ items: { lunchbox: -1 } }).success).toBe(
       false,

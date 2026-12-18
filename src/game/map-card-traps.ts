@@ -1,9 +1,8 @@
 import { stockIds, type StockId } from "../data/chenxi-stocks";
 import { mapCards, isMapCardId, type MapCardId } from "../data/map-cards";
 import { mapCardTuning as tuning, trapCosts } from "../data/map-card-tuning";
-import { releaseBeastGear } from "./beast-party";
+import { releaseStation, stationedBeast } from "./chenxi-stations";
 import { reverseChenxiStep } from "./chenxi-map-cards";
-import { recallBeast } from "./chenxi-lots";
 import { movePrice } from "./chenxi-stocks";
 import { changeValue, pick, randomStat } from "./deities";
 import {
@@ -28,7 +27,7 @@ export type TrapId = {
     : never;
 }[MapCardId];
 export type TrapPlay = { id: TrapId; target?: number | StockId };
-type Defense = "mirror" | "insurance";
+type Defense = "mirror" | "insurance" | "beastcharm";
 type DefenseChoice = "ask" | "use" | "decline";
 type PendingTrap = {
   play: TrapPlay;
@@ -64,7 +63,10 @@ export function trapTargets(
   target: CardSide,
 ): (number | StockId)[] {
   if (id === "closure") return ownedTiles(save.chenxi.districts, target);
-  if (id === "beastaway") return ownedTiles(save.chenxi.economy.lots, target);
+  if (id === "beastaway")
+    return ownedTiles(save.chenxi.economy.lots, target).filter((tile) =>
+      stationedBeast(save, tile),
+    );
   if (id === "bearrumor" && save.chenxi.story.awakened) return [...stockIds];
   return [];
 }
@@ -99,7 +101,7 @@ export function trapRestriction(save: Save, id: TrapId, by: CardSide) {
         ? ""
         : "對方已經是最低職級";
     case "beastaway":
-      return trapTargets(save, id, target).length ? "" : "對方沒有靈獸格";
+      return trapTargets(save, id, target).length ? "" : "對方沒有駐守靈獸";
     case "bearrumor":
       return save.chenxi.story.awakened ? "" : "股市還沒開";
     default:
@@ -211,7 +213,17 @@ function continueTrap(
     amount > 0 &&
     hand.includes("insurance") &&
     (side === "player" || defendPayment(save, side, amount, "insurance").used);
-  const card = mirror ? "mirror" : insurance ? "insurance" : null;
+  const charm =
+    after !== "beastcharm" &&
+    play.id === "beastaway" &&
+    hand.includes("beastcharm");
+  const card = mirror
+    ? "mirror"
+    : insurance
+      ? "insurance"
+      : charm
+        ? "beastcharm"
+        : null;
   if (!card) return applyTrap(save, play, by, random, events, amount);
   const pending: PendingTrap = { play, by, reflected, card, amount };
   if (side === "player" && defense === "ask") return { save, events, pending };
@@ -249,6 +261,19 @@ export function answerTrap(
   save = consumeCard(save, side, card);
   const name = mapCards[play.id].name;
   const actor = side === "player" ? "你的" : "影的";
+  if (card === "beastcharm")
+    return {
+      save,
+      events: [
+        ...events,
+        {
+          kind: "blocked",
+          play,
+          side,
+          notice: `${actor}靈獸護符擋下了「${name}」。`,
+        },
+      ],
+    };
   if (card === "insurance")
     return applyTrap(
       save,
@@ -395,20 +420,7 @@ function applyTrap(
     }
     case "beastaway": {
       const tile = Number(play.target);
-      if (side === "player") save = recallBeast(save, tile);
-      else {
-        const { chenxi } = save;
-        const economy = releaseBeastGear(
-          chenxi.economy,
-          chenxi.economy.lots[tile].id,
-        );
-        const lots = { ...economy.lots };
-        delete lots[tile];
-        save = {
-          ...save,
-          chenxi: { ...chenxi, economy: { ...economy, lots } },
-        };
-      }
+      save = releaseStation(save, tile);
       event.notice = "靈獸離開了";
       break;
     }

@@ -3,7 +3,7 @@ import { stockIds } from "./chenxi-stocks";
 import { mapCardTuning as tuning } from "./map-card-tuning";
 import { directions, walkStep } from "../game/board";
 import { progress, toll } from "../game/chenxi";
-import { lotValue } from "../game/chenxi-lots";
+import { stationValue, stationedBeast } from "../game/chenxi-stations";
 import { freezeImmune } from "../game/map-card-state";
 import {
   ownedTiles,
@@ -47,7 +47,9 @@ const playerDistricts = (save: Save) =>
 const shadowDistricts = (save: Save) =>
   ownedTiles(save.chenxi.districts, "shadow");
 const playerLots = (save: Save) =>
-  ownedTiles(save.chenxi.economy.lots, "player");
+  ownedTiles(save.chenxi.economy.lots, "player").filter((tile) =>
+    stationedBeast(save, tile),
+  );
 const playerHasCards = (save: Save) => save.chenxi.mapHand.length > 0;
 const best = <T>(values: readonly T[], score: (value: T) => number) =>
   [...values].sort((a, b) => score(b) - score(a))[0];
@@ -96,7 +98,7 @@ export const shadowTrapRules: readonly Rule[] = [
     when: (save) => playerLots(save).length > 0,
     target: (save) =>
       best(playerLots(save), (tile) =>
-        lotValue(save.chenxi.economy.lots[tile]),
+        stationValue(save.chenxi.economy.lots[tile]),
       ),
   },
   // 燒牌只看玩家是否有牌。

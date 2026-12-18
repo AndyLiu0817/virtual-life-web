@@ -125,6 +125,42 @@ for (const viewport of viewports) {
       await loadPolishSave(page, save);
       const houses = track(page).locator(".district-house");
       await expect(houses).toHaveCount(6);
+      const footprints = [
+        [1, 0.41, 0.89, 0.955],
+        [4, 0.43, 0.953, 0.991],
+        [7, 0.5, 0.944, 0.965],
+        [11, 0.39, 0.83, 0.915],
+        [14, 0.46, 0.925, 0.949],
+        [17, 0.5, 0.966, 0.993],
+      ];
+      for (const [id, x, y, frontY] of footprints) {
+        const { offsetX, offsetY, offsetDepth } = await track(page).evaluate(
+          (svg, { id, x, y, frontY }) => {
+            const paver = svg.querySelector<SVGImageElement>(
+              `[data-tile="${id}"] .paver-top`,
+            )!;
+            const house = svg.querySelector<SVGImageElement>(
+              `#district-house-${id}`,
+            )!;
+            const center = paver.transform.baseVal.getItem(0).matrix;
+            const houseTop = house.y.baseVal.value;
+            const houseHeight = house.height.baseVal.value;
+            return {
+              offsetX:
+                house.x.baseVal.value +
+                house.width.baseVal.value * x -
+                center.e,
+              offsetY: houseTop + houseHeight * y - center.f,
+              offsetDepth:
+                Number(house.dataset.depth) - (houseTop + houseHeight * frontY),
+            };
+          },
+          { id, x, y, frontY },
+        );
+        expect(offsetX).toBeCloseTo(0);
+        expect(offsetY).toBeCloseTo(0);
+        expect(offsetDepth).toBeCloseTo(0);
+      }
       if (orientation === "portrait") {
         await page.locator("[aria-controls=hud-menu]:visible").first().click();
         await page.getByRole("button", { name: "看全圖", exact: true }).click();

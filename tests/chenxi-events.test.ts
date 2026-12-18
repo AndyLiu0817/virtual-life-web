@@ -140,7 +140,7 @@ describe("晨曦市事件", () => {
     expect(result.save.stats).toEqual(city.stats);
   });
 
-  it("20 個原創事件都可使用現有美術，六格都已接線", () => {
+  it("20 個原創事件都可使用現有美術，五格都已接線", () => {
     const pool = [...chenxiStories.good, ...chenxiStories.bad];
     expect(new Set(pool.map(({ id }) => id)).size).toBe(20);
     for (const { id, scene, npc } of pool) {
@@ -148,7 +148,7 @@ describe("晨曦市事件", () => {
       expect(existsSync(`art/event_${scene}_final.jpg`)).toBe(true);
       expect(existsSync(`src/event-art/npc/${npc}.webp`)).toBe(true);
     }
-    for (const tile of [3, 18, 32, 46, 50, 53]) {
+    for (const tile of [3, 18, 32, 50, 53]) {
       expect(chenxiTileHandlers.get(chenxiBoard.tiles[tile].kind)?.kind).toBe(
         "event",
       );

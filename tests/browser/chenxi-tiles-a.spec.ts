@@ -2,13 +2,13 @@ import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { starters } from "../../src/data/beasts";
 import {
-  chenxiLot,
   shopCards,
   shopDiscount,
   shopItems,
 } from "../../src/data/chenxi-economy";
 import { rivalOwner } from "../../src/game/chenxi";
-import { lotBuyoutPrice, lotToll } from "../../src/game/chenxi-lots";
+import { stationToll } from "../../src/game/chenxi-stations";
+import { toll } from "../../src/game/chenxi";
 import { createSave, type Save } from "../../src/game/saves";
 
 const slot = "virtual-life-web:v3:slot:0";
@@ -105,17 +105,21 @@ for (const [orientation, viewport] of [
     }
 
     for (const [scene, random, label, title] of [
-      ["01-event-good", 0.25, "好事", "夜市抽抽樂"],
-      ["02-event-bad", 0.8, "壞事", "傳錯群組"],
+      ["01-event-good", 0.39, "人生無常", "網紅來朝聖"],
+      ["02-event-bad", 0.8, "人生無常", "幸好什麼事也沒發生。"],
       ["03-event-deity", 0, "神祇登場", "晴空爺"],
     ] as const) {
-      test(label, async ({ page }) => {
+      test(`${label}・${title}`, async ({ page }) => {
         await load(page, city, random);
         await jump(page, 3);
         await expect(
           page.locator(".event-dialog[open] .event-label"),
         ).toHaveText(label);
-        await expect(page.locator("#event-title")).toHaveText(title);
+        await expect(
+          page.locator(
+            scene === "02-event-bad" ? "#event-text" : "#event-title",
+          ),
+        ).toHaveText(title);
         expect((await saved(page)).experience).toBeGreaterThan(city.experience);
         await capture(page, scene);
         await by(page, "確定").click();
@@ -229,86 +233,106 @@ for (const [orientation, viewport] of [
         .toBe(0);
     });
 
-    test("備用靈獸放置、投資、收回，對手徽章與收購", async ({ page }) => {
-      const [plot, rival] = chenxiLot.tiles;
-      const rivalLot = {
+    test("街區派駐交換、雙方駐守資料與過路費", async ({ page }) => {
+      const plot = 1;
+      const rival = 4;
+      const rivalBeast = {
         id: "b21",
         owner: rivalOwner,
         species: starters[2],
-        level: chenxiLot.debugLevel,
+        level: 5,
         xp: 0,
-        invested: 2000,
+        invested: 0,
       };
-      const seed = {
+      const house = { id: "b22", species: starters[1], level: 5, xp: 0 };
+      const seed: Save = {
         ...city,
         chenxi: {
           ...city.chenxi,
-          economy: { ...city.chenxi.economy, lots: { [rival]: rivalLot } },
+          districts: {
+            [plot]: { owner: "player", level: 1, invested: 20000 },
+            [rival]: { owner: rivalOwner, level: 1, invested: 20000 },
+          },
+          economy: {
+            ...city.chenxi.economy,
+            beastHouse: [house],
+            lots: { [rival]: rivalBeast },
+          },
+          beastSeq: 22,
         },
       };
       await load(page, seed);
       await jump(page, plot);
-      const empty = page.locator(".board-dialog[open]");
-      await expect(empty).toContainText("靈獸之家目前沒有可以放置的靈獸");
-      await capture(page, "11-lot-empty");
-      await by(page, "（除錯）領取 2 隻備用靈獸").click();
-      await by(page, "放置靈獸").click();
-      const placement = dialog(page, "選擇放置的靈獸");
-      await expect(placement.getByRole("button")).toHaveCount(3);
-      await capture(page, "12-lot-placement");
-      await placement.getByRole("button").first().click();
+      const own = dialog(page, "派駐靈獸・晨光西町一");
+      await expect(own).toContainText("目前沒有駐守靈獸");
+      await capture(page, "11-station-empty");
+      await own.getByRole("button", { name: /靈獸之家/ }).click();
       const marker = page.locator(`.board-tile[data-tile="${plot}"]`);
+      const rivalMarker = page.locator(`.board-tile[data-tile="${rival}"]`);
       await expect(marker).toHaveAttribute("data-lot-owner", "player");
-      await expect(
-        page.locator(`.board-tile[data-tile="${rival}"]`),
-      ).toHaveAttribute("data-lot-owner", rivalOwner);
+      await expect(marker).toHaveAttribute("data-lot-species", house.species);
+      await expect(marker).toHaveAttribute("data-lot-level", "5");
+      await expect(marker).toHaveAttribute(
+        "aria-description",
+        /^駐守：.+ 5 級$/,
+      );
+      await expect(rivalMarker).toHaveAttribute("data-lot-owner", rivalOwner);
+      await expect(rivalMarker).toHaveAttribute(
+        "data-lot-species",
+        rivalBeast.species,
+      );
+      await expect(rivalMarker).toHaveAttribute("data-lot-level", "5");
+      await expect(page.locator(".board-tile .lot-badge")).toHaveCount(0);
+      await by(page, "放棄").click();
       await expect(page.locator("#roll")).toBeEnabled();
       if (orientation === "portrait") await menu(page, "看全圖");
-      await capture(page, "14-lot-badges");
+      await capture(page, "14-station-board");
       await jump(page, plot);
-      const own = dialog(page, "你的靈獸格");
-      await capture(page, "13-lot-owned");
-      await own.getByRole("button", { name: /^投資/ }).click();
-      await expect(marker).toHaveAttribute(
-        "data-lot-level",
-        String(chenxiLot.debugLevel + chenxiLot.investLevels),
-      );
-      const upgraded = dialog(page, "靈獸升級");
-      await expect(upgraded).toContainText("投資成功");
-      await upgraded.getByRole("button", { name: "確定" }).click();
-      await jump(page, plot);
-      await own.getByRole("button", { name: "收回" }).click();
-      await expect(marker).not.toHaveAttribute("data-lot-owner");
+      await expect(own).toContainText("目前駐守");
+      await capture(page, "13-station-owned");
+      await own.getByRole("button", { name: /隊伍/ }).click();
+      await by(page, "放棄").click();
+      await expect(marker).toHaveAttribute("data-lot-level", "1");
+      expect((await saved(page)).chenxi.party[0]).toEqual(house);
       const before = (await saved(page)).cash;
       await jump(page, rival);
-      const opponent = dialog(page, "影的靈獸格");
-      await capture(page, "15-lot-rival");
-      await opponent.getByRole("button", { name: "只付過路費" }).click();
+      await expect(activeDialog(page)).toContainText("含駐守靈獸 NT$500");
+      await capture(page, "15-station-rival");
+      await by(page, "確定").click();
       await expect
         .poll(async () => (await saved(page)).cash)
-        .toBe(before - lotToll(rivalLot));
-      await jump(page, rival);
-      await opponent.getByRole("button", { name: /^付費收購/ }).click();
-      await expect
-        .poll(async () => (await saved(page)).cash)
-        .toBe(before - 2 * lotToll(rivalLot) - lotBuyoutPrice(rivalLot));
-      expect((await saved(page)).chenxi.economy.lots[rival]).toEqual({
-        ...rivalLot,
-        owner: "player",
-      });
+        .toBe(before - toll(seed, rival));
+      expect(stationToll(seed, rival)).toBe(500);
+      expect((await saved(page)).chenxi.economy.lots[rival]).toEqual(
+        rivalBeast,
+      );
     });
 
     test("正式遊戲沒有除錯跳格與領取按鈕", async ({ page }) => {
-      await load(page, { ...city, boardTile: 18 }, 0, false);
+      await load(
+        page,
+        {
+          ...city,
+          boardTile: 2,
+          chenxi: {
+            ...city.chenxi,
+            districts: { 4: { owner: "player", level: 1, invested: 20000 } },
+          },
+        },
+        0,
+        false,
+      );
       expect(
         await page.evaluate(() => (window as DebugWindow).__chenxiJump),
       ).toBeUndefined();
       await page.locator("#roll").click();
-      await expect(page.locator(".board-dialog[open]")).toContainText(
-        "靈獸之家目前沒有可以放置的靈獸",
-      );
+      const station = dialog(page, "派駐靈獸・晨光西町二");
+      await expect(station).toContainText("目前沒有駐守靈獸");
+      await expect(station.getByRole("button")).toHaveCount(1);
       await expect(by(page, "（除錯）領取 2 隻備用靈獸")).toHaveCount(0);
-      await by(page, "確定").click();
+      await by(page, "不換").click();
+      await by(page, "放棄").click();
+      await expect(page.locator("#roll")).toBeEnabled();
     });
   });
 }

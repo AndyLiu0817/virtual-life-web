@@ -217,7 +217,7 @@ for (const [orientation, viewport] of [
       await capture(page, "02-影棋子與回合摘要");
       await menu(page);
       await expect(page.locator("#hud-menu")).toContainText(
-        "影：現金 NT$42,000・街區 0 塊・靈獸格 0 塊",
+        "影：現金 NT$42,000・街區 0 塊・駐守靈獸 0 隻",
       );
       await capture(page, "03-影選單");
     });
@@ -1120,12 +1120,8 @@ for (const viewport of [
       });
       await menu(page);
       await page.evaluate(() => {
-        let first = true;
-        Math.random = () => {
-          if (!first) return 0.8;
-          first = false;
-          return 0.4;
-        };
+        const rolls = [0.5, 0.4];
+        Math.random = () => rolls.shift() ?? 0.8;
       });
       await choice(page, "平常戰").click();
       await choice(page, "親自戰鬥").click();

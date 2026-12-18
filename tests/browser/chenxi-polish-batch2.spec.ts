@@ -238,8 +238,12 @@ for (const viewport of polishViewports) {
         for (const target of await page.locator(selector).all())
           expect(overlaps(label, await bounds(target)), selector).toBe(false);
       }
-      // Close the purchase confirmation for an unobstructed HUD screenshot.
+      // Close the purchase and station dialogs before measuring the HUD again.
       await button(page.locator(".board-dialog[open]"), "確定").click();
+      await button(
+        page.getByRole("dialog", { name: "派駐靈獸・晨光西町一" }),
+        "不換",
+      ).click();
       await expect(notice).toHaveText("已自動存檔。");
       await capture(page, "cash-delta");
       await delta.evaluate((el) => {

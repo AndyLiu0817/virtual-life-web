@@ -69,7 +69,7 @@ export async function showStocks(
           ? `手續費 ${rate * 100}%（會計）`
           : `手續費 ${rate * 100}%`;
     totals.innerHTML = `<span>持股總市值 ${money(stockValue(save))}</span>
-      <span>總資產（現金＋街區＋靈獸格＋股票）${money(totalAssets(save))}</span>`;
+      <span>總資產（現金＋街區＋駐守靈獸＋股票）${money(totalAssets(save))}</span>`;
     list.innerHTML = stocks
       .map(({ id, name }) => {
         const entry = save.chenxi.stocks.market[id];

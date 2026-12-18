@@ -69,7 +69,7 @@ export async function showItems(
             const location = {
               party: "隊伍",
               house: "靈獸之家",
-              lot: "靈獸格",
+              lot: "駐守靈獸",
             }[where];
             const gearRows = Object.entries(gear.beastOwned)
               .filter(([, count]) => count > 0)

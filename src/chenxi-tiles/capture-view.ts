@@ -4,9 +4,12 @@ import { partyTuning } from "../data/beast-party";
 import { beastStats, elementColors, type BeastId } from "../data/beasts";
 import { chenxiMoney } from "../data/chenxi-story";
 import { bossTuning } from "../data/boss-tuning";
-import { captureRate, rollCapture } from "../game/beast-capture";
+import { encounterCaptureRate, rollCapture } from "../game/beast-capture";
 import { getParty } from "../game/beast-party";
-import type { captureGuardian, GuardianSpec } from "../game/chenxi-guardians";
+import type {
+  captureShadowGuardian,
+  GuardianSpec,
+} from "../game/chenxi-guardians";
 import type { Save } from "../game/saves";
 import { cityDialog } from "./dialog";
 import "./beast-party.css";
@@ -58,8 +61,8 @@ export async function offerCapture(
   dialog.addEventListener("cancel", (event) => event.preventDefault());
   dialog.innerHTML = `<h2>發現可以收服的靈獸</h2>
     ${portrait}
-    <div class="beast-capture-copy" aria-live="polite"><p>收服機率 ${Math.round(captureRate(save) * 100)}%</p>
-    ${save.chenxi.job === partyTuning.researcherJob ? "<p>研究員加成 +10%</p>" : ""}
+    <div class="beast-capture-copy" aria-live="polite"><p>收服機率 ${Math.round(encounterCaptureRate(save, species) * 100)}%</p>
+    ${species !== "xishu" && save.chenxi.job === partyTuning.researcherJob ? "<p>研究員加成 +10%</p>" : ""}
     <p>隊伍 ${count}/${maxParty}</p>
     ${count >= maxParty ? "<p>隊伍已滿，收服後會送到靈獸之家</p>" : ""}</div>
     <div class="beast-capture-actions"><button type="button" data-attempt autofocus>嘗試收服</button><button type="button" data-release>放過牠</button></div>`;
@@ -91,7 +94,7 @@ export async function offerCapture(
 export async function offerGuardianChallenge(
   app: HTMLElement,
   title: string,
-  price: number,
+  price: number | null,
   { species, level }: GuardianSpec,
 ) {
   const { dialog, open, closed, portrait } = beastCaptureDialog(
@@ -101,12 +104,12 @@ export async function offerGuardianChallenge(
     level,
   );
   dialog.innerHTML = `<h2>${title}</h2>
-    <p>購買需要 ${chenxiMoney(price)}</p>
+    ${price === null ? "" : `<p>購買需要 ${chenxiMoney(price)}</p>`}
     ${portrait}
-    <p>打贏即可收服這隻守衛靈獸，並取得購買此街區的權利。</p>
+    <p>${price === null ? "打贏就能取得街區與駐守靈獸。" : "打贏後有機會收服守護靈獸，並可購買這塊街區。"}</p>
     <form method="dialog" class="beast-capture-actions">
-      <button value="challenge" autofocus>挑戰守衛靈獸</button>
-      <button>先不挑戰</button>
+      <button value="challenge" autofocus>${price === null ? "挑戰駐守靈獸" : "挑戰守衛靈獸"}</button>
+      <button>${price === null ? "付過路費" : "先不挑戰"}</button>
     </form>`;
   open();
   await closed;
@@ -116,7 +119,7 @@ export async function offerGuardianChallenge(
 export async function showGuardianCapture(
   app: HTMLElement,
   guardian: GuardianSpec,
-  capture: NonNullable<ReturnType<typeof captureGuardian>>,
+  capture: NonNullable<ReturnType<typeof captureShadowGuardian>>,
 ) {
   const title = "擊敗守衛靈獸！";
   const { species, level } = guardian;
