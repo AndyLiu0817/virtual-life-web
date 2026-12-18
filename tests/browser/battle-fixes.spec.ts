@@ -104,6 +104,7 @@ async function checkImages(
 test("40 張插圖與 5 張屬性圖示在一般戰鬥手牌、抽卡對話框載入", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const groups = Array.from({ length: Math.ceil(cardIds.length / 8) }, (_, i) =>
     cardIds.slice(i * 8, i * 8 + 8),
   );

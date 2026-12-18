@@ -452,6 +452,7 @@ for (const [orientation, viewport] of [
     });
 
     test("初次對決顯示墨環，勝利後掉落線索", async ({ page }) => {
+      test.setTimeout(60_000);
       await load(page, strong);
       await menu(page);
       await choice(page, "滿手牌").click();

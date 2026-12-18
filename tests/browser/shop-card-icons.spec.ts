@@ -19,7 +19,7 @@ const elementFiles = {
 async function openShopCards(page: Page) {
   await jumpPolishTile(page, 15);
   const dialog = page.getByRole("dialog", { name: "晨曦道具店" });
-  await dialog.getByRole("button", { name: "戰鬥卡匣", exact: true }).click();
+  await dialog.getByRole("button", { name: "戰鬥卡", exact: true }).click();
   return dialog;
 }
 
@@ -30,27 +30,29 @@ async function openCollection(page: Page) {
 
 async function expectCardRows(rows: Locator, ids: readonly CardId[]) {
   await expect(rows).toHaveCount(ids.length);
-  for (const [index, id] of ids.entries()) {
-    const row = rows.nth(index);
-    const { description, element, name, grade } = battleCards[id];
-    await expect(row).toHaveAttribute("data-card-id", id);
-    await expect(row.locator("strong")).toHaveText(
-      `${name}・${element}${grade}`,
-    );
-    await expect(row.getByText(description, { exact: true })).toBeVisible();
-
-    const art = row.locator("img.battle-card-art");
-    const badge = row.locator("img.battle-card-element");
-    for (const [image, suffix] of [
-      [art, `/battle-cards/${id}.webp`],
-      [badge, `/elements/${elementFiles[element]}.webp`],
-    ] as const) {
-      const path = await image.evaluate(
-        (node: HTMLImageElement) => new URL(node.src).pathname,
+  await Promise.all(
+    ids.map(async (id, index) => {
+      const row = rows.nth(index);
+      const { description, element, name, grade } = battleCards[id];
+      await expect(row).toHaveAttribute("data-card-id", id);
+      await expect(row.locator("strong")).toHaveText(
+        `${name}・${element}${grade}`,
       );
-      expect(path.endsWith(suffix), path).toBe(true);
-    }
-  }
+      await expect(row.getByText(description, { exact: true })).toBeVisible();
+
+      const art = row.locator("img.battle-card-art");
+      const badge = row.locator("img.battle-card-element");
+      for (const [image, suffix] of [
+        [art, `/battle-cards/${id}.webp`],
+        [badge, `/elements/${elementFiles[element]}.webp`],
+      ] as const) {
+        const path = await image.evaluate(
+          (node: HTMLImageElement) => new URL(node.src).pathname,
+        );
+        expect(path.endsWith(suffix), path).toBe(true);
+      }
+    }),
+  );
   await expect(rows.locator("img")).toHaveCount(ids.length * 2);
   await expect
     .poll(() =>
