@@ -1,5 +1,5 @@
 import { gradeBadge, headingSize } from "./card-grade-view";
-import { cardIds } from "./data/battle-cards";
+import { basicAttackIds, cardIds } from "./data/battle-cards";
 import { cardArt, elementIcon } from "./battle-card-art";
 import { battleCards, type CardId } from "./data/battle-cards";
 import type { Element } from "./data/beasts";
@@ -17,7 +17,7 @@ export const cardRim: Record<Element, string> = {
 
 // Card faces use short labels; the selected-card bubble keeps the full effect.
 export const shortEffects = Object.fromEntries(
-  cardIds.map((id) => [id, battleCards[id].short]),
+  [...cardIds, ...basicAttackIds].map((id) => [id, battleCards[id].short]),
 ) as Record<CardId, string>;
 
 export function artImage(src: string, className: string) {
@@ -49,7 +49,6 @@ export function removeFailedCardImage(event: Event) {
 
 export function cardFace(
   id: CardId,
-  borrowed = false,
   pressed = false,
   effect = shortEffects[id],
 ) {
@@ -58,7 +57,6 @@ export function cardFace(
     <span class="battle-card-symbol" data-element="${element}" aria-hidden="true">
       ${artImage(cardArt(id), "battle-card-art")}
       <span class="battle-card-markers">
-        ${borrowed ? '<span class="battle-card-loan">借</span>' : ""}
         ${pressed ? '<span class="battle-card-check"></span>' : ""}
       </span>
     </span>

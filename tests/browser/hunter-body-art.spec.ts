@@ -345,7 +345,8 @@ for (const viewport of [
         await route.continue();
       });
       const save = bodySave(101);
-      save.chenxi.hand = ["dodge"];
+      save.chenxi.hand = ["dodge", "wall"];
+      save.chenxi.boss.battle!.fillerCounts = [0, 0, 0, 0, 0];
       await load(page, save, true);
       await expect(battle(page).locator(silhouette)).toBeVisible();
       await battle(page).locator('[data-card-id="dodge"]').click();

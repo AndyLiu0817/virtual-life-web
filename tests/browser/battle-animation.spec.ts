@@ -62,6 +62,7 @@ async function openBattle(
         speed: options.speed ?? 1,
       };
       const battle = new Battle(save, opponent, () => 0.5);
+      battle.collection.splice(save.chenxi.hand.length);
       void playBattle(document.body, battle, false, () =>
         settleBattle(battle, () => 0.5),
       );
@@ -76,6 +77,7 @@ async function openBattle(
         throw new Error(`動作圖載入失敗數量：${failures.length}`);
       }
       const reference = new Battle(save, opponent, () => 0.5);
+      reference.collection.splice(save.chenxi.hand.length);
       reference.play({
         kind: "cards",
         indices: ["firstaid", "allheal"].map((id) =>

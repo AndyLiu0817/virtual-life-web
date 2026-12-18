@@ -27,7 +27,9 @@ function battle(
     beast: null,
     hp: hp ?? null,
   };
-  return new Battle(save, { ...enemy, ...patch }, fixed);
+  const game = new Battle(save, { ...enemy, ...patch }, fixed);
+  game.collection.splice(save.chenxi.hand.length);
+  return game;
 }
 function play(battle: Battle, ...ids: CardId[]) {
   if (!ids.length) ids = ["wall"];

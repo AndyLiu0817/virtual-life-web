@@ -1,3 +1,5 @@
+import { basicAttackIds, cardIds } from "../src/data/battle-cards";
+import { battleCardPrices } from "../src/data/card-grades";
 import { describe, expect, it } from "vitest";
 import { battleCards } from "../src/data/battle-cards";
 import { battleTuning, maxHp } from "../src/data/battle-tuning";
@@ -72,15 +74,18 @@ describe("道具店", () => {
     expect(recoveryStock).toHaveLength(3);
   });
 
-  it("卡片無放回抽樣，可重現，且D～A 按定價出售", () => {
+  it("卡片無放回抽樣，可重現，且 D～S 按定價出售", () => {
     const cards = drawShopCards(() => 0);
     expect(cards).toEqual(drawShopCards(() => 0));
     expect(cards).toHaveLength(shopCards.count);
     expect(new Set(cards).size).toBe(shopCards.count);
-    for (const id of Object.keys(battleCards) as (keyof typeof battleCards)[])
+    for (const id of cardIds)
       expect(originalPrice({ kind: "card", id })).toBe(
-        shopCards.price[battleCards[id].grade],
+        battleCardPrices[battleCards[id].grade],
       );
+    for (const id of basicAttackIds)
+      expect(originalPrice({ kind: "card", id })).toBeUndefined();
+    expect(battleCardPrices.S).toBe(12000);
     expect(shopCards.price).toEqual({ D: 1000, C: 1500, B: 3000, A: 6000 });
     const bought = buyProduct(city, card);
     expect(bought.chenxi.hand).toEqual([...city.chenxi.hand, card.id]);

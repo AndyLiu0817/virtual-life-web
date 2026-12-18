@@ -95,7 +95,6 @@
   display: flex;
   gap: 2px;
 }
-.battle-card-loan,
 .battle-card-check {
   display: grid;
   place-items: center;

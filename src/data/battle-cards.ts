@@ -1,6 +1,50 @@
 import type { Element } from "./beasts";
 import type { CardGrade } from "./card-grades";
-export const battleCards = {
+const resonanceCard = (name: string, element: Exclude<Element, "傳說">) =>
+  ({
+    name,
+    element,
+    grade: "S",
+    short: "靈獸合擊",
+    description: "靈獸立刻合擊一次（同屬性靈獸更強）",
+  }) as const;
+const resonanceCards = {
+  resonance: resonanceCard("靈能共鳴", "木"),
+  resonance_fire: resonanceCard("炎能共鳴", "火"),
+  resonance_water: resonanceCard("潮能共鳴", "水"),
+  resonance_earth: resonanceCard("岩能共鳴", "土"),
+  resonance_thunder: resonanceCard("雷能共鳴", "雷"),
+};
+const basicAttack = (element: Exclude<Element, "傳說">) =>
+  ({
+    name: "一般攻擊",
+    element,
+    grade: "D",
+    short: "打1次",
+    description: "普通的一擊，沒有其他效果",
+  }) as const;
+const basicAttacks = {
+  basic_fire: basicAttack("火"),
+  basic_water: basicAttack("水"),
+  basic_wood: basicAttack("木"),
+  basic_earth: basicAttack("土"),
+  basic_thunder: basicAttack("雷"),
+};
+export const basicAttackIds = [
+  "basic_fire",
+  "basic_water",
+  "basic_wood",
+  "basic_earth",
+  "basic_thunder",
+] as const satisfies readonly (keyof typeof basicAttacks)[];
+export const isBasicAttack = (id: string): id is keyof typeof basicAttacks =>
+  Object.hasOwn(basicAttacks, id);
+export const resonanceIds = Object.keys(
+  resonanceCards,
+) as (keyof typeof resonanceCards)[];
+export const isResonance = (id: string): id is keyof typeof resonanceCards =>
+  Object.hasOwn(resonanceCards, id);
+const ownedCards = {
   power: {
     name: "力量加倍",
     element: "火",
@@ -64,13 +108,7 @@ export const battleCards = {
     short: "攻兩次",
     description: "本回合連續攻擊兩次",
   },
-  resonance: {
-    name: "靈能共鳴",
-    element: "木",
-    grade: "S",
-    short: "靈獸合擊",
-    description: "靈獸立刻合擊一次",
-  },
+  ...resonanceCards,
   seal: {
     name: "封印",
     element: "雷",
@@ -228,7 +266,9 @@ export const battleCards = {
     description: string;
   }
 >;
+export const battleCards = { ...ownedCards, ...basicAttacks };
+export type OwnedCardId = keyof typeof ownedCards;
 export type CardId = keyof typeof battleCards;
-export const cardIds = Object.keys(battleCards) as CardId[];
-export const isCardId = (id: string): id is CardId =>
-  Object.hasOwn(battleCards, id);
+export const cardIds = Object.keys(ownedCards) as OwnedCardId[];
+export const isCardId = (id: string): id is OwnedCardId =>
+  Object.hasOwn(ownedCards, id);

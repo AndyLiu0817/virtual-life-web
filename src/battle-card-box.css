@@ -1,0 +1,89 @@
+.battle-card-box {
+  box-sizing: border-box;
+  width: min(920px, calc(100vw - 24px));
+  height: min(680px, calc(100dvh - 28px));
+  max-width: none;
+  max-height: none;
+  padding: clamp(10px, 3vw, 24px);
+  border: 2px solid #b58146;
+  border-radius: 18px;
+  background: #fff4dc;
+  color: #342318;
+  overflow: hidden;
+}
+.battle-card-box[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.battle-card-box::backdrop {
+  background: #22160cb3;
+}
+.battle-card-box :is(h2, p, h3) {
+  margin: 0;
+}
+.battle-card-box p {
+  font-size: 0.925rem;
+}
+.battle-box-columns {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.battle-box-columns section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  border: 1px solid #d5b489;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffbef;
+}
+.battle-box-columns h3 {
+  padding: 8px 10px;
+  background: #efd6ac;
+  font-size: 1rem;
+}
+.battle-box-columns ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 5px;
+}
+.battle-box-columns li + li {
+  margin-top: 4px;
+}
+.battle-box-columns li button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px;
+  background: #fffdf5;
+  border: 1px solid #e4ca9d;
+  border-radius: 8px;
+  color: inherit;
+  text-align: left;
+  font-size: 0.78rem;
+}
+.battle-box-columns .map-title-row {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.battle-card-box form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.battle-card-box form button {
+  min-width: 72px;
+  min-height: 40px;
+}
+
+.battle-box-card-copy {
+  display: grid;
+  min-width: 0;
+}

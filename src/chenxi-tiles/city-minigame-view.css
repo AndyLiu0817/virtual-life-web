@@ -206,7 +206,7 @@
 }
 
 [data-city-game="delivery"] .city-mg-controls {
-  inset: auto 10% 5%;
+  inset: auto 10% 2%;
   width: auto;
   height: auto;
   display: flex;
@@ -214,10 +214,13 @@
 }
 [data-city-game="delivery"] .city-mg-controls button {
   flex: 1;
+  height: 44px;
+  padding-block: 0;
 }
 .delivery-player {
   width: clamp(68px, 11vw, 134px);
   height: clamp(94px, 17vh, 160px);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .delivery-object {
   width: clamp(55px, 9vw, 115px);
@@ -337,7 +340,7 @@
   top: 68%;
 }
 [data-city-game="boba"] .city-mg-controls {
-  inset: auto 10% 5%;
+  inset: auto 10% 2%;
   width: auto;
   height: auto;
   display: grid;
@@ -470,7 +473,7 @@
 [data-city-game="ringtoss"] .city-mg-controls {
   inset: 12% 10% auto;
   width: auto;
-  height: 83%;
+  height: 87%;
 }
 .city-mg-power {
   display: flex;
@@ -492,6 +495,8 @@
   position: absolute;
   left: 50%;
   bottom: 0;
+  height: 44px;
+  padding-block: 0;
   translate: -50%;
   white-space: nowrap;
 }

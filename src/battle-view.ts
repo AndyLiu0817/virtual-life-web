@@ -12,7 +12,7 @@ import { itemIcon } from "./chenxi-tiles/gear-icon";
 import { jobArt, preloadJobArt } from "./chenxi-job-art";
 import { beastSprite, spriteMarkup, spriteSizing } from "./battle-art";
 import { openAudioDialog, playEffect } from "./audio";
-import { battleCards, isCardId, type CardId } from "./data/battle-cards";
+import { battleCards, type CardId } from "./data/battle-cards";
 import {
   beasts,
   beastStats,
@@ -37,13 +37,13 @@ import {
 } from "./battle-animation";
 import {
   bestSelection,
+  hasPlayableCard,
   evaluateSelection,
   normalCardRestrictions,
 } from "./game/battle-hand";
 import {
   cardFace,
   cardRim,
-  cardThumbnail,
   removeFailedCardImage,
   shortEffects,
 } from "./battle-card-face";
@@ -105,21 +105,6 @@ export function chooseBeast(parent: HTMLElement) {
 export function cardSummary(id: CardId) {
   const card = battleCards[id];
   return `<strong style="--element:${color(card.element)}" class="map-title-row">${card.name}・${card.element}${gradeBadge(card.grade)}</strong><span>${card.description}</span>`;
-}
-
-export function showHand(parent: HTMLElement, hand: string[]) {
-  const dialog = modal(parent, "戰鬥卡");
-  dialog.innerHTML = `<main class="battle-panel"><h2>戰鬥卡</h2><ul class="battle-collection">${
-    hand
-      .filter(isCardId)
-      .map(
-        (id) =>
-          `<li data-card-id="${id}">${cardThumbnail(id)}${cardSummary(id)}</li>`,
-      )
-      .join("") || "<li>目前沒有戰鬥卡。</li>"
-  }</ul><form method="dialog"><button autofocus>關閉</button></form></main>`;
-  dialog.addEventListener("close", () => dialog.remove(), { once: true });
-  openAudioDialog(dialog);
 }
 
 export function showCardDraw(parent: HTMLElement, draw: CardDraw) {
@@ -303,7 +288,11 @@ function renderBattle(
       }
       if (left <= 0) {
         itemChoice?.abort();
-        submit({ kind: "cards", indices: bestSelection(battle.hand) });
+        submit(
+          { kind: "cards", indices: bestSelection(battle.hand) },
+          "play",
+          true,
+        );
       } else {
         clockTimer = window.setTimeout(
           tickClock,
@@ -335,6 +324,7 @@ function renderBattle(
       const hand = automatic ? [] : battle.hand;
       const indices = [...selected];
       const selection = evaluateSelection(hand, indices);
+      const playable = hasPlayableCard(hand);
       const locked = animating || !!outcome;
       const appeared = outcome && !animating && !cues.length;
       const specialReady = selection.kind === "special";
@@ -373,6 +363,10 @@ function renderBattle(
             : "選 1～3 張卡";
       const comboColor = element ? `style="--element:${color(element)}"` : "";
       const countdown = remaining();
+      const lastResonance = roundLog.reduce(
+        (last, line, index) => (line.includes("・共鳴 ×") ? index : last),
+        -1,
+      );
       fx?.clear();
       fx = undefined;
       const ongoing = showResult
@@ -407,16 +401,16 @@ function renderBattle(
           </section>`
               : ""
           }
-          <div class="battle-log" role="status">${roundLog.map((line) => `<div>${line}</div>`).join("")}</div>
+          <div class="battle-log" role="status">${roundLog.map((line, index) => `<div ${index === lastResonance ? "data-resonance" : ""}>${line}</div>`).join("")}</div>
         </section>
         ${
-          showResult || automatic
+          showResult || automatic || !playable
             ? ""
             : `<section class="battle-controls" aria-label="戰鬥操作">
           <section aria-label="手牌" class="battle-deck">
             ${specialReady ? '<span class="battle-card-hint" role="status">已選滿 3 張</span>' : ""}
             <div class="battle-hand">${hand
-              .map(({ id, borrowed }, index) => {
+              .map(({ id }, index) => {
                 const card = battleCards[id];
                 const pressed = selected.has(index);
                 const reason = cardReasons[index];
@@ -424,8 +418,8 @@ function renderBattle(
                 const slot = index % 4;
                 return `<div class="battle-card-slot">
                 ${!specialReady && pressed && recentCard === index ? `<span class="battle-card-hint" data-row="${Math.floor(index / 4)}" data-column="${slot}">${hint}</span>` : ""}
-                <button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${card.grade}・${shortEffects[id]}" aria-description="${borrowed ? "借用牌。" : ""}${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" data-card-id="${id}" style="--card-rim:${cardRim[card.element]}">
-                  ${cardFace(id, borrowed, pressed)}
+                <button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-battle-action="card-${index}" aria-label="${card.name}・${card.element}・${card.grade}・${shortEffects[id]}" aria-description="${hint}" title="${hint}" aria-pressed="${pressed}" ${locked || reason ? "disabled" : ""} data-element="${card.element}" data-card-id="${id}" style="--card-rim:${cardRim[card.element]}">
+                  ${cardFace(id, pressed)}
                 </button></div>`;
               })
               .join("")}</div>
@@ -653,6 +647,10 @@ function renderBattle(
       displayedHealth = battle;
       if (!battle.outcome) timeLeft = roundLimit;
       render(focus);
+      if (!battle.outcome && !hasPlayableCard(battle.hand)) {
+        submit({ kind: "cards", indices: [] });
+        return;
+      }
       resumeClock();
       if (!cues.length && !result) return;
       cueTimer = window.setTimeout(
@@ -744,7 +742,7 @@ function renderBattle(
         submit({ kind: "cards", indices: [...selected] }, action);
     };
 
-    function submit(move: BattleAction, focus = "play") {
+    function submit(move: BattleAction, focus = "play", autoSelect = false) {
       if (animating || battle.outcome) return;
       const start = battle.log.length;
       const before = { hp: battle.hp, enemyHp: battle.enemyHp };
@@ -752,7 +750,7 @@ function renderBattle(
         move.kind === "cards"
           ? evaluateSelection(battle.hand, move.indices)
           : undefined;
-      if (!battle.play(move)) return;
+      if (!battle.play(move, autoSelect)) return;
       pauseClock();
       roundLog = battle.log.slice(start);
       cues = [];
@@ -797,6 +795,8 @@ function renderBattle(
     openAudioDialog(dialog);
     if (automatic && !battle.outcome) auto();
     else if (battle.outcome) finishRound();
+    else if (!hasPlayableCard(battle.hand))
+      submit({ kind: "cards", indices: [] });
     else {
       dialog
         .querySelector<HTMLButtonElement>(

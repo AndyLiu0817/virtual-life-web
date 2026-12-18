@@ -1,3 +1,4 @@
+import { isCardId } from "../data/battle-cards";
 import { shadowDefaults } from "./chenxi-shadow-schema";
 import { mapCardsDefaults } from "./map-card-schema";
 import { grantBeast, ownedBeasts } from "./beast-party";
@@ -55,9 +56,15 @@ export function failBossIfExhausted(save: Save) {
 
 export function saveBossBattle(save: Save, battle: BossBattle) {
   return withBoss(
-    { ...save, chenxi: { ...save.chenxi, hand: [...battle.collection] } },
     {
-      battle: structuredClone(battle.state),
+      ...save,
+      chenxi: { ...save.chenxi, hand: battle.collection.filter(isCardId) },
+    },
+    {
+      battle: {
+        ...structuredClone(battle.state),
+        fillerCounts: battle.fillerCounts,
+      },
     },
   );
 }

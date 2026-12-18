@@ -19,13 +19,13 @@ const elementFiles = {
 async function openShopCards(page: Page) {
   await jumpPolishTile(page, 15);
   const dialog = page.getByRole("dialog", { name: "晨曦道具店" });
-  await dialog.getByRole("button", { name: "戰鬥卡", exact: true }).click();
+  await dialog.getByRole("button", { name: "戰鬥卡匣", exact: true }).click();
   return dialog;
 }
 
 async function openCollection(page: Page) {
   await page.locator("#battle-hand").click();
-  return page.getByRole("dialog", { name: "戰鬥卡", exact: true });
+  return page.getByRole("dialog", { name: "戰鬥卡匣", exact: true });
 }
 
 async function expectCardRows(rows: Locator, ids: readonly CardId[]) {
@@ -147,8 +147,13 @@ for (const viewport of polishViewports) {
       save.chenxi.hand = [...cardIds, "power", "unknown-card"];
       await loadPolishSave(page, save);
       const dialog = await openCollection(page);
-      const collection = dialog.locator(".battle-collection");
-      await expectCardRows(collection.locator("li"), [...cardIds, "power"]);
+      const collection = dialog.locator("[data-box-list]");
+      const rows = collection.locator("button");
+      const sorted = await rows.evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLElement).dataset.cardId!),
+      );
+      expect([...sorted].sort()).toEqual([...cardIds, "power"].sort());
+      await expectCardRows(rows, sorted as CardId[]);
       await expectNoHorizontalOverflow(
         dialog.or(collection).or(collection.locator("li")),
       );

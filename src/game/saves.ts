@@ -31,6 +31,7 @@ import { entranceSubjects, majorIds } from "../data/majors";
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
 
+import { migrateBattleDeck } from "./battle-deck";
 import { isCardId } from "../data/battle-cards";
 import {
   mapCardsDefaults,
@@ -61,6 +62,8 @@ export const battleDefaults = () => ({
   beastSeq: 0,
   hp: null,
   hand: [],
+  cardBox: [],
+  starterDeckGranted: false,
   battles: { wins: 0, losses: 0, thugWins: 0, styleWins: 0 },
   weaknesses: 0,
 });
@@ -88,6 +91,10 @@ const tutorialSchema = z.object({
 
 export const tutorialDefaults = () => tutorialSchema.parse({});
 
+const ownedCardList = z
+  .array(z.string())
+  .default([])
+  .transform((ids): string[] => ids.filter(isCardId));
 const saveFields = z.object({
   version: z.literal(SAVE_VERSION),
   updatedAt: z.iso.datetime(),
@@ -232,10 +239,9 @@ const saveFields = z.object({
       party: z.array(partyBeastSchema).default([]),
       beastSeq: count.default(0),
       hp: count.nullable().default(null),
-      hand: z
-        .array(z.string())
-        .default([])
-        .transform((ids): string[] => ids.filter(isCardId)),
+      hand: ownedCardList,
+      cardBox: ownedCardList,
+      starterDeckGranted: z.boolean().default(false),
       mapHand: mapHandSchema,
       mapCards: mapCardsSchema.default(mapCardsDefaults),
       battles: battleCounts.prefault({}),
@@ -305,6 +311,13 @@ const saveSchema = saveWithSnapshots
         .find(({ id }) => id === "gsat" || id === "universityEntrance");
       if (lastMajor?.id === "gsat") snapshot.examResultPending = false;
       snapshot.chenxi = normalizeBeasts(snapshot.chenxi);
+      const grantStarter =
+        snapshot.stage === "chenxi" && !snapshot.chenxi.starterDeckGranted;
+      Object.assign(
+        snapshot.chenxi,
+        migrateBattleDeck(snapshot.chenxi, grantStarter),
+      );
+      if (grantStarter) snapshot.chenxi.starterDeckGranted = true;
       const { economy, districts } = snapshot.chenxi;
       for (const [
         key,

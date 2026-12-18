@@ -44,6 +44,9 @@ import { shadowDefaults } from "./chenxi-shadow-schema";
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
 
+export { starterBattleDeck } from "./battle-deck";
+import { starterBattleDeck } from "./battle-deck";
+
 export const starterMapCards = ["swiftshoes", "shield"] as const;
 
 export function enterChenxi(save: Save): Save {
@@ -59,6 +62,9 @@ export function enterChenxi(save: Save): Save {
     updatedAt: new Date().toISOString(),
     chenxi: {
       ...battleDefaults(),
+      hand: [...(save.chenxiStart?.chenxi.hand ?? starterBattleDeck)],
+      cardBox: [...(save.chenxiStart?.chenxi.cardBox ?? [])],
+      starterDeckGranted: true,
       lifeEffects: { skipTurn: false, doubleSalary: false },
       mapHand: save.chenxiStart
         ? [...save.chenxi.mapHand]

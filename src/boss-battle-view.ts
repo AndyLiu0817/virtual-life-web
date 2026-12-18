@@ -139,6 +139,22 @@ export async function playBossBattle(
       function syncTimer() {
         pause();
         if (
+          !suspended &&
+          !document.hidden &&
+          !battle.outcome &&
+          battle.needsAutomaticCards
+        ) {
+          queueMicrotask(() => {
+            if (!dialog.open || suspended || !battle.needsAutomaticCards)
+              return;
+            void advance(() => {
+              battle.submitCards([]);
+              if (battle.state.pending) battle.act("basic");
+            });
+          });
+          return;
+        }
+        if (
           !timerEnabled ||
           reduced.matches ||
           document.hidden ||
@@ -240,7 +256,7 @@ export async function playBossBattle(
               </div>`
                 : `
               <div class="hunter-hand" aria-label="手牌">${battle.hand
-                .map(({ id, borrowed }, index) => {
+                .map(({ id }, index) => {
                   const card = battleCards[id];
                   const pressed = selected.has(index);
                   const preview = evaluateSelection(
@@ -255,8 +271,8 @@ export async function playBossBattle(
                     (blocked
                       ? preview.reason
                       : (bossCardCopy[id] ?? card.description));
-                  return `<button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-hunter-card="${index}" data-card-id="${id}" data-element="${card.element}" aria-label="${card.name}・${card.element}・${card.grade}${borrowed ? "・借" : ""}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-rim:${cardRim[card.element]}">
-                  ${cardFace(id, borrowed, pressed, id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : undefined)}
+                  return `<button class="battle-card-face map-card" data-category="戰鬥" data-grade="${card.grade}" type="button" data-hunter-card="${index}" data-card-id="${id}" data-element="${card.element}" aria-label="${card.name}・${card.element}・${card.grade}" aria-pressed="${pressed}" ${blocked ? 'aria-disabled="true"' : ""} title="${hint}" aria-description="${hint}" style="--card-rim:${cardRim[card.element]}">
+                  ${cardFace(id, pressed, id === "escape" || id === "swap" ? `<small class="hunter-restriction">${restrictionCopy[id]}</small>` : undefined)}
                 </button>`;
                 })
                 .join("")}</div>
@@ -300,9 +316,8 @@ export async function playBossBattle(
                 ? [{ side: "opponent", skill }]
                 : [];
             }
-            return allyMoves.includes(label)
-              ? [{ side: "ally", skill: label }]
-              : [];
+            const skill = label.replace(/・共鳴 ×[\d.]+$/, "");
+            return allyMoves.includes(skill) ? [{ side: "ally", skill }] : [];
           });
           const incoming = damageLog.some((line) => line.startsWith(prefix));
           const outgoing = damageLog.some((line) => !line.startsWith(prefix));

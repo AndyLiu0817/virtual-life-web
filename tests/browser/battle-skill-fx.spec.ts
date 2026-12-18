@@ -77,6 +77,7 @@ async function openBattle(page: Page, options: Fixture = {}) {
       },
       () => 0.5,
     );
+    battle.collection.splice(save.chenxi.hand.length);
     void playBattle(document.body, battle, false, () =>
       settleBattle(battle, () => 0.5),
     );

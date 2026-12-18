@@ -477,9 +477,22 @@ for (const [orientation, viewport] of [
       const beastBox = (await page.locator(".battle-opponent").boundingBox())!;
       const heroBox = (await page.locator(".battle-hero-stand").boundingBox())!;
       expect(shadowBox.x).toBeGreaterThanOrEqual(0);
-      expect(shadowBox.x + shadowBox.width / 2).toBeLessThan(
-        beastBox.x + beastBox.width / 2,
-      );
+      if (orientation === "portrait") {
+        expect(shadowBox.x + shadowBox.width / 2).toBeLessThan(
+          viewport.width / 2,
+        );
+        expect(beastBox.x + beastBox.width / 2).toBeLessThan(
+          viewport.width / 2,
+        );
+        expect(shadowBox.y).toBeGreaterThan(beastBox.y + beastBox.height);
+        expect(heroBox.x + heroBox.width / 2).toBeGreaterThan(
+          viewport.width / 2,
+        );
+      } else {
+        expect(shadowBox.x + shadowBox.width / 2).toBeLessThan(
+          beastBox.x + beastBox.width / 2,
+        );
+      }
       expect(Math.abs(shadowBox.height - heroBox.height)).toBeLessThanOrEqual(
         1,
       );

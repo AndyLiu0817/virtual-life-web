@@ -2,6 +2,7 @@ import { restartChenxi, withOutcome } from "../src/game/boss-flow";
 import { describe, expect, it } from "vitest";
 import { battleCards, cardIds } from "../src/data/battle-cards";
 import {
+  battleCardPrices,
   cardDrawWeights,
   cardGrades,
   cardPrices,
@@ -34,19 +35,22 @@ import { bossFixture } from "./boss-fixtures";
 
 const zero = () => 0;
 const city = bossFixture();
-const cardValues = [...Object.values(battleCards), ...Object.values(mapCards)];
+const cardValues = [
+  ...cardIds.map((id) => battleCards[id]),
+  ...Object.values(mapCards),
+];
 
 describe("地圖卡與等級", () => {
-  it("55 張卡的名稱、類別與分布符合資料表", () => {
-    expect(cardIds).toHaveLength(31);
+  it("59 張卡的名稱、類別與分布符合資料表", () => {
+    expect(cardIds).toHaveLength(35);
     expect(mapCardIds).toHaveLength(24);
-    expect(new Set([...cardIds, ...mapCardIds]).size).toBe(55);
+    expect(new Set([...cardIds, ...mapCardIds]).size).toBe(59);
     expect(cardValues.every(({ name }) => [...name].length <= 4)).toBe(true);
     expect(
       cardGrades.map(
         (grade) => cardValues.filter((card) => card.grade === grade).length,
       ),
-    ).toEqual([10, 12, 11, 11, 5, 4, 2]);
+    ).toEqual([10, 12, 11, 11, 9, 4, 2]);
     expect(
       ["移動", "陷害", "防禦"].map(
         (category) =>
@@ -55,8 +59,8 @@ describe("地圖卡與等級", () => {
       ),
     ).toEqual([8, 10, 6]);
     expect(
-      cardIds.filter((id) => cardPrices[battleCards[id].grade]),
-    ).toHaveLength(25);
+      cardIds.filter((id) => battleCardPrices[battleCards[id].grade]),
+    ).toHaveLength(32);
     expect(
       mapCardIds.filter((id) => cardPrices[mapCards[id].grade]),
     ).toHaveLength(19);
@@ -77,7 +81,7 @@ describe("地圖卡與等級", () => {
       dropGrades.add(drawnCard(drawCard(random, true)).grade);
       startGrades.add(mapCards[drawMapCard(random, true)].grade);
     }
-    expect(seen.size).toBe(55);
+    expect(seen.size).toBe(59);
     expect(dropGrades).toEqual(new Set(["D", "C", "B", "A", "S"]));
     expect(startGrades).toEqual(new Set(["D", "C", "B"]));
     for (const grade of cardGrades)
@@ -95,7 +99,9 @@ describe("地圖卡與等級", () => {
     const map = drawShopMapCards(zero);
     expect(new Set(battle).size).toBe(6);
     expect(new Set(map).size).toBe(6);
-    expect(battle.every((id) => cardPrices[battleCards[id].grade])).toBe(true);
+    expect(battle.every((id) => battleCardPrices[battleCards[id].grade])).toBe(
+      true,
+    );
     expect(map.every((id) => cardPrices[mapCards[id].grade])).toBe(true);
     const save = { ...city, cash: 100000 };
     const bought = buyProduct(save, { kind: "mapCard", id: map[0] });

@@ -1,5 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { battleCards, cardIds, type CardId } from "../../src/data/battle-cards";
+import {
+  basicAttackIds,
+  battleCards,
+  cardIds,
+  type CardId,
+} from "../../src/data/battle-cards";
 import { bossFixture } from "../boss-fixtures";
 import { bossDialog, loadPolishSave, startPolishBoss } from "./polish-fixtures";
 
@@ -16,15 +21,20 @@ const elementFiles: Record<string, string> = {
   雷: "thunder",
 };
 
-async function openBattle(page: Page, hand: CardId[], enemyHp = 180) {
+async function openBattle(
+  page: Page,
+  hand: readonly CardId[],
+  enemyHp = 180,
+  artFixture = false,
+) {
   if (page.url() === "about:blank") await page.goto("/");
   await page.evaluate(
-    async ({ hand, enemyHp, save }) => {
+    async ({ hand, enemyHp, save, artFixture }) => {
       const rules = "/src/game/battle.ts";
       const view = "/src/battle-view.ts";
       const { Battle, settleBattle } = await import(rules);
       const { playBattle } = await import(view);
-      save.chenxi.hand = hand;
+      save.chenxi.hand = [...hand];
       const donor = new Battle(save, undefined, () => 0.5);
       const battle = new Battle(
         save,
@@ -34,22 +44,29 @@ async function openBattle(page: Page, hand: CardId[], enemyHp = 180) {
           speed: 1,
           attack: 8,
         },
-        () => 0.5,
+        () => 0.999,
       );
+      if (artFixture) battle.collection.splice(0, Infinity, ...hand);
       void playBattle(document.body, battle, false, () =>
         settleBattle(battle, () => 0.5),
       );
     },
-    { hand, enemyHp, save: bossFixture(4, "shuoxin") },
+    { hand, enemyHp, artFixture, save: bossFixture(4, "shuoxin") },
   );
 }
 
-async function checkImages(cards: Locator, expected: CardId[]) {
-  await expect(cards).toHaveCount(expected.length);
+async function checkImages(
+  cards: Locator,
+  expected: readonly CardId[],
+  count = expected.length,
+) {
+  await expect(cards).toHaveCount(count);
   for (const id of expected) {
-    const card = cards.filter({
-      has: cards.page().locator(`img.battle-card-art[src*="/${id}.webp"]`),
-    });
+    const card = cards
+      .filter({
+        has: cards.page().locator(`img.battle-card-art[src*="/${id}.webp"]`),
+      })
+      .first();
     await expect(card).toHaveAttribute("data-card-id", id);
     for (const [selector, file] of [
       [".battle-card-art", `/battle-cards/${id}.webp`],
@@ -84,15 +101,18 @@ async function checkImages(cards: Locator, expected: CardId[]) {
   }
 }
 
-test("31 張插圖與 5 張屬性圖示在一般戰鬥手牌、抽卡對話框載入", async ({
+test("40 張插圖與 5 張屬性圖示在一般戰鬥手牌、抽卡對話框載入", async ({
   page,
 }) => {
-  for (const hand of Array.from({ length: 4 }, (_, i) =>
+  const groups = Array.from({ length: Math.ceil(cardIds.length / 8) }, (_, i) =>
     cardIds.slice(i * 8, i * 8 + 8),
-  )) {
-    await openBattle(page, hand);
+  );
+  for (const hand of [...groups, basicAttackIds]) {
+    await openBattle(page, hand, 180, true);
     await checkImages(
-      room(page).locator(".battle-hand button:not(:has(.battle-card-loan))"),
+      room(page).locator(
+        `.battle-hand button:is(${hand.map((id) => `[data-card-id="${id}"]`).join(",")})`,
+      ),
       hand,
     );
     await room(page).evaluate((dialog: HTMLDialogElement) => {
@@ -146,10 +166,17 @@ test("魔王戰沿用卡牌美術，直式兩個角色都有空間", async ({ pa
   await loadPolishSave(page, save, { motion: true });
   await startPolishBoss(page);
   const dialog = bossDialog(page);
-  await checkImages(
-    dialog.locator(".hunter-hand button"),
-    cardIds.slice(8, 16),
+  const cards = dialog.locator(".hunter-hand button");
+  await expect(cards).toHaveCount(8);
+  const ids = await cards.evaluateAll((nodes) =>
+    nodes.map((node) => (node as HTMLElement).dataset.cardId as CardId),
   );
+  expect(
+    ids.every((id) =>
+      [...cardIds.slice(8, 16), ...basicAttackIds].includes(id),
+    ),
+  ).toBe(true);
+  await checkImages(cards, [...new Set(ids)], ids.length);
   const arena = (await dialog.locator(".hunter-arena").boundingBox())!;
   for (const actor of await dialog.locator(".hunter-combatant").all()) {
     const box = (await actor.boundingBox())!;

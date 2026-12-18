@@ -126,7 +126,7 @@ export function roundAnimation(
       } else {
         const actor = label.startsWith(`${enemy}・`)
           ? "opponent"
-          : label === assist
+          : label.replace(/・共鳴 ×[\d.]+$/, "") === assist
             ? "ally"
             : "hero";
         // Consecutive damage lines for a combo or special share a windup.
