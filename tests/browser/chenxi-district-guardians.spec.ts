@@ -197,7 +197,7 @@ for (const viewport of polishViewports) {
         async ({ page }) => {
           const save = scenario([1]);
           save.chenxi.hp = 1;
-          save.chenxi.hand = ["escape"];
+          save.chenxi.hand = ["wall", "escape"];
           await load(page, save);
           await visit(page, { species: "dieyin", level: 30 });
           await start(page, escape ? "親自戰鬥" : "自動戰鬥");

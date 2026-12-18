@@ -1118,7 +1118,11 @@ for (const [direction, viewport] of [
     }
 
     test("自動戰鬥勝利只發七成獎勵", async ({ page }) => {
-      await load(page, readyCity, "chenxi");
+      await load(
+        page,
+        { ...readyCity, chenxi: { ...readyCity.chenxi, hand: [] } },
+        "chenxi",
+      );
       await menu(page, "平常戰");
       await page.getByRole("button", { name: "自動戰鬥" }).click();
       await expect(battleResult(page)).toContainText("+350 元");
@@ -1563,6 +1567,6 @@ test("關閉戰鬥限時可跨重新整理，戰鬥不倒數或自動出招", as
     .poll(() => saved(page))
     .toMatchObject({
       cash: city.cash,
-      chenxi: { hand: [], battles: { wins: 0 } },
+      chenxi: { hand: readyCity.chenxi.hand, battles: { wins: 0 } },
     });
 });

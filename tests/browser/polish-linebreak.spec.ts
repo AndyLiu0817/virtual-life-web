@@ -29,6 +29,14 @@ for (const viewport of polishViewports) {
         "swap",
       ];
       await loadPolishSave(page, save, { random: 0.5 });
+      await expect(page.locator("#roll")).toBeEnabled();
+      await page.evaluate(() =>
+        (
+          window as unknown as {
+            __chenxiBoss: { setDealSeed(seed: number): void };
+          }
+        ).__chenxiBoss.setDealSeed(1813),
+      );
       await startPolishBoss(page);
       const dialog = bossDialog(page);
       await polishCapture(page, "01-boss-hand");
