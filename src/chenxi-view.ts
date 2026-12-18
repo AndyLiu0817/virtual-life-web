@@ -1,3 +1,5 @@
+import { showBattleCardBox } from "./battle-card-box";
+import { addBattleCards } from "./game/battle-deck";
 import {
   stationBeast,
   stationCandidates,
@@ -71,7 +73,7 @@ import { stocks } from "./data/chenxi-stocks";
 import { stockOfTile, stockRoundEnd } from "./game/chenxi-stocks";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
-import { playBattle, showCardDraw, showHand } from "./battle-view";
+import { playBattle, showCardDraw } from "./battle-view";
 import { cardIds } from "./data/battle-cards";
 import { mapCards } from "./data/map-cards";
 import { drawCardTile, drawnCardName, grantCard } from "./game/card-draw";
@@ -222,8 +224,15 @@ export function bindChenxiTurns(
       },
     });
   }
-  app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = () =>
-    showHand(app, getSave().chenxi.hand);
+  function openCardBox() {
+    if (getSave().chenxi.boss.battle) return;
+    void run(() => showBattleCardBox(app, getSave, commit), false, {
+      showNotice: false,
+    });
+  }
+  app.querySelector<HTMLButtonElement>("#battle-hand")!.onclick = openCardBox;
+  app.querySelector<HTMLButtonElement>("#battle-card-box")!.onclick =
+    openCardBox;
   app.querySelector<HTMLButtonElement>("#chenxi-beast")!.onclick = () =>
     void run(() => showBeastMenu(app, getSave, commit), false);
   function commit(save: Save) {
@@ -1426,7 +1435,10 @@ export function bindChenxiTurns(
             if (kind === "hand") {
               commit({
                 ...save,
-                chenxi: { ...save.chenxi, hand: [...cardIds] },
+                chenxi: {
+                  ...save.chenxi,
+                  ...addBattleCards(save.chenxi, cardIds),
+                },
               });
               return;
             }

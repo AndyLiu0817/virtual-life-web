@@ -637,6 +637,7 @@ for (const viewport of viewports) {
                 },
                 () => 0.5,
               );
+              battle.collection.splice(hand.length);
               void playBattle(document.body, battle, false, () =>
                 settleBattle(battle, () => 0.5),
               );

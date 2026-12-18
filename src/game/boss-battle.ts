@@ -1,4 +1,12 @@
-import { battleCards, type CardId } from "../data/battle-cards";
+import { fillBattleDeck } from "./battle-deck";
+import {
+  basicAttackIds,
+  battleCards,
+  isBasicAttack,
+  isCardId,
+  isResonance,
+  type CardId,
+} from "../data/battle-cards";
 import { battleTuning } from "../data/battle-tuning";
 import {
   beastSkillEffectRules,
@@ -8,22 +16,26 @@ import { beastRank, isPlayerBeast, type Element } from "../data/beasts";
 import { enemyOrder, hunter } from "../data/boss-hunter";
 import { bossCardRestrictions, bossTuning } from "../data/boss-tuning";
 import { jobByName } from "../data/chenxi-jobs";
-import { damage, matchup } from "./battle";
-import { dealHand, evaluateSelection, type HandCard } from "./battle-hand";
+import {
+  damage,
+  heroStats,
+  matchup,
+  resonanceLabel,
+  resonanceMultiplier,
+} from "./battle";
+import {
+  damageCards,
+  dealHand,
+  evaluateSelection,
+  hasPlayableCard,
+  type HandCard,
+} from "./battle-hand";
 import type { BossBattleSnapshot } from "./boss-schema";
 import { equippedBeastStats } from "./chenxi-gear";
 import type { Save } from "./saves";
 
 const { cards, skillEffects } = bossTuning;
 export type BeastAction = "basic" | "skill";
-const damagingCards = new Set<CardId>([
-  "combo",
-  "resonance",
-  "spark",
-  "blaze",
-  "judgment",
-]);
-
 export function hashBossSeed(text: string) {
   let seed = 2166136261;
   for (const character of text)
@@ -75,6 +87,7 @@ export class BossBattle {
   readonly state: BossBattleSnapshot;
   readonly collection: string[];
   readonly ally;
+  readonly hero;
   readonly special;
   readonly enemyMax: BossBattleSnapshot["hp"]["enemy"];
   readonly log: string[] = [];
@@ -108,7 +121,15 @@ export class BossBattle {
     };
     const { job, jobLevel, boss } = save.chenxi;
     this.special = jobByName(job).specials[jobLevel - 1];
-    this.collection = [...save.chenxi.hand];
+    this.hero = heroStats(save);
+    this.collection = snapshot?.fillerCounts
+      ? [
+          ...save.chenxi.hand.filter(isCardId),
+          ...basicAttackIds.flatMap((id, i) =>
+            Array<string>(snapshot.fillerCounts![i]).fill(id),
+          ),
+        ]
+      : fillBattleDeck(save.chenxi.hand);
     this.enemyMax = {
       lieleng: Math.max(1, Math.round(hunter.lieleng.hp * bossTuning.hpScale)),
       zhangmu: Math.max(1, Math.round(hunter.zhangmu.hp * bossTuning.hpScale)),
@@ -133,6 +154,25 @@ export class BossBattle {
         };
   }
 
+  get fillerCounts(): NonNullable<BossBattleSnapshot["fillerCounts"]> {
+    const count = (id: string) =>
+      this.collection.filter((card) => card === id).length;
+    const [fire, water, wood, earth, thunder] = basicAttackIds;
+    return [
+      count(fire),
+      count(water),
+      count(wood),
+      count(earth),
+      count(thunder),
+    ];
+  }
+
+  get needsAutomaticCards() {
+    return (
+      !this.state.pending && !hasPlayableCard(this.hand, bossCardRestrictions)
+    );
+  }
+
   private seedFor(round: number) {
     return this.dealSeed === undefined
       ? hashBossSeed(`${this.seedKey}:${round}`)
@@ -153,8 +193,14 @@ export class BossBattle {
   }
 
   get hand() {
-    return (this.dealt ??= dealHand(
-      this.collection,
+    if (this.dealt) return this.dealt;
+    const counts = this.fillerCounts;
+    const ordered = [
+      ...this.collection.filter(isCardId),
+      ...basicAttackIds.flatMap((id, i) => Array<string>(counts[i]).fill(id)),
+    ];
+    return (this.dealt = dealHand(
+      ordered,
       seededBossRandom(this.state.dealSeed),
       bossCardRestrictions,
     ));
@@ -201,6 +247,8 @@ export class BossBattle {
     power: number,
     element?: Element,
     factor = 1,
+    attack = this.ally.attack,
+    boosted = true,
   ) {
     const hp = this.state.hp.enemy[target];
     if (!hp) return 0;
@@ -212,9 +260,10 @@ export class BossBattle {
         ? bossTuning.bodyDefense
         : 1);
     const modifier =
-      factor * this.factor("boost") * (1 + bossDamageBonus(this.save));
+      factor *
+      (boosted ? this.factor("boost") * (1 + bossDamageBonus(this.save)) : 1);
     const raw = damage(
-      this.ally.attack,
+      attack,
       power,
       defense,
       this.random,
@@ -249,7 +298,12 @@ export class BossBattle {
     return hunter[target].speed * (1 - Math.min(1, this.sum("slow")));
   }
 
-  private skill(target: typeof this.active, first: boolean) {
+  private skill(
+    target: typeof this.active,
+    first: boolean,
+    factor?: number,
+    boosted = true,
+  ) {
     if (!this.state.hp.enemy[target]) return;
     const { skill, rank, element } = this.ally;
     let power = skill.powers[rank];
@@ -274,12 +328,26 @@ export class BossBattle {
             : 1,
         );
     }
-    this.strike(target, skill.name, power, element);
+    this.strike(
+      target,
+      skill.name + resonanceLabel(factor),
+      power,
+      element,
+      factor,
+      this.ally.attack,
+      boosted,
+    );
   }
 
-  private basic(target: typeof this.active) {
+  private basic(target: typeof this.active, factor?: number) {
     const { basic, rank } = this.ally;
-    this.strike(target, basic.name, basic.powers[rank]);
+    this.strike(
+      target,
+      basic.name + resonanceLabel(factor),
+      basic.powers[rank],
+      undefined,
+      factor,
+    );
   }
 
   private enemyUsesSkill(target: typeof this.active) {
@@ -289,9 +357,25 @@ export class BossBattle {
     );
   }
 
-  private useCard(id: CardId, target: typeof this.active) {
+  private useCard(id: CardId, target: typeof this.active, factor?: number) {
     const remainingBattle = Number.MAX_SAFE_INTEGER - this.state.round;
-    this.log.push(battleCards[id].name);
+    const card = battleCards[id];
+    if (isBasicAttack(id)) {
+      this.strike(
+        target,
+        card.name,
+        battleTuning.basicPower,
+        card.element,
+        1,
+        this.hero.attack,
+      );
+      return;
+    }
+    this.log.push(card.name);
+    if (isResonance(id)) {
+      this.skill(target, true, factor, false);
+      return;
+    }
     switch (id) {
       case "power":
         this.set(id, "boost", cards.power - 1);
@@ -319,11 +403,8 @@ export class BossBattle {
         this.set(id, "dodge", 1);
         break;
       case "combo":
-        this.basic(target);
-        this.basic(target);
-        break;
-      case "resonance":
-        this.skill(target, true);
+        this.basic(target, factor);
+        this.basic(target, factor);
         break;
       case "seal":
         this.state.sealedActions =
@@ -392,7 +473,7 @@ export class BossBattle {
     }
   }
 
-  private useSpecial(target: typeof this.active) {
+  private useSpecial(target: typeof this.active, factor?: number) {
     const { name, power, hits = 1, lowHpPower, effects } = this.special;
     const health = this.state.hp.ours / this.ally.hp;
     const strength =
@@ -414,7 +495,8 @@ export class BossBattle {
           Number.MAX_SAFE_INTEGER - this.state.round,
         );
       else if (kind === "assist")
-        for (let hit = 0; hit < amount; hit++) this.skill(target, true);
+        for (let hit = 0; hit < amount; hit++)
+          this.skill(target, true, factor, false);
     }
   }
 
@@ -427,23 +509,25 @@ export class BossBattle {
     );
     if (!("cards" in selection) && selection.kind !== "empty") return false;
     const target = this.active;
+    const ids = "cards" in selection ? selection.cards.map(({ id }) => id) : [];
+    const factor = ids.some(isResonance)
+      ? resonanceMultiplier(ids, this.ally.element)
+      : undefined;
     if ("cards" in selection) {
-      const ids = selection.cards.map(({ id, borrowed }) => {
-        if (!borrowed) this.collection.splice(this.collection.indexOf(id), 1);
-        return id;
-      });
+      for (const id of ids)
+        this.collection.splice(this.collection.indexOf(id), 1);
       const played = ids.filter(
         (id) =>
           id !== "charge" &&
           (selection.kind !== "special" || battleCards[id].element === "雷"),
       );
-      for (const id of played.filter((id) => !damagingCards.has(id)))
-        this.useCard(id, target);
+      for (const id of played.filter((id) => !damageCards.has(id)))
+        this.useCard(id, target, factor);
       if (target === "zhangmu" && this.enemyUsesSkill(target))
         this.set(target, "enemyGuard", bossTuning.zhangmuGuard);
-      for (const id of played.filter((id) => damagingCards.has(id)))
-        this.useCard(id, target);
-      if (selection.kind === "special") this.useSpecial(target);
+      for (const id of played.filter((id) => damageCards.has(id)))
+        this.useCard(id, target, factor);
+      if (selection.kind === "special") this.useSpecial(target, factor);
       if (selection.kind === "chain" && selection.element) {
         const bonus =
           selection.element === "木" && this.save.chenxi.weaknesses >= 1
@@ -457,8 +541,20 @@ export class BossBattle {
           bonus,
         );
       }
+    } else if (this.needsAutomaticCards) {
+      this.strike(
+        target,
+        "一般攻擊",
+        battleTuning.basicPower,
+        undefined,
+        1,
+        this.hero.attack,
+      );
     }
-    this.state.pending = { cardsPlayed: indices.length };
+    this.state.pending = {
+      cardsPlayed: indices.length,
+      ...(factor === undefined ? {} : { resonanceFactor: factor }),
+    };
     if (!this.state.hp.enemy[target]) this.finishRound(target, false);
     return true;
   }
@@ -556,8 +652,9 @@ export class BossBattle {
     }
     if (!first) this.opponent(target, useSkill);
     if (this.state.hp.ours && this.state.hp.enemy[target]) {
-      if (action === "skill") this.skill(target, first);
-      else this.basic(target);
+      const factor = this.state.pending.resonanceFactor;
+      if (action === "skill") this.skill(target, first, factor);
+      else this.basic(target, factor);
     }
     if (first && this.state.hp.ours && this.state.hp.enemy[target])
       this.opponent(target, useSkill);

@@ -81,36 +81,38 @@ function participants(save: Save, side: CardSide): EventBeast[] {
   });
 }
 
-function cardsHeld(save: Save, side: CardSide): CardDraw[] {
-  if (side === "shadow")
-    return save.chenxi.shadow.mapHand
-      .filter(isMapCardId)
-      .map((id) => ({ kind: "map", id }));
-  return [
-    ...save.chenxi.hand
-      .filter(isCardId)
-      .map((id) => ({ kind: "battle" as const, id })),
-    ...save.chenxi.mapHand
-      .filter(isMapCardId)
-      .map((id) => ({ kind: "map" as const, id })),
-  ];
+type HeldCard = {
+  card: CardDraw;
+  location: "hand" | "cardBox" | "mapHand";
+  index: number;
+};
+
+function cardsHeld(save: Save, side: CardSide): HeldCard[] {
+  const map = (
+    side === "shadow" ? save.chenxi.shadow : save.chenxi
+  ).mapHand.flatMap((id, index): HeldCard[] =>
+    isMapCardId(id)
+      ? [{ card: { kind: "map", id }, location: "mapHand", index }]
+      : [],
+  );
+  if (side === "shadow") return map;
+  const battle = (["hand", "cardBox"] as const).flatMap((location) =>
+    save.chenxi[location].flatMap((id, index): HeldCard[] =>
+      isCardId(id) ? [{ card: { kind: "battle", id }, location, index }] : [],
+    ),
+  );
+  return [...battle, ...map];
 }
 
-function removeCard(save: Save, side: CardSide, card: CardDraw) {
-  const hand =
-    side === "shadow" ? "mapHand" : card.kind === "battle" ? "hand" : "mapHand";
-  if (side === "shadow") {
-    const cards = [...save.chenxi.shadow.mapHand];
-    cards.splice(
-      cards.findIndex((id) => id === card.id),
-      1,
+function removeCard(save: Save, side: CardSide, { location, index }: HeldCard) {
+  if (side === "shadow")
+    return setHand(
+      save,
+      side,
+      save.chenxi.shadow.mapHand.filter((_, i) => i !== index),
     );
-    return setHand(save, side, cards);
-  }
-  const cards = save.chenxi[hand].filter(
-    (_, index, all) => index !== all.findIndex((id) => id === card.id),
-  );
-  return { ...save, chenxi: { ...save.chenxi, [hand]: cards } };
+  const cards = save.chenxi[location].filter((_, i) => i !== index);
+  return { ...save, chenxi: { ...save.chenxi, [location]: cards } };
 }
 
 export function applyLifeEvent(
@@ -458,9 +460,10 @@ export function applyLifeEvent(
     case 27:
     case 28: {
       const target = event.no === 27 ? side : other;
-      const card = select(cardsHeld(initial, target), random);
-      if (!card) return null;
-      result.save = removeCard(initial, target, card);
+      const held = select(cardsHeld(initial, target), random);
+      if (!held) return null;
+      const { card } = held;
+      result.save = removeCard(initial, target, held);
       add(target, `失去${drawnCardName(card)}`);
       if (event.no === 28) receive(side, card);
       break;

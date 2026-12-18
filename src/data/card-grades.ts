@@ -21,6 +21,12 @@ export const cardPrices: Partial<Record<CardGrade, number>> = {
   A: 6000,
 };
 
+export const battleShopCardWeights = { ...shopCardWeights, S: 6 };
+export const battleCardPrices: Partial<Record<CardGrade, number>> = {
+  ...cardPrices,
+  S: 12000,
+};
+
 export function drawGraded<T>(
   pool: readonly T[],
   gradeOf: (item: T) => CardGrade,

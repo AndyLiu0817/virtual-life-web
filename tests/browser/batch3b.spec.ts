@@ -234,7 +234,7 @@ for (const viewport of [
       const save = scenario();
       save.stats.intellect = 9999;
       save.stats.fitness = 9999;
-      save.chenxi.hand = ["judgment"];
+      save.chenxi.hand = ["seal", "judgment"];
       await load(page, save);
       await page.evaluate(() => {
         (

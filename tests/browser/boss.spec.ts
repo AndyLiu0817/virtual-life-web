@@ -297,7 +297,7 @@ for (const [orientation, viewport] of Object.entries({
           window as unknown as {
             __chenxiBoss: { setDealSeed(seed: number): void };
           }
-        ).__chenxiBoss.setDealSeed(712),
+        ).__chenxiBoss.setDealSeed(1813),
       );
       await startBattle(page, "join");
       await screenshot(page, orientation, "02-intro-accepted");

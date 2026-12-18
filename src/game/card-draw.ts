@@ -1,4 +1,4 @@
-import { battleCards, cardIds, type CardId } from "../data/battle-cards";
+import { battleCards, cardIds, type OwnedCardId } from "../data/battle-cards";
 import {
   battleCardTileChance,
   cardDrawWeights,
@@ -6,10 +6,11 @@ import {
   startCardWeights,
 } from "../data/card-grades";
 import { mapCards, mapCardIds, type MapCardId } from "../data/map-cards";
+import { addBattleCards } from "./battle-deck";
 import type { Save } from "./saves";
 
 export type CardDraw =
-  { kind: "battle"; id: CardId } | { kind: "map"; id: MapCardId };
+  { kind: "battle"; id: OwnedCardId } | { kind: "map"; id: MapCardId };
 const battlePool = cardIds.map((id) => ({ kind: "battle" as const, id }));
 const pool: CardDraw[] = [
   ...battlePool,
@@ -61,6 +62,7 @@ export function drawMapCard(random = Math.random, atStart = false): MapCardId {
 
 export function grantCard(save: Save, card: CardDraw): Save {
   const { chenxi } = save;
-  const hand = card.kind === "map" ? "mapHand" : "hand";
-  return { ...save, chenxi: { ...chenxi, [hand]: [...chenxi[hand], card.id] } };
+  return card.kind === "battle"
+    ? { ...save, chenxi: { ...chenxi, ...addBattleCards(chenxi, [card.id]) } }
+    : { ...save, chenxi: { ...chenxi, mapHand: [...chenxi.mapHand, card.id] } };
 }

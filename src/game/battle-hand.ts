@@ -1,8 +1,8 @@
-import { cardPrices } from "../data/card-grades";
 import {
   battleCards,
-  cardIds,
-  isCardId,
+  basicAttackIds,
+  resonanceIds,
+  isResonance,
   type CardId,
 } from "../data/battle-cards";
 import type { Element } from "../data/beasts";
@@ -17,11 +17,10 @@ export const normalCardRestrictions: CardRestrictions = {
 export const wildCardHint = "需要搭配同屬性卡";
 
 const manualOnlyCards = new Set<CardId>(["escape", "swap"]);
-const canPlayAlone = ({ id }: HandCard) =>
-  id !== "charge" && !manualOnlyCards.has(id);
-const damageCards = new Set<CardId>([
+export const damageCards = new Set<CardId>([
   "combo",
-  "resonance",
+  ...resonanceIds,
+  ...basicAttackIds,
   "spark",
   "blaze",
   "judgment",
@@ -44,44 +43,43 @@ function shuffled<T>(items: T[], random: () => number) {
 
 export function dealHand(
   collection: readonly string[],
-  random: () => number,
+  random = Math.random,
   restrictions = normalCardRestrictions,
+  hasBeast = true,
 ): HandCard[] {
   const hand: HandCard[] = [];
-  const dealt = new Set<CardId>();
-  for (const id of shuffled(collection.filter(isCardId), random)) {
-    if (id === "charge" && dealt.has(id)) continue;
-    hand.push({ id, borrowed: false });
-    dealt.add(id);
-    if (hand.length === 8) {
-      if (restrictions !== normalCardRestrictions || hand.some(canPlayAlone))
-        return hand;
-      // Leave a loan slot in saves whose collection can only retreat or pass.
-      hand.pop();
-      break;
+  const remaining: CardId[] = [];
+  let hasCharge = false;
+  const canDamage = (id: CardId) =>
+    !restrictions[id] && damageCards.has(id) && (hasBeast || !isResonance(id));
+  const cards = collection.filter((id): id is CardId =>
+    Object.hasOwn(battleCards, id),
+  );
+  for (const id of shuffled(cards, random)) {
+    if (id === "charge" && hasCharge) continue;
+    if (hand.length === 8) remaining.push(id);
+    else {
+      hand.push({ id, borrowed: false });
+      if (id === "charge") hasCharge = true;
     }
   }
-
-  const loanPool = cardIds.filter(
-    (id) =>
-      !dealt.has(id) &&
-      !restrictions[id] &&
-      cardPrices[battleCards[id].grade] !== undefined,
-  );
-  const loans = shuffled(loanPool, random);
-  if (
-    restrictions === normalCardRestrictions &&
-    hand.length === 7 &&
-    !hand.some(canPlayAlone)
-  ) {
-    // A support-only loan could keep both sides alive forever under fixed rolls.
-    const combo = loans.indexOf("combo");
-    [loans[0], loans[combo]] = [loans[combo], loans[0]];
+  if (hand.length && !hand.some(({ id }) => canDamage(id))) {
+    const damage = remaining.filter(canDamage);
+    if (damage.length) {
+      const slot = Math.floor(random() * hand.length);
+      hand[slot] = {
+        id: damage[Math.floor(random() * damage.length)],
+        borrowed: false,
+      };
+    }
   }
-  for (const id of loans.slice(0, 8 - hand.length))
-    hand.push({ id, borrowed: true });
   return hand;
 }
+
+export const hasPlayableCard = (
+  hand: readonly HandCard[],
+  restrictions = normalCardRestrictions,
+) => hand.some(({ id }) => id !== "charge" && !restrictions[id]);
 
 type Selection =
   | { kind: "empty" | "wild-alone"; reason: string }

@@ -25,32 +25,34 @@ async function openShopCards(page: Page) {
 
 async function openCollection(page: Page) {
   await page.locator("#battle-hand").click();
-  return page.getByRole("dialog", { name: "戰鬥卡", exact: true });
+  return page.getByRole("dialog", { name: "戰鬥卡匣", exact: true });
 }
 
 async function expectCardRows(rows: Locator, ids: readonly CardId[]) {
   await expect(rows).toHaveCount(ids.length);
-  for (const [index, id] of ids.entries()) {
-    const row = rows.nth(index);
-    const { description, element, name, grade } = battleCards[id];
-    await expect(row).toHaveAttribute("data-card-id", id);
-    await expect(row.locator("strong")).toHaveText(
-      `${name}・${element}${grade}`,
-    );
-    await expect(row.getByText(description, { exact: true })).toBeVisible();
-
-    const art = row.locator("img.battle-card-art");
-    const badge = row.locator("img.battle-card-element");
-    for (const [image, suffix] of [
-      [art, `/battle-cards/${id}.webp`],
-      [badge, `/elements/${elementFiles[element]}.webp`],
-    ] as const) {
-      const path = await image.evaluate(
-        (node: HTMLImageElement) => new URL(node.src).pathname,
+  await Promise.all(
+    ids.map(async (id, index) => {
+      const row = rows.nth(index);
+      const { description, element, name, grade } = battleCards[id];
+      await expect(row).toHaveAttribute("data-card-id", id);
+      await expect(row.locator("strong")).toHaveText(
+        `${name}・${element}${grade}`,
       );
-      expect(path.endsWith(suffix), path).toBe(true);
-    }
-  }
+      await expect(row.getByText(description, { exact: true })).toBeVisible();
+
+      const art = row.locator("img.battle-card-art");
+      const badge = row.locator("img.battle-card-element");
+      for (const [image, suffix] of [
+        [art, `/battle-cards/${id}.webp`],
+        [badge, `/elements/${elementFiles[element]}.webp`],
+      ] as const) {
+        const path = await image.evaluate(
+          (node: HTMLImageElement) => new URL(node.src).pathname,
+        );
+        expect(path.endsWith(suffix), path).toBe(true);
+      }
+    }),
+  );
   await expect(rows.locator("img")).toHaveCount(ids.length * 2);
   await expect
     .poll(() =>
@@ -118,8 +120,9 @@ for (const viewport of polishViewports) {
     test("晨曦道具店的卡片縮圖、折扣價與購買", async ({ page }) => {
       const random = 0.95;
       const ids = drawShopCards(() => random);
+      expect(battleCards[ids[0]].grade).toBe("S");
       const save = bossFixture();
-      save.cash = 10000;
+      save.cash = 20000;
       save.chenxi.job = "門市";
       save.chenxi.hand = [ids[0]];
       await loadPolishSave(page, save, { random });
@@ -147,8 +150,13 @@ for (const viewport of polishViewports) {
       save.chenxi.hand = [...cardIds, "power", "unknown-card"];
       await loadPolishSave(page, save);
       const dialog = await openCollection(page);
-      const collection = dialog.locator(".battle-collection");
-      await expectCardRows(collection.locator("li"), [...cardIds, "power"]);
+      const collection = dialog.locator("[data-box-list]");
+      const rows = collection.locator("button");
+      const sorted = await rows.evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLElement).dataset.cardId!),
+      );
+      expect([...sorted].sort()).toEqual([...cardIds, "power"].sort());
+      await expectCardRows(rows, sorted as CardId[]);
       await expectNoHorizontalOverflow(
         dialog.or(collection).or(collection.locator("li")),
       );

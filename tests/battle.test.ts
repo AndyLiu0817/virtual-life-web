@@ -1,6 +1,6 @@
-import { cardPrices } from "../src/data/card-grades";
+import { starterBattleDeck } from "../src/game/battle-deck";
 import { describe, expect, it } from "vitest";
-import { battleCards, cardIds, type CardId } from "../src/data/battle-cards";
+import { cardIds, isBasicAttack, type CardId } from "../src/data/battle-cards";
 import { beastStats, type Element } from "../src/data/beasts";
 import { jobs } from "../src/data/chenxi-jobs";
 import {
@@ -65,12 +65,16 @@ const battleWith = (
   hand: CardId[] = [],
   patch: Partial<Save["chenxi"]> = {},
   enemy: Partial<Enemy> = {},
-) =>
-  new Battle(
+) => {
+  const battle = new Battle(
     withCity({ hand, beast: null, ...patch }),
     { ...target, ...enemy },
     half,
   );
+  // The effect tests script a short, already depleted collection.
+  battle.collection.splice(hand.length);
+  return battle;
+};
 const cards = (battle: Battle, ...indices: number[]) =>
   battle.play({ kind: "cards", indices });
 const fuel: CardId[] = ["critical", "critical", "critical"];
@@ -160,7 +164,7 @@ describe("戰鬥數值與存檔", () => {
       chenxi: {
         beast: null,
         hp: null,
-        hand: [],
+        hand: starterBattleDeck,
         battles: { wins: 0, losses: 0, thugWins: 0, styleWins: 0 },
         weaknesses: 0,
       },
@@ -263,7 +267,7 @@ describe("遭遇與掉落", () => {
 });
 
 describe("戰鬥卡", () => {
-  it("發 8 張，收藏優先且借用牌不重複或包含 S 以上、禁用卡", () => {
+  it("最多發 8 張且只發剩餘牌，萬用卡最多一張", () => {
     const collection = [
       "wall",
       "wall",
@@ -275,31 +279,17 @@ describe("戰鬥卡", () => {
     ];
     const restrictions = { swap: "禁用", escape: "禁用" };
     const hand = dealHand(collection, half, restrictions);
-    expect(hand).toHaveLength(8);
-    expect(
-      hand
-        .filter(({ borrowed }) => !borrowed)
-        .map(({ id }) => id)
-        .sort(),
-    ).toEqual(["charge", "escape", "swap", "wall", "wall"]);
-    const loans = hand.filter(({ borrowed }) => borrowed).map(({ id }) => id);
-    expect(new Set(loans).size).toBe(3);
-    expect(
-      loans.every(
-        (id) =>
-          !collection.includes(id) &&
-          cardPrices[battleCards[id].grade] !== undefined,
-      ),
-    ).toBe(true);
-    expect(dealHand([], zero, restrictions).map(({ id }) => id)).not.toContain(
+    expect(hand.map(({ id }) => id).sort()).toEqual([
+      "charge",
       "escape",
-    );
-    expect(
-      dealHand([], () => 0.99, restrictions).map(({ id }) => id),
-    ).not.toContain("swap");
-    expect(dealHand(cardIds, half).every(({ borrowed }) => !borrowed)).toBe(
-      true,
-    );
+      "swap",
+      "wall",
+      "wall",
+    ]);
+    expect(hand.every(({ borrowed }) => !borrowed)).toBe(true);
+    expect(dealHand([], zero, restrictions)).toEqual([]);
+    expect(dealHand([], () => 0.99, restrictions)).toEqual([]);
+    expect(dealHand(cardIds, half)).toHaveLength(8);
     expect(collection).toEqual([
       "wall",
       "wall",
@@ -311,30 +301,24 @@ describe("戰鬥卡", () => {
     ]);
   });
 
-  it("回合重發，結算只消耗打出的收藏卡，借用與未知舊卡依原規則處理", () => {
-    let seed = 93;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 2 ** 32;
-    };
-    const collection = ["wall", "wall", "escape", "charge", "舊卡"];
-    const battle = new Battle(withCity({ hand: collection }), target, random);
+  it("回合重發，消耗打出的補牌及自有牌，結算只保留有效的自有牌", () => {
+    const collection = [...Array<string>(7).fill("wall"), "escape", "舊卡"];
+    const battle = new Battle(withCity({ hand: collection }), target, zero);
     const firstHand = battle.hand;
     expect(firstHand).toHaveLength(8);
-    const loan = firstHand.findIndex(
-      ({ borrowed, id }) => borrowed && id !== "escape",
+    const basic = firstHand.findIndex(({ id }) => isBasicAttack(id));
+    const spent = firstHand[basic].id;
+    const copies = battle.collection.filter((id) => id === spent).length;
+    expect(cards(battle, basic)).toBe(true);
+    expect(battle.collection.filter((id) => id === spent)).toHaveLength(
+      copies - 1,
     );
-    expect(cards(battle, loan)).toBe(true);
-    expect(battle.collection).toEqual(collection);
     expect(battle.hand).toHaveLength(8);
     expect(battle.hand).not.toEqual(firstHand);
-    expect(playIds(battle, "wall")).toBe(true);
-    expect(playIds(battle, "escape")).toBe(true);
-    expect(settleBattle(battle).save.chenxi.hand).toEqual([
-      "wall",
-      "charge",
-      "舊卡",
-    ]);
+    battle.outcome = "escape";
+    expect(settleBattle(battle).save.chenxi.hand).toEqual(
+      collection.slice(0, -1),
+    );
     expect(battle.save.chenxi.hand).toEqual(collection);
   });
 
@@ -400,11 +384,17 @@ describe("戰鬥卡", () => {
     expect(bestSelection(makeHand("escape", "power", "combo"))).toEqual([2]);
     expect(bestSelection(makeHand("escape", "firstaid"))).toEqual([1]);
     expect(bestSelection(makeHand("escape", "swap", "charge"))).toEqual([]);
-    const battle = battleWith(Array<CardId>(8).fill("escape"));
+    const battle = new Battle(
+      withCity({ hand: Array<CardId>(8).fill("escape") }),
+      target,
+      half,
+    );
     expect(battle.hand).toHaveLength(8);
     expect(cards(battle)).toBe(false);
     expect(battle.round).toBe(0);
-    expect(battle.hand[bestSelection(battle.hand)[0]].borrowed).toBe(true);
+    expect(isBasicAttack(battle.hand[bestSelection(battle.hand)[0]].id)).toBe(
+      true,
+    );
   });
 
   it("力量加倍、狂化、暴擊與鐵壁，同卡不疊加", () => {
@@ -427,6 +417,7 @@ describe("戰鬥卡", () => {
     expect(lastDamage(battle)).toBe(12);
     expect(battle.currentAttack).toBe(63);
     expect(battle.currentDefense).toBeCloseTo(15.4);
+    battle.collection.push("power");
     playIds(battle, "power");
     expect(battle.currentAttack).toBe(63);
     playIds(battle, "combo");
@@ -488,7 +479,7 @@ describe("戰鬥卡", () => {
         "allheal",
       ],
       {},
-      { element: "雷", hp: 150 },
+      { element: "雷", hp: 79 },
     );
     playIds(battle, "firstaid");
     playIds(battle, "allheal");

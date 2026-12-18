@@ -137,6 +137,7 @@ test("回合 8 在擲骰前選項目、揭曉穿搭並發放護心獅加成", as
     stats: { ...player.stats, charm: 200 },
     deity: { id: "guard-lion", remainingTurns: 2 },
   });
+  await page.reload();
   await continueGame(page);
   const dialog = page.getByRole("dialog");
   const roll = page.locator("#roll");

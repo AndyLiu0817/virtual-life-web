@@ -1,6 +1,11 @@
+import { battleTuning } from "../data/battle-tuning";
+import { basicAttackIds } from "../data/battle-cards";
 import { z } from "zod";
 
 const count = z.number().int().nonnegative();
+const fillerCount = count.max(
+  Math.ceil(battleTuning.deckSize / basicAttackIds.length),
+);
 const effect = z.object({ amount: z.number(), through: count });
 export const bossBattleSchema = z.object({
   beast: z.object({ species: z.string(), level: count.min(1).max(30) }),
@@ -19,7 +24,17 @@ export const bossBattleSchema = z.object({
   enemyActions: count,
   dealSeed: count,
   effects: z.record(z.string(), effect).default({}),
-  pending: z.object({ cardsPlayed: count }).nullable().default(null),
+  pending: z
+    .object({
+      cardsPlayed: count,
+      resonanceFactor: z.number().positive().optional(),
+    })
+    .nullable()
+    .default(null),
+  fillerCounts: z
+    .tuple([fillerCount, fillerCount, fillerCount, fillerCount, fillerCount])
+    .optional()
+    .catch(undefined),
   transformSeen: z.boolean().default(false),
 });
 export type BossBattleSnapshot = z.infer<typeof bossBattleSchema>;

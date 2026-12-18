@@ -1,3 +1,4 @@
+import { addBattleCards, fillBattleDeck } from "./battle-deck";
 import { drawCard, drawMapCard, type CardDraw } from "./card-draw";
 import { partyTuning } from "../data/beast-party";
 import { getParty, ownedBeasts, withParty } from "./beast-party";
@@ -9,7 +10,13 @@ import {
   heroMaxHp,
 } from "./chenxi-gear";
 import { isBattleItem, type BattleItem } from "./chenxi-items";
-import { battleCards, type CardId } from "../data/battle-cards";
+import {
+  battleCards,
+  isBasicAttack,
+  isCardId,
+  isResonance,
+  type CardId,
+} from "../data/battle-cards";
 import { battleTuning as tuning } from "../data/battle-tuning";
 import {
   beastRank,
@@ -23,6 +30,8 @@ import type { Save } from "./saves";
 
 import {
   bestSelection,
+  damageCards,
+  hasPlayableCard,
   dealHand,
   evaluateSelection,
   type HandCard,
@@ -76,6 +85,23 @@ export function heroStats(save: Save): Stats {
     speed: tuning.baseSpeed + Math.floor(fitness / tuning.fitnessPerSpeed),
   };
 }
+
+export function resonanceMultiplier(
+  selectionIds: readonly string[],
+  beastElement?: Element,
+) {
+  if (!beastElement || beastElement === "傳說") return 1;
+  let difference = 0;
+  for (const id of selectionIds.filter(isResonance)) {
+    const { element } = battleCards[id];
+    if (element === beastElement) difference++;
+    else if (advantage[element] === beastElement) difference--;
+  }
+  return Math.max(tuning.resonanceFloor, 1 + tuning.resonanceStep * difference);
+}
+
+export const resonanceLabel = (factor?: number) =>
+  factor === undefined ? "" : `・共鳴 ×${factor}`;
 
 export function matchup(from?: Element, to?: Element) {
   if (!from || !to || from === "傳說" || to === "傳說") return 1;
@@ -188,13 +214,6 @@ export function encounter(save: Save, random = Math.random): Enemy {
   return wildBeastEnemy(species, level);
 }
 
-const damagingCards = new Set<CardId>([
-  "combo",
-  "resonance",
-  "spark",
-  "blaze",
-  "judgment",
-]);
 const persistentCards = new Set<CardId>([
   "power",
   "berserk",
@@ -231,6 +250,7 @@ export class Battle {
   hurt = false;
   private readonly appliedCards = new Map<CardId, number>();
   private attackFactor = 1;
+  private allyFactor?: number;
   private defenseFactor = 1;
   private drainRate = 0;
   private priority = false;
@@ -251,7 +271,7 @@ export class Battle {
     this.special = jobByName(save.chenxi.job).specials[
       save.chenxi.jobLevel - 1
     ];
-    this.collection = [...save.chenxi.hand];
+    this.collection = fillBattleDeck(save.chenxi.hand);
     const economy = cityEconomy(save);
     this.items = economy && { ...economy.items };
     const beast = save.chenxi.beast;
@@ -277,13 +297,17 @@ export class Battle {
   }
 
   get hand(): readonly HandCard[] {
-    return (this.roundHand ??= dealHand(this.collection, this.random));
+    return (this.roundHand ??= dealHand(
+      this.collection,
+      this.random,
+      undefined,
+      !!this.ally,
+    ));
   }
 
   private spendCards(cards: readonly HandCard[]) {
-    for (const { id, borrowed } of cards) {
-      if (!borrowed) this.collection.splice(this.collection.indexOf(id), 1);
-    }
+    for (const { id } of cards)
+      this.collection.splice(this.collection.indexOf(id), 1);
   }
 
   // Store the resolved HP for this log entry. Later effects of the same
@@ -344,12 +368,13 @@ export class Battle {
     element?: Element,
     hero = true,
     fixedCritical = false,
+    allyFactor = 1,
   ) {
     if (!this.enemyHp) return 0;
     const relation = matchup(element, this.enemy.element);
     const defense =
       this.enemy.defense * (1 - Math.min(tuning.maxBreak, this.sum("break")));
-    let factor = 1;
+    let factor = allyFactor;
     if (hero) {
       factor = this.attackMultiplier;
       if (this.critical && !fixedCritical) {
@@ -377,11 +402,13 @@ export class Battle {
     const ally = this.ally;
     if (!beast || !ally) return;
     this.strike(
-      `${ally.name}・${ally.skill.name}`,
+      `${ally.name}・${ally.skill.name}${resonanceLabel(this.allyFactor)}`,
       ally.attack,
       ally.skill.powers[beastRank(beast.level, beast.species)],
       ally.element,
       false,
+      false,
+      this.allyFactor,
     );
   }
 
@@ -432,7 +459,16 @@ export class Battle {
         return;
       this.appliedCards.set(id, this.round);
     }
-    this.log.push(battleCards[id].name);
+    const card = battleCards[id];
+    if (isBasicAttack(id)) {
+      this.strike(card.name, this.hero.attack, tuning.basicPower, card.element);
+      return;
+    }
+    this.log.push(card.name);
+    if (isResonance(id)) {
+      this.assist();
+      return;
+    }
     switch (id) {
       case "power":
         this.attackFactor *= 2;
@@ -462,9 +498,6 @@ export class Battle {
       case "combo":
         this.strike("連擊", this.hero.attack, 1);
         this.strike("連擊", this.hero.attack, 1);
-        break;
-      case "resonance":
-        this.assist();
         break;
       case "seal":
         this.seal = true;
@@ -588,7 +621,7 @@ export class Battle {
     }
   }
 
-  play(action: BattleAction) {
+  play(action: BattleAction, autoSelect = false) {
     if (this.outcome || (action.kind !== "cards" && action.kind !== "item"))
       return false;
     if (action.kind === "item" && !this.canUseItem(action.id)) return false;
@@ -596,9 +629,16 @@ export class Battle {
       action.kind === "cards"
         ? evaluateSelection(this.hand, action.indices)
         : undefined;
-    if (selection && !("cards" in selection)) return false;
-    const cards = selection?.cards ?? [];
+    const fallback =
+      selection?.kind === "empty" &&
+      (!hasPlayableCard(this.hand) ||
+        (autoSelect && bestSelection(this.hand).length === 0));
+    if (selection && !("cards" in selection) && !fallback) return false;
+    const cards = selection && "cards" in selection ? selection.cards : [];
     const ids = cards.map(({ id }) => id);
+    this.allyFactor = ids.some(isResonance)
+      ? resonanceMultiplier(ids, this.ally?.element)
+      : undefined;
     const special = selection?.kind === "special";
     this.chain = undefined;
     this.round++;
@@ -621,15 +661,17 @@ export class Battle {
       this.hero.speed >= enemySpeed;
     if (!first) this.opponent();
     if (this.hp && this.enemyHp) {
-      if (selection) {
+      if (fallback) {
+        this.strike("一般攻擊", this.hero.attack, tuning.basicPower);
+      } else if (selection && "cards" in selection) {
         this.spendCards(cards);
         const effects = ids.filter(
           (id) =>
             id !== "charge" && (!special || battleCards[id].element === "雷"),
         );
-        for (const id of effects.filter((id) => !damagingCards.has(id)))
+        for (const id of effects.filter((id) => !damageCards.has(id)))
           this.useCard(id);
-        for (const id of effects.filter((id) => damagingCards.has(id)))
+        for (const id of effects.filter((id) => damageCards.has(id)))
           this.useCard(id);
         if (special) this.useSpecial();
         const { element } = selection;
@@ -662,7 +704,7 @@ export class Battle {
     this.automatic = true;
     while (!this.outcome) {
       const indices = bestSelection(this.hand);
-      if (!this.play({ kind: "cards", indices })) {
+      if (!this.play({ kind: "cards", indices }, true)) {
         this.automatic = false;
         return;
       }
@@ -676,7 +718,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   const chenxi = {
     ...save.chenxi,
     hp: battle.hp,
-    hand: [...battle.collection],
+    hand: battle.collection.filter(isCardId),
     mapHand: [...save.chenxi.mapHand],
     battles: { ...save.chenxi.battles },
   };
@@ -731,7 +773,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
       if (battleDrop) {
         const card = drawCard(random, true);
         drops.push(card);
-        chenxi.hand.push(card.id);
+        Object.assign(chenxi, addBattleCards(chenxi, [card.id]));
       }
       if (mapDrop) {
         const id = drawMapCard(random);

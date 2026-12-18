@@ -1,11 +1,19 @@
+import { ownedBattleCards } from "./battle-deck";
 import { mapCards, mapCardIds, type MapCardId } from "../data/map-cards";
 import {
   drawGraded,
   shopCardWeights,
+  battleShopCardWeights,
+  battleCardPrices,
   type CardGrade,
 } from "../data/card-grades";
 import { grantCard } from "./card-draw";
-import { battleCards, cardIds, type CardId } from "../data/battle-cards";
+import {
+  battleCards,
+  cardIds,
+  isCardId,
+  type CardId,
+} from "../data/battle-cards";
 import {
   beastGear,
   heroGear,
@@ -56,7 +64,12 @@ export const gearStock: Product[] = [
 ];
 
 export function drawShopCards(random = Math.random): CardId[] {
-  return drawShopStock(cardIds, (id) => battleCards[id].grade, random);
+  return drawShopStock(
+    cardIds,
+    (id) => battleCards[id].grade,
+    random,
+    battleShopCardWeights,
+  );
 }
 
 export function drawShopMapCards(random = Math.random): MapCardId[] {
@@ -67,10 +80,11 @@ function drawShopStock<T>(
   ids: readonly T[],
   gradeOf: (id: T) => CardGrade,
   random: () => number,
+  weights: Partial<Record<CardGrade, number>> = shopCardWeights,
 ) {
-  const pool = ids.filter((id) => shopCards.price[gradeOf(id)] !== undefined);
+  const pool = ids.filter((id) => weights[gradeOf(id)] !== undefined);
   return Array.from({ length: Math.min(shopCards.count, pool.length) }, () => {
-    const card = drawGraded(pool, gradeOf, shopCardWeights, random)!;
+    const card = drawGraded(pool, gradeOf, weights, random)!;
     pool.splice(pool.indexOf(card), 1);
     return card;
   });
@@ -85,7 +99,8 @@ export function originalPrice(product: Product) {
     case "beastGear":
       return beastGear[product.id].levels[product.level - 1].price;
     case "card":
-      return shopCards.price[battleCards[product.id].grade];
+      if (!isCardId(product.id)) return undefined;
+      return battleCardPrices[battleCards[product.id].grade];
     case "mapCard":
       return shopCards.price[mapCards[product.id].grade];
   }
@@ -116,7 +131,9 @@ export function quantity(save: Save, product: Product) {
     case "card":
     case "mapCard":
       return (
-        product.kind === "card" ? save.chenxi.hand : save.chenxi.mapHand
+        product.kind === "card"
+          ? ownedBattleCards(save.chenxi)
+          : save.chenxi.mapHand
       ).filter((id) => id === product.id).length;
   }
 }
@@ -152,7 +169,9 @@ export function buyProduct(save: Save, product: Product): Save {
   const { gear, items } = economy;
   switch (product.kind) {
     case "card":
-      return grantCard(updated, { kind: "battle", id: product.id });
+      return isCardId(product.id)
+        ? grantCard(updated, { kind: "battle", id: product.id })
+        : save;
     case "mapCard":
       return grantCard(updated, { kind: "map", id: product.id });
     case "heal":

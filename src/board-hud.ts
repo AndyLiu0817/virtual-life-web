@@ -125,7 +125,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p><span id="map-player-status" hidden></span>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -432,7 +432,7 @@ export function boardHud(
       root.querySelector("#chenxi-hp")!.textContent =
         `HP ${save.chenxi.hp ?? limit}／${limit}`;
       root.querySelector("#battle-hand")!.textContent =
-        `戰鬥卡 ${save.chenxi.hand.length}`;
+        `戰鬥卡 ${save.chenxi.hand.length}（卡匣 ${save.chenxi.cardBox.length}）`;
       const line = root.querySelector<HTMLElement>(".chenxi-progress")!;
       line.textContent = [
         ...chenxiProgress(save).map(

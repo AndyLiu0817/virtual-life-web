@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cardIds, type CardId } from "../src/data/battle-cards";
+import { cardIds, isBasicAttack, type CardId } from "../src/data/battle-cards";
 import {
   beasts,
   beastRank,
@@ -33,7 +33,14 @@ function setup(
   const save = bossFixture(level, species);
   save.chenxi.hand = ids;
   save.chenxi.weaknesses = weakness;
-  return new BossBattle(save, () => 0.5, 42);
+  const battle = new BossBattle(save, () => 0.5, 42);
+  // Effect fixtures begin with a short late-battle collection.
+  battle.collection.splice(
+    ids.length,
+    Infinity,
+    ...(ids.length ? [] : ["wall"]),
+  );
+  return battle;
 }
 
 const use = (battle: BossBattle, ...ids: CardId[]) =>
@@ -242,6 +249,10 @@ it.each(cardIds)("魔王戰卡片對象及限制 %s", (id) => {
       );
       break;
     case "resonance":
+    case "resonance_fire":
+    case "resonance_water":
+    case "resonance_earth":
+    case "resonance_thunder":
       expect(battle.log.some((line) => line.startsWith("脈鳴"))).toBe(true);
       break;
     case "seal":
@@ -256,24 +267,28 @@ it.each(cardIds)("魔王戰卡片對象及限制 %s", (id) => {
   }
 });
 
-it("借用牌池排除換手、逃脫，借用不消耗；已出收藏卡續戰不返還", () => {
-  const battle = setup(["power"], 14);
+it("只發卡組和一般攻擊，續戰不返還已消耗的卡", () => {
+  const original = bossFixture(14);
+  original.chenxi.hand = ["power"];
+  const battle = new BossBattle(original, () => 0.5, 14);
   expect(battle.hand).toHaveLength(8);
-  expect(battle.hand.map(({ id }) => id)).not.toContain("swap");
-  expect(battle.hand.map(({ id }) => id)).not.toContain("escape");
-  use(battle, "power");
+  expect(
+    battle.hand.every(
+      ({ id, borrowed }) => !borrowed && (id === "power" || isBasicAttack(id)),
+    ),
+  ).toBe(true);
+  const filler = battle.hand.findIndex(({ id }) => isBasicAttack(id));
+  expect(battle.submitCards([filler])).toBe(true);
   battle.act("basic");
-  const save = saveBossBattle(
-    withBoss(battle.save, { phase: "ready", attempts: 1 }),
-    battle,
-  );
+  const save = saveBossBattle(original, battle);
+  expect(exportSave(save)).not.toContain("basic_");
   const copy = new BossBattle(importSave(exportSave(save)), () => 0.5);
-  expect(copy.state).toEqual(battle.state);
+  expect(copy.state).toMatchObject(battle.state);
   expect(copy.hand).toEqual(battle.hand);
-  expect(copy.collection).toEqual([]);
-  const borrow = copy.hand.findIndex(({ borrowed }) => borrowed);
-  expect(copy.submitCards([borrow])).toBe(true);
-  expect(copy.collection).toEqual([]);
+  expect(copy.collection).toHaveLength(29);
+  const next = copy.hand.findIndex(({ id }) => isBasicAttack(id));
+  expect(copy.submitCards([next])).toBe(true);
+  expect(copy.collection).toHaveLength(28);
 });
 
 it.each([0, 1, 2, 3, 4, 5, 6])("玩家持有 %s 個街區及靈獸格的羈絆", (count) => {

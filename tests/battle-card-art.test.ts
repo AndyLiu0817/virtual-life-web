@@ -3,11 +3,11 @@ import { mapCardIds } from "../src/data/map-cards";
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { cardArt, elementIcon } from "../src/battle-card-art";
-import { cardIds } from "../src/data/battle-cards";
+import { basicAttackIds, cardIds } from "../src/data/battle-cards";
 
-it("所有 16 張戰鬥卡與 5 個屬性圖示都有 WebP", () => {
-  expect(cardIds).toHaveLength(31);
-  for (const id of cardIds) {
+it("所有 35 張戰鬥卡、5 張一般攻擊與 5 個屬性圖示都有 WebP", () => {
+  expect(cardIds).toHaveLength(35);
+  for (const id of [...cardIds, ...basicAttackIds]) {
     expect(cardArt(id)).toContain(`/art/battle-cards/${id}.webp`);
     expect(
       existsSync(new URL(`../art/battle-cards/${id}.webp`, import.meta.url)),

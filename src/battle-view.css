@@ -70,8 +70,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .battle-starters button,
-.battle-hand button,
-.battle-collection li {
+.battle-hand button {
   display: grid;
   place-items: center;
   gap: 3px;
@@ -117,25 +116,6 @@
   border-radius: 16px 16px 5px 5px;
 }
 
-.battle-collection {
-  list-style: none;
-  padding: 0;
-  overflow: auto;
-  max-height: 65dvh;
-}
-.battle-collection li {
-  padding: 6px;
-}
-.battle-collection li[data-card-id] {
-  grid-template-columns: 48px minmax(0, 1fr);
-  justify-items: start;
-  column-gap: 0.65rem;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.battle-collection .battle-card-thumbnail {
-  grid-row: 1 / span 2;
-}
 .battle-starters button {
   padding: 0.65rem;
 }
@@ -542,12 +522,29 @@
   font-weight: 900;
   white-space: nowrap;
 }
-.battle-log {
+.battle-log:not(:has([data-resonance])),
+.battle-log > :not([data-resonance]) {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.battle-log:has([data-resonance]) {
+  position: absolute;
+  inset: 26% auto auto 50%;
+  translate: -50% -50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #24190ddd;
+  color: #fff5d6;
+  font-size: 0.85rem;
+  text-align: center;
+  pointer-events: none;
 }
 
 .battle-controls {
@@ -770,31 +767,37 @@
   }
   .battle-stage {
     --stage-ratio: calc(390 / 844);
-    --actor-height: calc(157 / 844 * 100cqh);
-    --enemy-x: 28%;
-    --enemy-y: 37cqh;
-    --hero-x: 56%;
-    --hero-y: 66%;
-    --ally-x: 77%;
+    --actor-height: 15cqh;
+    --enemy-x: 25%;
+    --enemy-y: 36cqh;
+    --hero-x: 75%;
+    --hero-y: 36%;
+    --ally-x: 75%;
     --ally-y: 60%;
     background-image: url("../art/battle/arena_city_portrait.png");
   }
   .battle-actor {
     width: 82px;
   }
-  .battle-ally[data-sprite] {
-    /* Leave room between the ally, the hero's face and the viewport edge. */
+  .battle-actor small {
+    bottom: -16px;
+  }
+  :is(.battle-ally, .battle-opponent)[data-sprite] {
     --sprite-display-height: min(
       var(--beast-base-height) * var(--sprite-scale),
-      (42cqw - 44px) / var(--sprite-aspect),
-      (100vw - 54cqw - 22px) / var(--sprite-aspect)
+      15cqh,
+      42cqw / var(--sprite-aspect)
     );
   }
   .battle-opponent[data-sprite] {
     --stand-half-width: calc(
       var(--sprite-display-height) * var(--sprite-aspect) / 2
     );
-    left: max(var(--enemy-x), calc(50% - 50vw + 5px + var(--stand-half-width)));
+  }
+  .battle-hero-stand {
+    max-width: 42cqw;
+    object-fit: contain;
+    object-position: center bottom;
   }
   .battle-opponent[data-sprite][data-frames-ready] {
     --opponent-hud-limit: calc(
@@ -822,9 +825,12 @@
       )
     );
   }
+  .battle-log:has([data-resonance]) {
+    top: 43%;
+  }
   .battle-spotlight:has(.battle-cue) {
-    top: 27%;
-    left: 76%;
+    top: 40%;
+    left: 50%;
   }
   .battle-cue {
     font-size: 16px;
@@ -930,10 +936,7 @@
 }
 @media (orientation: portrait) {
   .battle-stage > .battle-shadow-owner {
-    left: max(
-      calc(var(--enemy-x) - 16cqw),
-      calc(50% - 50vw + var(--actor-height) * 0.27 + 3px)
-    );
-    top: calc(var(--enemy-y) + 4cqh);
+    left: var(--enemy-x);
+    top: var(--ally-y);
   }
 }

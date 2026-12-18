@@ -199,7 +199,7 @@ for (const [orientation, viewport] of [
         chenxi: {
           ...city.chenxi,
           hp: 20,
-          hand: ["escape"],
+          hand: ["wall", "escape"],
           economy: {
             ...city.chenxi.economy,
             items: {

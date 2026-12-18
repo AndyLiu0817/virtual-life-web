@@ -190,7 +190,7 @@ for (const viewport of sizes) {
       await expect(armed).toBeHidden();
     });
 
-    test("55 張卡在小卡與放大版的標題、插圖和徽章", async ({ page }) => {
+    test("64 張卡在小卡與放大版的標題、插圖和徽章", async ({ page }) => {
       await page.goto("/");
       await page.evaluate(async () => {
         const battleUrl = "/src/battle-card-face.ts",
@@ -200,7 +200,7 @@ for (const viewport of sizes) {
         const [
           { cardFace, cardThumbnail, cardRim },
           { mapCardFace },
-          { battleCards, cardIds },
+          { basicAttackIds, battleCards, cardIds },
           { mapCardIds },
         ] = await Promise.all([
           import(battleUrl),
@@ -216,7 +216,7 @@ for (const viewport of sizes) {
           [false, true]
             .map(
               (large) =>
-                cardIds
+                [...cardIds, ...basicAttackIds]
                   .map((id: string) => {
                     const card = battleCards[id];
                     return `<span class="battle-card-face map-card ${large ? "map-card-large" : ""}" data-category="戰鬥" data-grade="${card.grade}" style="width:${large ? 240 : 66}px;--card-rim:${cardRim[card.element]}">${cardFace(id)}</span>`;
@@ -233,7 +233,7 @@ for (const viewport of sizes) {
         document.body.append(samples);
       });
       const cards = page.locator("#card-samples .battle-card-face");
-      await expect(cards).toHaveCount(110);
+      await expect(cards).toHaveCount(128);
       await expect
         .poll(() =>
           cards

@@ -57,7 +57,14 @@ async function openBattle(page: Page, options: Fixture = {}) {
       save.chenxi.party = [save.chenxi.beast];
       save.chenxi.beastSeq = 1;
     }
-    save.chenxi.hand = ["power", "firstaid", "allheal", "combo", "dodge"];
+    save.chenxi.hand = [
+      "power",
+      "firstaid",
+      "allheal",
+      "combo",
+      "dodge",
+      "berserk",
+    ];
     const rank = enemyLevel === 20 ? 2 : enemyLevel === 10 ? 1 : 0;
     const battle = new Battle(
       save,
@@ -77,6 +84,7 @@ async function openBattle(page: Page, options: Fixture = {}) {
       },
       () => 0.5,
     );
+    battle.collection.splice(save.chenxi.hand.length);
     void playBattle(document.body, battle, false, () =>
       settleBattle(battle, () => 0.5),
     );
