@@ -217,7 +217,7 @@ for (const viewport of [
 }
 
 for (const viewport of positions) {
-  test(`直式擂台斜對角・${viewport.width}×${viewport.height}`, async ({
+  test(`直式擂台分列左右・${viewport.width}×${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -236,9 +236,13 @@ for (const viewport of positions) {
       expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
     }
     const centerX = (box: typeof enemy) => box.x + box.width / 2;
-    expect(centerX(enemy)).toBeLessThan(centerX(hero));
-    expect(centerX(hero)).toBeLessThan(centerX(ally));
-    expect(enemy.y + enemy.height / 2).toBeLessThan(hero.y + hero.height / 2);
+    expect(centerX(enemy)).toBeLessThan(viewport.width / 2);
+    expect(centerX(hero)).toBeGreaterThan(viewport.width / 2);
+    expect(centerX(ally)).toBeCloseTo(centerX(hero), 0);
+    expect(enemy.y + enemy.height / 2).toBeLessThan(viewport.height / 2);
+    expect(hero.y + hero.height / 2).toBeLessThan(viewport.height / 2);
+    expect(ally.y + ally.height / 2).toBeGreaterThan(viewport.height / 2);
+    expect(hero.y + hero.height).toBeLessThan(ally.y);
     expect(viewport.width - ally.x - ally.width).toBeGreaterThan(8);
   });
 }
