@@ -1040,7 +1040,7 @@ for (const viewport of [
           chenxi: {
             ...ready.chenxi,
             beast: { id: "b1", species: "shanleng", level, xp: 0 },
-            hand: ["seal"],
+            hand: ["wall", "seal"],
             story: { ...ready.chenxi.story, awakened: true },
           },
         };
