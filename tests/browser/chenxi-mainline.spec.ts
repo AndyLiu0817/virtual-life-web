@@ -295,8 +295,12 @@ for (const [orientation, viewport] of [
       await expect(script(page)).toContainText("爍芯就這樣出現了。");
       for (let i = 0; i < 17; i++) await next(page);
       await expect(script(page)).toContainText("……終於醒了。");
-      await expectPortrait(page, "calm");
-      await shadowCapture(page, "06-calm");
+      await expect(script(page).locator(".chenxi-script-speaker")).toHaveText(
+        "影",
+      );
+      await expect(script(page).locator('img[src*="shadow-calm"]')).toHaveCount(
+        0,
+      );
       await capture(page, "07-終於醒了");
       await skip(page);
       await showScene(page, "awaken-bookstore", "一間舊書店，燈只亮了一半。");

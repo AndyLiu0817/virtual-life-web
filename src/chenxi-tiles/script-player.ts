@@ -24,6 +24,7 @@ import {
   type StoryPortrait,
 } from "./story-cast";
 import { letterRuns, letterSheet } from "./letter";
+import { createNightMarketCast } from "./night-market-cast";
 import "./script-player.css";
 
 export { fillScript } from "../game/chenxi-story";
@@ -102,6 +103,8 @@ export async function playScript(
       <span class="chenxi-script-advance" aria-hidden="true">▼</span>
     </button>`;
   const art = dialog.querySelector(".chenxi-script-art")!;
+  const nightMarketCast = createNightMarketCast(scene.id, vars);
+  if (nightMarketCast) art.after(nightMarketCast.stage);
   function backgroundImage(url: string) {
     const img = document.createElement("img");
     img.alt = "";
@@ -374,6 +377,10 @@ export async function playScript(
       if (index < 7) return;
     }
     const line = lines[index];
+    if (nightMarketCast) {
+      nightMarketCast.show(line);
+      return;
+    }
     const { who, text, protagonist, partner } = line;
     const human = vars.hunterHuman && arrival !== -1 && index >= arrival;
     if (human && who === "追獵者" && !protagonist && !partner) {

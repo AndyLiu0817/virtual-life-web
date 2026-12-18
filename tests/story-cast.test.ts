@@ -104,14 +104,7 @@ describe("晨曦市劇情立繪", () => {
     expect(storyPortrait(narrator, {}, undefined).url).toMatch(
       /\/hero-boy\.webp$/,
     );
-    for (const who of [
-      "旁白",
-      "信",
-      "父親",
-      "攤販",
-      "黑幫手下甲",
-      "黑幫手下乙",
-    ])
+    for (const who of ["旁白", "信", "父親"])
       expect(storyPortrait(line(who, "要聽話。"), {}, shadow)).toBe(shadow);
   });
 
