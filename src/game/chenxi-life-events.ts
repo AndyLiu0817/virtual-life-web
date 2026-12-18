@@ -33,7 +33,7 @@ import { opposite, setHand, sideCash, type CardSide } from "./map-card-state";
 import { STAT_LABELS, type Stat } from "./opening";
 import type { Save } from "./saves";
 
-type Effect = { side: CardSide | "city"; text: string };
+type Effect = { side: CardSide | "city"; text: string; stockLabel?: string };
 export type LifeEventResult = {
   save: Save;
   event: LifeEvent;
@@ -209,10 +209,11 @@ export function applyLifeEvent(
       const oldPrice = result.save.chenxi.stocks.market[id].price;
       result.save = movePrice(result.save, id, pct);
       const price = result.save.chenxi.stocks.market[id].price;
-      add(
-        "city",
-        `${stocks.find((stock) => stock.id === id)!.name}股價 ${chenxiMoney(oldPrice)} → ${chenxiMoney(price)}`,
-      );
+      result.effects.push({
+        side: "city",
+        stockLabel: `${stocks.find((stock) => stock.id === id)!.name}股價`,
+        text: `${chenxiMoney(oldPrice)} → ${chenxiMoney(price)}`,
+      });
     }
   }
 
@@ -233,7 +234,10 @@ export function applyLifeEvent(
       });
       if (change > 0) result.save = onDistrictUpgraded(result.save, tile);
     }
-    add(target, `${districtLabel(tile)} 等級 ${signed(change)}`);
+    add(
+      target,
+      `${districtLabel(tile)} ${change ? `等級 ${signed(change)}` : "無效果"}`,
+    );
   }
 
   function districtTransfers(transfers: { tile: number; owner?: CardSide }[]) {

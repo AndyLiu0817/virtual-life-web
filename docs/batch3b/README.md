@@ -1,5 +1,16 @@
 # 晨曦市 Batch 3B 截圖
 
+## 追補・街區房屋置中
+
+同一棋盤內有玩家與影各三棟房屋，從各自區域依序為 Lv1、Lv2、Lv3。
+
+| 尺寸 | 調整前 | 調整後 |
+| --- | --- | --- |
+| 390×844 手機直式 | [棋盤](screenshots/houses-before-390x844.jpg) | [棋盤](screenshots/houses-after-390x844.jpg) |
+| 1280×800 桌面橫式 | [棋盤](screenshots/houses-before-1280x800.jpg) | [棋盤](screenshots/houses-after-1280x800.jpg) |
+
+## Batch 3B 驗收紀錄
+
 | 畫面 | 390×844 手機直式 | 1280×800 桌面橫式 |
 | --- | --- | --- |
 | 晨曦市棋盤 | [手機](screenshots/board-390x844.jpg) | [桌面](screenshots/board-1280x800.jpg) |

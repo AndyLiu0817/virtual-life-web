@@ -197,10 +197,7 @@ export function bindMapCardTurn({
           if (event.drawn) playEffect("card_draw");
           if (id === "beastaway") {
             const tile = mapStatusTile(app, Number(event.play.target));
-            if (tile)
-              await playBeastAway(tile, {
-                beastArt: tile.querySelector(".lot-badge") ?? undefined,
-              }).done;
+            if (tile) await playBeastAway(tile).done;
             if (by === "shadow") await cardBanner(app, "靈獸離開了", id);
           }
           if (event.path) {

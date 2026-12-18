@@ -19,7 +19,7 @@ type EventSound = "event_good" | "event_bad" | "deity" | "dialog_open";
 async function showEvent(
   app: HTMLElement,
   presentation: Presentation,
-  lines: string[],
+  lines: (string | DocumentFragment)[],
   sound: EventSound,
 ) {
   const dialog = app.querySelector<HTMLDialogElement>(
@@ -33,9 +33,9 @@ async function showEvent(
   dialog.querySelector("#event-text")!.textContent = presentation.text;
   const result = dialog.querySelector("#event-result")!;
   result.textContent = presentation.result;
-  for (const text of lines) {
+  for (const content of lines) {
     const line = document.createElement("span");
-    line.textContent = text;
+    line.append(content);
     if (result.childNodes.length) result.append(document.createElement("br"));
     result.append(line);
   }
@@ -67,12 +67,25 @@ export async function showLifeEvent(
       ? "幸好什麼事也沒發生。"
       : event.text;
   const sides = { player: "你", shadow: "影", city: "全市" };
-  const lines = Object.entries(sides).flatMap(([side, name]) => {
-    const changes = effects.filter((effect) => effect.side === side);
-    return changes.length
-      ? [`${name}：${changes.map((change) => change.text).join("、")}`]
-      : [];
-  });
+  const lines: (string | DocumentFragment)[] = Object.entries(sides).flatMap(
+    ([side, name]) => {
+      const changes = effects.filter((effect) => effect.side === side);
+      if (!changes.length) return [];
+      const line = document.createDocumentFragment();
+      line.append(`${name}：`);
+      for (const [index, { stockLabel, text }] of changes.entries()) {
+        if (index) line.append("、");
+        if (stockLabel) {
+          const label = document.createElement("span");
+          label.className = "event-stock-label";
+          label.textContent = stockLabel;
+          line.append(label, " ");
+        }
+        line.append(text);
+      }
+      return [line];
+    },
+  );
   if (!shadow)
     lines.push(`人生經驗 ＋${chenxiEvent.experience}`, ...bonusLines(jobBonus));
   await showEvent(

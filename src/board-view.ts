@@ -8,7 +8,7 @@ import {
 import { houseArt, preloadHouses } from "./chenxi-house-art";
 import { decodeImage } from "./image-decode";
 import "./chenxi-job-motion.css";
-import { beastStats, elementColors, isBeastId } from "./data/beasts";
+import { beastStats, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
 import { districtOwnerName } from "./game/chenxi";
 import type { Save } from "./game/saves";
@@ -223,17 +223,19 @@ export function boardView(
     ? pawnUrls("chenxi/shadow/shadow", "chenxi/shadow/walk/shadow")
     : undefined;
 
-  const houseDepths = city
-    ? centers.flatMap(({ y }, id) =>
-        tiles[id].kind === "district" ? [{ id, y: y + faceHeight * 0.14 }] : [],
-      )
-    : [];
+  const houseDepths = new Map<number, { y: number }>(
+    city
+      ? centers.flatMap(({ y }, id) =>
+          tiles[id].kind === "district" ? [[id, { y }] as const] : [],
+        )
+      : [],
+  );
 
   function pawnMasks(id: string) {
     function houseCovers(color: "black" | "white") {
-      return houseDepths
+      return [...houseDepths.keys()]
         .map(
-          ({ id }) =>
+          (id) =>
             `<use data-house-cover="${id}" href="#district-house-${id}" filter="url(#house-mask-${color})" visibility="hidden"/>`,
         )
         .join("");
@@ -430,19 +432,19 @@ export function boardView(
     const shadow = group.querySelector("ellipse")!;
     const silhouette = layer.querySelector<SVGUseElement>(".pawn-silhouette")!;
     const silhouettePosition = silhouette.closest(".pawn-silhouette-position")!;
-    const sceneryCovers = scenery.map(({ id: sceneryId, y }) => ({
-      y,
+    const sceneryCovers = scenery.map((depth) => ({
+      depth,
       cover: svg.querySelector<SVGUseElement>(
-        `#${id}-visible [data-pawn-cover="${sceneryId}"]`,
+        `#${id}-visible [data-pawn-cover="${depth.id}"]`,
       )!,
       silhouetteClip: svg.querySelector<SVGUseElement>(
-        `#${id}-occlusion [data-mask-depth="${sceneryId}"]`,
+        `#${id}-occlusion [data-mask-depth="${depth.id}"]`,
       )!,
     }));
     const covers = [
       ...sceneryCovers,
-      ...houseDepths.map(({ id: houseId, y }) => ({
-        y,
+      ...[...houseDepths].map(([houseId, depth]) => ({
+        depth,
         cover: svg.querySelector<SVGUseElement>(
           `#${id}-visible [data-house-cover="${houseId}"]`,
         )!,
@@ -456,8 +458,20 @@ export function boardView(
         (image) => [image.dataset.pose, image],
       ),
     );
-    let previousY: number | undefined;
     let visible: SVGImageElement | undefined;
+    let pawnY: number | undefined;
+
+    function syncCovers() {
+      if (pawnY === undefined) return;
+      // Only scenery and buildings in front can mask the pawn.
+      for (const { depth, cover, silhouetteClip } of covers) {
+        const visibility = depth.y > pawnY + 0.5 ? "visible" : "hidden";
+        if (cover.getAttribute("visibility") !== visibility) {
+          cover.setAttribute("visibility", visibility);
+          silhouetteClip.setAttribute("visibility", visibility);
+        }
+      }
+    }
 
     function draw(
       { x, y }: Point,
@@ -482,16 +496,8 @@ export function boardView(
       }
       const transform = `translate(${x} ${y})`;
       group.setAttribute("transform", transform);
-      // Only scenery and buildings in front can mask the pawn.
-      for (const { y: depth, cover, silhouetteClip } of covers) {
-        const inFront = depth > y + 0.5;
-        if (previousY !== undefined && inFront === depth > previousY + 0.5)
-          continue;
-        const visibility = inFront ? "visible" : "hidden";
-        cover.setAttribute("visibility", visibility);
-        silhouetteClip.setAttribute("visibility", visibility);
-      }
-      previousY = y;
+      pawnY = y;
+      syncCovers();
       silhouettePosition.setAttribute("transform", transform);
       const flip = lift
         ? `translate(0 ${-lift}) rotate(${tilt}) scale(${facing} 1)`
@@ -501,7 +507,7 @@ export function boardView(
       shadow.setAttribute("visibility", image ? "visible" : "hidden");
     }
 
-    return { layer, group, poses, draw, silhouette };
+    return { layer, group, poses, draw, silhouette, syncCovers };
   }
 
   const player = bindPawn("pawn");
@@ -740,6 +746,12 @@ export function boardView(
         entry.house?.remove();
         entry.house = undefined;
         const art = houseArt(owner, Number(level));
+        const center = centers[id];
+        const height = art ? layout.pawnHeight * art.heightRatio : 0;
+        const depthY = art
+          ? center.y + (art.footprint.frontY - art.footprint.y) * height
+          : center.y;
+        houseDepths.get(id)!.y = depthY;
         if (art) {
           const applyHouse = (
             image: HTMLImageElement,
@@ -752,9 +764,6 @@ export function boardView(
               entry.house
             )
               return;
-            const { x } = centers[id];
-            const y = houseDepths.find((house) => house.id === id)!.y;
-            const height = layout.pawnHeight * art.heightRatio;
             const width = (height * image.naturalWidth) / image.naturalHeight;
             const house = document.createElementNS(
               svg.namespaceURI,
@@ -763,20 +772,20 @@ export function boardView(
             for (const [name, value] of Object.entries({
               id: `district-house-${id}`,
               class: "district-house",
-              "data-depth": y,
+              "data-depth": depthY,
               "data-house-tile": id,
               "aria-hidden": "true",
               "pointer-events": "none",
               href: image.src,
               width,
               height,
-              x: x - width / 2,
-              y: y - height,
+              x: center.x - width * art.footprint.x,
+              y: center.y - height * art.footprint.y,
             }))
               house.setAttribute(name, String(value));
             const depth = svg.querySelector(".board-depth")!;
             const next = [...depth.children].find(
-              (layer) => Number(layer.getAttribute("data-depth")) > y,
+              (layer) => Number(layer.getAttribute("data-depth")) > depthY,
             );
             depth.insertBefore(house, next ?? null);
             top.setAttribute("href", ground.src);
@@ -796,6 +805,8 @@ export function boardView(
           ],
         );
       }
+      player.syncCovers();
+      rival?.syncCovers();
     },
     setBeastLots(lots: Save["chenxi"]["economy"]["lots"]) {
       for (const { tile, id } of districtTiles) {
@@ -808,21 +819,11 @@ export function boardView(
           tile.removeAttribute("aria-description");
           continue;
         }
-        const { name, element } = beastStats(lot.species, lot.level);
+        const { name } = beastStats(lot.species, lot.level);
         tile.setAttribute("aria-description", `駐守：${name} ${lot.level} 級`);
         tile.dataset.lotOwner = lot.owner;
         tile.dataset.lotSpecies = lot.species;
         tile.dataset.lotLevel = String(lot.level);
-        const { x, y } = centers[id];
-        const radius = Math.min(faceWidth, faceHeight) * 0.3;
-        const border = lot.owner === "player" ? "#2a4aa8" : "#a6283a";
-        tile.insertAdjacentHTML(
-          "beforeend",
-          `<g class="lot-badge" transform="translate(${x} ${y})" aria-hidden="true">
-          <circle r="${radius}" fill="${elementColors[element]}" stroke="${border}" stroke-width="${radius * 0.3}"/>
-          <text text-anchor="middle" dominant-baseline="central" fill="white" stroke="#20262e" stroke-width="${radius * 0.12}" paint-order="stroke" font-weight="800" font-size="${radius * 1.3}">${lot.level}</text>
-        </g>`,
-        );
       }
     },
     place,

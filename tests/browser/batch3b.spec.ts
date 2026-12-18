@@ -286,6 +286,14 @@ for (const viewport of [
         await expect(view.locator("#event-title")).toHaveText(event.title);
         await expect(view.locator("#event-text")).toHaveText(event.text);
         await expect(view.locator("#event-result")).toContainText(line);
+        if (no === 14) {
+          const stocks = view.locator(".event-stock-label");
+          await expect(stocks).toHaveCount(5);
+          await expect(stocks.filter({ hasText: "書香街股價" })).toHaveCSS(
+            "white-space",
+            "nowrap",
+          );
+        }
         await take(page, `event-${no}`, view);
         if (no !== 29) return;
         await button(view, "確定").click();
@@ -300,6 +308,24 @@ for (const viewport of [
         expect(after.chenxi.lifeEffects.skipTurn).toBe(false);
       });
     }
+
+    test("滿級街區的整修補助顯示無效果", async ({ page }) => {
+      const save = cityParty([5]);
+      save.chenxi.districts[1] = {
+        owner: "player",
+        level: 3,
+        invested: 60000,
+      };
+      await load(page, save);
+      await rng(page, [0.9, ...eventRoll(4, 18)]);
+      await jumpPolishTile(page, 3);
+      const line = page.locator(".event-dialog[open] #event-result");
+      await expect(line).toContainText(`你：${district} 無效果`);
+      await expect(line).not.toContainText("等級 0");
+      expect((await saved(page)).chenxi.districts[1]).toEqual(
+        save.chenxi.districts[1],
+      );
+    });
 
     test("影自己踩到事件格顯示結果", async ({ page }) => {
       const save = scenario();

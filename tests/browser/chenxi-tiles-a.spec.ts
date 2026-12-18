@@ -233,7 +233,7 @@ for (const [orientation, viewport] of [
         .toBe(0);
     });
 
-    test("街區派駐交換、雙方徽章與駐守過路費", async ({ page }) => {
+    test("街區派駐交換、雙方駐守資料與過路費", async ({ page }) => {
       const plot = 1;
       const rival = 4;
       const rivalBeast = {
@@ -268,14 +268,25 @@ for (const [orientation, viewport] of [
       await capture(page, "11-station-empty");
       await own.getByRole("button", { name: /靈獸之家/ }).click();
       const marker = page.locator(`.board-tile[data-tile="${plot}"]`);
+      const rivalMarker = page.locator(`.board-tile[data-tile="${rival}"]`);
       await expect(marker).toHaveAttribute("data-lot-owner", "player");
-      await expect(
-        page.locator(`.board-tile[data-tile="${rival}"]`),
-      ).toHaveAttribute("data-lot-owner", rivalOwner);
+      await expect(marker).toHaveAttribute("data-lot-species", house.species);
+      await expect(marker).toHaveAttribute("data-lot-level", "5");
+      await expect(marker).toHaveAttribute(
+        "aria-description",
+        /^駐守：.+ 5 級$/,
+      );
+      await expect(rivalMarker).toHaveAttribute("data-lot-owner", rivalOwner);
+      await expect(rivalMarker).toHaveAttribute(
+        "data-lot-species",
+        rivalBeast.species,
+      );
+      await expect(rivalMarker).toHaveAttribute("data-lot-level", "5");
+      await expect(page.locator(".board-tile .lot-badge")).toHaveCount(0);
       await by(page, "放棄").click();
       await expect(page.locator("#roll")).toBeEnabled();
       if (orientation === "portrait") await menu(page, "看全圖");
-      await capture(page, "14-station-badges");
+      await capture(page, "14-station-board");
       await jump(page, plot);
       await expect(own).toContainText("目前駐守");
       await capture(page, "13-station-owned");

@@ -71,6 +71,9 @@
   font-weight: 750;
   color: #285b55;
 }
+.event-stock-label {
+  white-space: nowrap;
+}
 .event-copy .actions {
   justify-content: flex-end;
 }
