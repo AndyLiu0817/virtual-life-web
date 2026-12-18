@@ -120,8 +120,9 @@ for (const viewport of polishViewports) {
     test("晨曦道具店的卡片縮圖、折扣價與購買", async ({ page }) => {
       const random = 0.95;
       const ids = drawShopCards(() => random);
+      expect(battleCards[ids[0]].grade).toBe("S");
       const save = bossFixture();
-      save.cash = 10000;
+      save.cash = 20000;
       save.chenxi.job = "門市";
       save.chenxi.hand = [ids[0]];
       await loadPolishSave(page, save, { random });
