@@ -302,7 +302,7 @@ for (const [orientation, viewport] of [
       await capture(page, "18-commute-intro");
       await game(page).getByRole("button", { name: /跳過/ }).click();
       await expect(game(page)).toContainText("B 級");
-      await expect(game(page)).toContainText("NT$1,000");
+      await expect(game(page)).toContainText("NT$3,000");
       await confirm(page);
       await expect
         .poll(async () => (await saved(page)).cash)
