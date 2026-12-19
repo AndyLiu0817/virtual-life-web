@@ -685,7 +685,7 @@ describe("戰後結算與地圖技", () => {
     );
     playIds(manual, "combo");
     expect(settleBattle(manual, () => 0.199)).toMatchObject({
-      cash: 1000,
+      cash: 3000,
       xp: 12,
       drops: [{ kind: "battle", id: "initiative" }],
       save: {
@@ -703,7 +703,7 @@ describe("戰後結算與地圖技", () => {
     );
     auto.auto();
     expect(settleBattle(auto, zero)).toMatchObject({
-      cash: 350,
+      cash: 1050,
       xp: 19,
       drops: [],
       save: { chenxi: { battles: { styleWins: 0 } } },
@@ -728,7 +728,7 @@ describe("戰後結算與地圖技", () => {
     });
     expect(lose("社會新鮮人", 0).save.cash).toBe(0);
     expect(lose("社工").penalty).toBe(0);
-    expect(lose("業務")).toMatchObject({ bonus: 1000, save: { cash: 1903 } });
+    expect(lose("業務")).toMatchObject({ bonus: 3000, save: { cash: 3903 } });
     const photo = battleWith(["combo"], { job: "攝影師", beast }, { hp: 1 });
     playIds(photo, "combo");
     expect(settleBattle(photo).xp).toBe(18);

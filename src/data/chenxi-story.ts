@@ -72,9 +72,9 @@ export const commuteRush = {
 };
 
 export const commuteRewards = {
-  S: { cash: 3000, fitness: 20, card: 1 },
-  A: { cash: 2000, fitness: 12, card: 0 },
-  B: { cash: 1000, fitness: 0, card: 0 },
+  S: { cash: 9000, fitness: 20, card: 1 },
+  A: { cash: 6000, fitness: 12, card: 0 },
+  B: { cash: 3000, fitness: 0, card: 0 },
   C: { cash: 0, fitness: 0, card: 0 },
   skip: "B",
   jobDouble: "電競選手",

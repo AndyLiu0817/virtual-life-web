@@ -61,6 +61,7 @@ describe("晨曦市事件", () => {
     );
   });
 
+  const cashAmounts = { good: [1800, 4800], bad: [-400, -1200] };
   for (const kind of ["good", "bad"] as const) {
     for (const reward of ["cash", "stat"] as const) {
       it.each([
@@ -84,11 +85,15 @@ describe("晨曦市事件", () => {
           kind,
           change: {
             amount:
-              chenxiEvent[reward][kind][edge] *
-              chenxiEvent.multiplier *
-              (kind === "good" ? 1 : -1),
+              reward === "cash"
+                ? cashAmounts[kind][edge]
+                : chenxiEvent.stat[kind][edge] *
+                  chenxiEvent.multiplier *
+                  (kind === "good" ? 1 : -1),
           },
         });
+        if (reward === "cash")
+          expect(save.cash - city.cash).toBe(cashAmounts[kind][edge]);
         expect(save.experience).toBe(city.experience + chenxiEvent.experience);
       });
     }

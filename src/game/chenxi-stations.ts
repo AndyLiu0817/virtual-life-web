@@ -1,6 +1,6 @@
 import { isBeastId } from "../data/beasts";
 import { districtAt } from "../data/chenxi-board";
-import { chenxiStation } from "../data/chenxi-economy";
+import { chenxiStation, playerTollMultiplier } from "../data/chenxi-economy";
 import {
   getParty,
   ownedBeasts,
@@ -19,8 +19,12 @@ export function stationedBeast(save: Save, tile: number) {
     : undefined;
 }
 
-export const stationToll = (save: Save, tile: number) =>
-  (stationedBeast(save, tile)?.level ?? 0) * chenxiStation.tollPerLevel;
+export function stationToll(save: Save, tile: number) {
+  const station = stationedBeast(save, tile);
+  if (!station) return 0;
+  const multiplier = station.owner === "player" ? playerTollMultiplier : 1;
+  return station.level * chenxiStation.tollPerLevel * multiplier;
+}
 
 export const stationValue = ({ level }: Pick<StoredBeast, "level">) =>
   level * chenxiStation.valuePerLevel;

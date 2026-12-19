@@ -32,7 +32,7 @@ describe("街區駐守", () => {
   it.each([1, 5, 30])("等級 %s 加成與身價", (level) => {
     const save = seed();
     save.chenxi.economy.lots[1].level = level;
-    expect(toll(save, 1)).toBe(16000 + level * chenxiStation.tollPerLevel);
+    expect(toll(save, 1)).toBe(48000 + level * 300);
     expect(stationValue({ level })).toBe(level * chenxiStation.valuePerLevel);
   });
 
