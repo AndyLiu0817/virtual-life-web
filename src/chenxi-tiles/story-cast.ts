@@ -40,6 +40,11 @@ export function storyPortrait(
     if (url) return { url };
     if (onStage) return onStage;
   }
+  return protagonistPortrait(vars);
+}
+
+export function protagonistPortrait(vars: ScriptVars): StoryPortrait {
+  const gender = vars.branches?.includes("female") ? "girl" : "boy";
   const art = jobArt(vars.job ?? "", gender, "stand");
   return {
     url: art.fallback ? loveCutout(`hero-${gender}`) : art.url,
