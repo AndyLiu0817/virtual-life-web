@@ -296,7 +296,7 @@ for (const viewport of [
           .getByRole("button", { name: "跳過（直接拿 B 級獎勵）" })
           .click();
         await expect(game).toContainText("B 級");
-        await expect(game).toContainText("NT$1,000");
+        await expect(game).toContainText("NT$3,000");
         await game.getByRole("button", { name: "確定" }).click();
         await expect(page.locator("#roll")).toBeEnabled();
         const after = await saved(page);

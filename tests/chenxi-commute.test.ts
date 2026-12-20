@@ -127,10 +127,11 @@ it("評等邊界與獎勵，職業加倍後才套用神祇，卡片張數固定"
       bloodType: "A",
     }),
   );
+  const cashByTier: Record<Tier, number> = { S: 9000, A: 6000, B: 3000, C: 0 };
   for (const tier of ["S", "A", "B", "C"] as Tier[]) {
     const result = settleCommute(city, tier, () => 0);
     const reward = commuteRewards[tier];
-    expect(result.save.cash - city.cash).toBe(reward.cash);
+    expect(result.save.cash - city.cash).toBe(cashByTier[tier]);
     expect(result.save.stats.fitness - city.stats.fitness).toBe(reward.fitness);
     expect(result.save.chenxi.hand).toHaveLength(
       city.chenxi.hand.length + reward.card,
@@ -144,9 +145,7 @@ it("評等邊界與獎勵，職業加倍後才套用神祇，卡片張數固定"
   };
   const reward = commuteRewards.S;
   const result = settleCommute(esports, "S", () => 0.2);
-  expect(result.cash).toBe(
-    boostActivityReward(esports, reward.cash * commuteRewards.jobMultiplier),
-  );
+  expect(result.cash).toBe(boostActivityReward(esports, 18000));
   expect(result.fitness).toBe(
     boostActivityReward(esports, reward.fitness * commuteRewards.jobMultiplier),
   );

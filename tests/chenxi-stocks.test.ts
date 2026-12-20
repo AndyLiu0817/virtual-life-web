@@ -285,9 +285,10 @@ test("影付費只以實際付款計分紅，駐守加成計入過路費", () =>
     "影付給你過路費 NT$1,005（大股東影分走 NT$101）。",
   );
   seed(save, { player: 510, shadow: 490 });
-  const full = landed(save, 4, 4000);
-  expect(full.save.cash + full.save.chenxi.shadow.cash).toBe(4000);
-  expect(full.notice).toBe("影付給你過路費 NT$4,000。");
+  const full = landed(save, 4, 12000);
+  expect(full.save.cash).toBe(12000);
+  expect(full.save.chenxi.shadow.cash).toBe(0);
+  expect(full.notice).toBe("影付給你過路費 NT$12,000。");
   seed(save, { player: 0, shadow: 510 });
   save.chenxi.economy.lots[4] = {
     id: "b21",
@@ -297,9 +298,23 @@ test("影付費只以實際付款計分紅，駐守加成計入過路費", () =>
     invested: 1000,
     xp: 0,
   };
-  expect(landed(save, 4, 4500).notice).toContain(
-    "過路費 NT$4,500（含駐守靈獸 NT$500）（大股東影分走 NT$450）",
+  const received = landed(save, 4, 13500);
+  expect(received.save.cash).toBe(12150);
+  expect(received.save.chenxi.shadow.cash).toBe(1350);
+  expect(received.notice).toContain(
+    "過路費 NT$13,500（含駐守靈獸 NT$1,500）（大股東影分走 NT$1,350）",
   );
+  save.cash = 13500;
+  save.chenxi.districts[4].owner = "shadow";
+  save.chenxi.economy.lots[4].owner = "shadow";
+  seed(save, { player: 510, shadow: 0 });
+  const paid = settleRivalToll(save, 4);
+  expect(paid).toMatchObject({
+    amount: 4500,
+    dividend: 450,
+    ownerIncome: 4050,
+  });
+  expect(paid.save.cash).toBe(9450);
 });
 
 test("抵過路費依市值及代碼順序，只賣必要股數，股票優先於街區及負債", () => {

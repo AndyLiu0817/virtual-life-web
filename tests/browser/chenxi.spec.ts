@@ -135,7 +135,7 @@ for (const [direction, viewport] of [
         .getByRole("dialog", { name: "職業與轉職", exact: true })
         .getByRole("button", { name: "知道了", exact: true })
         .click();
-      await expect(prompt(page)).toContainText("實習生・薪水 2,000 元");
+      await expect(prompt(page)).toContainText("實習生・薪水 6,000 元");
       await capture("05-salary");
       await page.getByRole("button", { name: "轉職", exact: true }).click();
       await page.getByRole("button", { name: "保全", exact: true }).click();
@@ -143,7 +143,7 @@ for (const [direction, viewport] of [
       await expect(page.locator(".hud-stage")).toHaveText("保全員");
       await expect
         .poll(async () => (await saved(page, debugSlot)).cash)
-        .toBe(202000);
+        .toBe(206000);
       expect(await saved(page)).toBeNull();
 
       await menu(page, "轉職樹");
@@ -399,12 +399,12 @@ test("剛好停在第 13 格發薪，下回合擲骰後才選路", async ({ page
   await load(page, { ...readyCity, boardTile: 10 });
   const routes = page.locator(".board-routes");
   await page.locator("#roll").click();
-  await expect(prompt(page)).toContainText("實習生・薪水 2,000 元");
+  await expect(prompt(page)).toContainText("實習生・薪水 6,000 元");
   await expect(routes).toBeHidden();
   await page.getByRole("button", { name: "不轉職、看升遷" }).click();
   await confirm(page);
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
-  expect((await saved(page)).cash).toBe(city.cash + 2000);
+  expect((await saved(page)).cash).toBe(city.cash + 6000);
   await expect(routes).toBeHidden();
   await page.locator("#roll").click();
   const main = routes.getByRole("button", { name: /^主環/ });
@@ -449,7 +449,7 @@ test("捷徑存檔重開後繼續往匯合格", async ({ page }) => {
   await expect(commute).toContainText("打卡衝刺");
   await expect(page.locator(".board-routes")).toBeHidden();
   await commute.getByRole("button", { name: /跳過/ }).click();
-  await expect(commute).toContainText("NT$1,000");
+  await expect(commute).toContainText("NT$3,000");
   await commute.getByRole("button", { name: "確定" }).click();
   await expect.poll(async () => (await saved(page)).boardTile).toBe(45);
   expect((await saved(page)).previousTile).toBe(55);
@@ -503,12 +503,12 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
   await expect(prompt(page)).toContainText("西町站");
   await page.getByRole("button", { name: "前往", exact: true }).click();
   await page.getByRole("button", { name: "走 2 格", exact: true }).click();
-  await expect(prompt(page)).toContainText("空服員・薪水 6,000 元");
+  await expect(prompt(page)).toContainText("空服員・薪水 18,000 元");
   await page.getByRole("button", { name: "不轉職、看升遷" }).click();
   await confirm(page);
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect(await saved(page)).toMatchObject({
-    cash: 76000,
+    cash: 88000,
     turn: 1,
     chenxi: { jobLevel: 2 },
   });
@@ -963,7 +963,7 @@ for (const [direction, viewport] of [
       await expect(battleResult(page).locator("dl > div")).toHaveText([
         "回合2",
         /結束時 HP\d+／122/,
-        "現金+2,100 元",
+        "現金+6,300 元",
         "靈獸經驗+22",
         "靈獸升級爍芯 升到 Lv2",
         "獲得戰鬥卡「暴擊」（D）",
@@ -974,7 +974,7 @@ for (const [direction, viewport] of [
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          cash: city.cash + 2100,
+          cash: city.cash + 6300,
           chenxi: {
             beast: { level: 2, xp: 2 },
             battles: { wins: 1, thugWins: 1, styleWins: 1 },
@@ -988,8 +988,8 @@ for (const [direction, viewport] of [
       await expect(battle).toHaveCount(0);
       const amount = page.locator(".hud-cash .hud-value");
       const delta = page.locator(".hud-cash .hud-delta");
-      await expect(amount).toHaveText("72,100 元");
-      await expect(delta).toHaveText("+2,100");
+      await expect(amount).toHaveText("76,300 元");
+      await expect(delta).toHaveText("+6,300");
       await expect(amount).toBeInViewport({ ratio: 1 });
       await expect(delta).toBeInViewport({ ratio: 1 });
       expect(
@@ -1051,7 +1051,7 @@ for (const [direction, viewport] of [
       await page.clock.runFor(1010);
       await page.clock.resume();
       await page.getByRole("button", { name: "自動結束" }).click();
-      await expect(battleResult(page)).toContainText("+1,470 元");
+      await expect(battleResult(page)).toContainText("+4,410 元");
       await finishBattle(page);
     });
 
@@ -1125,11 +1125,11 @@ for (const [direction, viewport] of [
       );
       await menu(page, "平常戰");
       await page.getByRole("button", { name: "自動戰鬥" }).click();
-      await expect(battleResult(page)).toContainText("+350 元");
+      await expect(battleResult(page)).toContainText("+1,050 元");
       await expect
         .poll(() => saved(page))
         .toMatchObject({
-          cash: city.cash + 350,
+          cash: city.cash + 1050,
           chenxi: {
             hand: [],
             beast: { xp: 8 },
@@ -1513,12 +1513,12 @@ for (const [scenario, hand, expectedHand] of [
     await expect(battle.locator(".battle-opponent .battle-hit")).toBeVisible();
     await page.clock.runFor(3000);
     const result = battleResult(page);
-    await expect(result).toContainText("+500 元");
+    await expect(result).toContainText("+1,500 元");
     await expect(battle.locator(".battle-log")).toHaveText("");
     await expect
       .poll(() => saved(page))
       .toMatchObject({
-        cash: city.cash + 500,
+        cash: city.cash + 1500,
         chenxi: {
           hand: expectedHand,
           hp: playerHp,

@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { districtTileIds } from "../src/data/chenxi-board";
 import { partyTuning } from "../src/data/beast-party";
 import { chenxiLifeEvents } from "../src/data/chenxi-life-events";
 import { stockIds } from "../src/data/chenxi-stocks";
@@ -101,7 +102,7 @@ it("派駐候選、免費換位、唯一隊員限制、傳說限制、頭目限�
   const swapped = stationBeast(stationed, 1, "b1");
   expect(swapped.chenxi.party).toEqual([station]);
   expect(swapped.chenxi.economy.lots[1].id).toBe("b1");
-  expect(toll(stationed, 1) - toll(save, 1)).toBe(900);
+  expect(toll(stationed, 1) - toll(save, 1)).toBe(2700);
   const transferred = withDistricts(swapped, { 1: shadowLand, 4: playerLand });
   expect(transferred.chenxi.economy.lots).toEqual({});
   expect(transferred.chenxi.economy.beastHouse.at(-1)).toEqual(
@@ -242,7 +243,13 @@ const statChanges = {
   3: { charm: 25, morality: 15 },
   4: { intellect: 20 },
 } as const;
-const cashChanges = { 5: 3000, 6: -4000, 7: 8000, 8: -6000, 9: 15000 } as const;
+const cashChanges = {
+  5: 9000,
+  6: -4000,
+  7: 24000,
+  8: -6000,
+  9: 45000,
+} as const;
 
 for (const side of ["player", "shadow"] as const) {
   const isPlayer = side === "player";
@@ -446,6 +453,23 @@ for (const side of ["player", "shadow"] as const) {
 }
 
 type SaveStats = ReturnType<typeof fixture>["stats"];
+
+it.each(["player", "shadow"] as const)(
+  "人生無常無空街區時，%s 領 30,000 元遺產",
+  (side) => {
+    const before = fixture();
+    before.chenxi.districts = Object.fromEntries(
+      districtTileIds.map((tile) => [tile, playerLand]),
+    );
+    const event = chenxiLifeEvents.find(({ no }) => no === 22)!;
+    const { save } = applyLifeEvent(before, event, side, () => 0)!;
+    expect(save.chenxi.districts).toEqual(before.chenxi.districts);
+    expect(save.cash - before.cash).toBe(side === "player" ? 30000 : 0);
+    expect(save.chenxi.shadow.cash - before.chenxi.shadow.cash).toBe(
+      side === "shadow" ? 30000 : 0,
+    );
+  },
+);
 
 it("重抽一次、護心獅、四維和資金下限、捷徑方向與股票下限", () => {
   const initial = fixture();

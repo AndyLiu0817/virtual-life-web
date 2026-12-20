@@ -258,8 +258,8 @@ describe("晨曦市棋盤", () => {
         { ...employed("創業家", 3), boardTile: 47 },
         steps,
       );
-      expect(move.reward).toBe(15000);
-      expect(move.save.cash).toBe(city.cash + 15000);
+      expect(move.reward).toBe(45000);
+      expect(move.save.cash).toBe(city.cash + 45000);
     }
   });
 
@@ -287,18 +287,21 @@ describe("晨曦市棋盤", () => {
 
 describe("晨曦市職業與街區", () => {
   it("按收入、職級與職業加成發薪，升遷機率與上下限正確", () => {
-    expect(salary(city)).toBe(2000);
-    expect(salary(employed("房仲", 3))).toBe(30000);
-    expect(salary(employed("助理", 3))).toBe(13200);
+    expect(salary(city)).toBe(6000);
+    expect(salary(employed("打工族"))).toBe(6000);
+    expect(salary(employed("保全"))).toBe(12000);
+    expect(salary(employed("空服員"))).toBe(18000);
+    expect(salary(employed("房仲", 3))).toBe(90000);
+    expect(salary(employed("助理", 3))).toBe(39600);
     const middle = employed("助理", 2);
-    expect(promotion(middle, 8800, () => 0.4999).save.chenxi.jobLevel).toBe(3);
-    expect(promotion(middle, 8800, () => 0.5).result).toBe("same");
-    expect(promotion(middle, 8800, () => 0.8).save.chenxi.jobLevel).toBe(1);
-    expect(promotion(city, 2000, () => 0.95).result).toBe("same");
+    expect(promotion(middle, 26400, () => 0.4999).save.chenxi.jobLevel).toBe(3);
+    expect(promotion(middle, 26400, () => 0.5).result).toBe("same");
+    expect(promotion(middle, 26400, () => 0.8).save.chenxi.jobLevel).toBe(1);
+    expect(promotion(city, 6000, () => 0.95).result).toBe("same");
     const top = employed("助理", 3);
     expect(promotion(top, salary(top), () => 0.2)).toMatchObject({
       result: "bonus",
-      save: { cash: 213200 },
+      save: { cash: 239600 },
     });
   });
 
@@ -357,7 +360,7 @@ describe("晨曦市職業與街區", () => {
       invested: 20000,
       level: 1,
     });
-    expect(toll(bought, 1)).toBe(4000);
+    expect(toll(bought, 1)).toBe(12000);
     expect(
       propertyCost(
         { ...bought, chenxi: { ...bought.chenxi, job: "工程助理" } },
@@ -369,12 +372,12 @@ describe("晨曦市職業與街區", () => {
       invested: 36000,
       level: 2,
     });
-    expect(toll(upgraded, 1)).toBe(14400);
+    expect(toll(upgraded, 1)).toBe(43200);
     const top = invest(invest(invest(upgraded, 1), 4), 7);
     expect(invest(top, 1)).toBe(top);
-    expect(toll(top, 1)).toBe(83200);
-    expect(toll(top, 1, "律師", "房仲")).toBe(62400);
-    expect(toll(top, 1, "倉管")).toBe(91520);
+    expect(toll(top, 1)).toBe(249600);
+    expect(toll(top, 1, "律師", "房仲")).toBe(187200);
+    expect(toll(top, 1, "倉管")).toBe(274560);
     const opponent = { owner: "shadow", level: 2, invested: 36000 } as const;
     expect(forcedPurchase(opponent, "player", 72000, true)).toEqual({
       property: opponent,
@@ -400,9 +403,9 @@ describe("晨曦市職業與街區", () => {
     expect(debt.chenxi.districts).toEqual({});
     expect(debt.chenxi.debt).toBe(5000);
     expect(paySalary(debt)).toMatchObject({
-      repaid: 2000,
-      received: 0,
-      save: { chenxi: { debt: 3000 } },
+      repaid: 5000,
+      received: 1000,
+      save: { chenxi: { debt: 0 } },
     });
     expect(
       paySalary({
@@ -411,7 +414,7 @@ describe("晨曦市職業與街區", () => {
       }),
     ).toMatchObject({
       repaid: 1200,
-      received: 9000,
+      received: 29000,
       save: { chenxi: { debt: 0 } },
     });
   });

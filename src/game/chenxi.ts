@@ -25,8 +25,10 @@ import {
   freshman,
   jobByName,
   jobStatThreshold,
+  salaryBase,
   type ChenxiJob,
 } from "../data/chenxi-jobs";
+import { playerTollMultiplier } from "../data/chenxi-economy";
 import { chenxiTileLabels } from "../data/junior";
 import { walkStep } from "./board";
 import { activeDeity, changeValue, nextDeity } from "./deities";
@@ -143,7 +145,7 @@ export function changeJob(save: Save, job: ChenxiJob): Save {
 export function salary(save: Save) {
   const { job, jobLevel } = save.chenxi;
   return Math.round(
-    jobByName(job).income * jobLevel * 2000 * (job === "助理" ? 1.1 : 1),
+    jobByName(job).income * jobLevel * salaryBase * (job === "助理" ? 1.1 : 1),
   );
 }
 
@@ -261,15 +263,15 @@ export function toll(
   ownerJob ??= property.owner === "player" ? save.chenxi.job : undefined;
   payerJob ??= property.owner !== "player" ? save.chenxi.job : undefined;
   const ownerBonus = ownerJob === "律師" ? 1.5 : ownerJob === "倉管" ? 1.1 : 1;
-  return (
-    Math.round(
-      property.invested *
-        [0.2, 0.4, 0.8][property.level - 1] *
-        (monopoly ? 2 : 1) *
-        ownerBonus *
-        (payerJob === "房仲" ? 0.5 : 1),
-    ) + stationToll(save, tile)
+  const districtToll = Math.round(
+    property.invested *
+      [0.2, 0.4, 0.8][property.level - 1] *
+      (monopoly ? 2 : 1) *
+      ownerBonus *
+      (payerJob === "房仲" ? 0.5 : 1),
   );
+  const multiplier = property.owner === "player" ? playerTollMultiplier : 1;
+  return districtToll * multiplier + stationToll(save, tile);
 }
 
 export function sellStockForToll(save: Save, amount: number): Save {

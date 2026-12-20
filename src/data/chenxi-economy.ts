@@ -3,7 +3,7 @@ import { cardPrices } from "./card-grades";
 export const chenxiEvent = {
   deityChance: 0.15, // 沿用第一版
   multiplier: 2, // 暫定：晨曦市事件金額、四維倍率
-  cash: { good: [300, 800], bad: [200, 600] }, // 暫定
+  cash: { good: [900, 2400], bad: [200, 600] }, // 暫定
   stat: { good: [10, 20], bad: [8, 15] }, // 暫定
   experience: 5, // 暫定
   jobBonus: 5, // 暫定
@@ -59,6 +59,8 @@ export const shopRules = {
   autoEquipHigher: true, // 暫定：購買後自動換上更高級的主角裝備
   // 暫定：每訪獨立洗牌、同一批卡片不重複，只收購閒置裝備。
 } as const;
+export const playerTollMultiplier = 3;
+
 export const chenxiStation = {
   tollPerLevel: 100,
   valuePerLevel: 1000,

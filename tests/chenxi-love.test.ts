@@ -100,7 +100,7 @@ it("每回合薪水採對象薪水，經過起點提升四維且保留上限", (
     [...new Set(Object.values(partners).map(({ salary }) => salary))].sort(
       (a, b) => a - b,
     ),
-  ).toEqual([800, 1500, 2500, 4000]);
+  ).toEqual([2400, 4500, 7500, 12000]);
   const before = { ...city, boardTile: 47, previousTile: 46 };
   expect(chenxiStep(before, 2).save.stats).toEqual(before.stats);
   const move = chenxiStep({ ...before, spouse: id }, 2);

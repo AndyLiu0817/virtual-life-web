@@ -19,7 +19,7 @@ import { mintBeast } from "./beast-party";
 import { beastStats } from "../data/beasts";
 import { battleTuning } from "../data/battle-tuning";
 import { chenxiBoard, districtAt, districtLabel } from "../data/chenxi-board";
-import { jobByName } from "../data/chenxi-jobs";
+import { jobByName, salaryBase } from "../data/chenxi-jobs";
 import { chenxiMainline } from "../data/chenxi-mainline";
 import * as script from "../data/chenxi-mainline-script";
 import { chenxiMoney } from "../data/chenxi-story";
@@ -256,7 +256,7 @@ function districtLanding(
 function jobLanding(save: Save, random: () => number) {
   const { shadow } = save.chenxi;
   const baseGross = Math.round(
-    jobByName(shadow.job).income * shadow.jobLevel * 2000,
+    jobByName(shadow.job).income * shadow.jobLevel * salaryBase,
   );
   const gross =
     baseGross * (shadow.doubleSalary ? lifeEventTuning.salaryMultiplier : 1);

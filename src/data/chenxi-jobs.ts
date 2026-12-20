@@ -26,6 +26,7 @@ export interface ChenxiJob {
 
 type JobListing = Omit<ChenxiJob, "attack" | "defense" | "specials">;
 
+export const salaryBase = 6000;
 export const freshman = "社會新鮮人";
 export const fallbackJob = "打工族";
 export const tier1StatThreshold = 250;

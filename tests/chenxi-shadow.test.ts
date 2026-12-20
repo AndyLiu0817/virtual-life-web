@@ -106,7 +106,7 @@ it("依職業算過路費，現金不足先賣較便宜的街區，付清現有�
     { job: "房仲" },
   );
   save.chenxi.job = "律師";
-  expect(toll(save, 4, undefined, "房仲")).toBe(24000);
+  expect(toll(save, 4, undefined, "房仲")).toBe(72000);
   const result = shadowTurn(save, [1, 1], () => 0)!;
   expect(result.save.cash - save.cash).toBe(4000);
   expect(result.save.chenxi.debt).toBe(0);
@@ -119,35 +119,35 @@ it("依職業算過路費，現金不足先賣較便宜的街區，付清現有�
   });
   expect(
     Object.keys(shadowTurn(smaller, [1, 1])!.save.chenxi.districts),
-  ).toEqual(["1", "4"]);
+  ).toEqual(["4"]);
 });
 
 it("每回合一次強制收購，支付玩家並保留等級", () => {
-  const save = seed(2, 66000, { 4: property("player", 20000, 2) });
+  const save = seed(2, 74000, { 4: property("player", 20000, 2) });
   const result = shadowTurn(save, [1, 1], () => 0.49)!;
   expect(result.buyout?.price).toBe(40000);
-  expect(result.save.cash - save.cash).toBe(48000);
+  expect(result.save.cash - save.cash).toBe(64000);
   expect(result.save.chenxi.districts[4]).toEqual(property("shadow", 40000, 2));
   expect(shadowTurn(save, [1, 1], () => 0.5)?.buyout).toBeUndefined();
   expect(
-    shadowTurn(seed(2, 57999, save.chenxi.districts), [1, 1], () => 0)?.buyout,
+    shadowTurn(seed(2, 73999, save.chenxi.districts), [1, 1], () => 0)?.buyout,
   ).toBeUndefined();
 });
 
 it("領薪、升降級與轉職", () => {
   const save = seed(0);
   expect(shadowTurn(save, [1, 1], () => 0)?.save.chenxi.shadow).toMatchObject({
-    cash: 42000,
+    cash: 46000,
     jobLevel: 2,
   });
   expect(
     shadowTurn(withShadow(save, { jobLevel: 2 }), [1, 1], () => 0.9)?.save
       .chenxi.shadow,
-  ).toMatchObject({ cash: 44000, jobLevel: 1 });
+  ).toMatchObject({ cash: 52000, jobLevel: 1 });
   expect(
     shadowTurn(withShadow(save, { jobLevel: 3 }), [1, 1], () => 0)?.save.chenxi
       .shadow,
-  ).toMatchObject({ cash: 52000, jobLevel: 1, job: "保全" });
+  ).toMatchObject({ cash: 76000, jobLevel: 1, job: "保全" });
 });
 
 it("玩家的科系不會提高影的升職機率", () => {
@@ -195,7 +195,7 @@ it("覺醒後派駐自有街區，收購時玩家靈獸回家", () => {
     },
   };
   const bought = shadowTurn(ready, [1, 1], () => 0)!;
-  expect(bought.save.cash - save.cash).toBe(4400 + 40000);
+  expect(bought.save.cash - save.cash).toBe(13200 + 40000);
   expect(bought.save.chenxi.economy.lots[tile]).toMatchObject({
     owner: "shadow",
     id: "b22",
