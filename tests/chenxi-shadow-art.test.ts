@@ -50,7 +50,7 @@ test("晨曦市預載全部 20 張影棋子 WebP，各姿勢維持原尺寸", as
     expect(dimensions(`${folder}/${file}`)).toEqual([104, 192]);
 });
 
-test("六張立繪有可用網址並維持原尺寸，缺檔回傳 undefined", () => {
+test("六張全身立繪有可用網址及正確尺寸，缺檔回傳 undefined", () => {
   const expressions = [
     "calm",
     "mock",
@@ -62,7 +62,7 @@ test("六張立繪有可用網址並維持原尺寸，缺檔回傳 undefined", (
   for (const expression of expressions) {
     const path = `chenxi-tiles/shadow-art/shadow-${expression}.webp`;
     expect(shadowPortrait(expression)).toBe(`/src/${path}`);
-    expect(dimensions(path)).toEqual([256, 492]);
+    expect(dimensions(path)).toEqual([720, 1280]);
   }
   expect(shadowPortrait("missing" as ShadowExpression)).toBeUndefined();
 });
