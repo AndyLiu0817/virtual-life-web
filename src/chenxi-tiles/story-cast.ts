@@ -8,7 +8,7 @@ import { shadowExpression, shadowPortrait } from "./shadow-art";
 
 export type StoryPortrait = {
   url: string;
-  kind?: "cutout" | "partner" | "hunter";
+  kind: "cutout" | "partner" | "hunter" | "fullbody";
 };
 type ScriptLine = ReturnType<typeof expandScript>[number];
 
@@ -33,11 +33,11 @@ export function storyPortrait(
   }
   if (!line.protagonist) {
     if (line.who === "旁白" && line.text.includes("阿公"))
-      return { url: grandpa, kind: "cutout" };
+      return { url: grandpa, kind: "fullbody" };
     const url = line.shadow
       ? shadowPortrait(shadowExpression(vars.awakened, line.expression))
       : npcPortrait(line.who);
-    if (url) return { url };
+    if (url) return { url, kind: "fullbody" };
     if (onStage) return onStage;
   }
   return protagonistPortrait(vars);

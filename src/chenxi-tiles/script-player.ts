@@ -356,6 +356,7 @@ export async function playScript(
     image.className = "chenxi-script-portrait";
     if (kind === "cutout" || kind === "partner") image.dataset.cutout = "true";
     if (kind === "partner") image.dataset.partner = "true";
+    if (kind === "fullbody") image.dataset.fullbody = "true";
     image.setAttribute("aria-hidden", "true");
     image.dataset.visible = "true";
     image.onerror = () => {

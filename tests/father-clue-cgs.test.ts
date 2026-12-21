@@ -32,7 +32,7 @@ dbd3182922bb357283651bcd639d9d40  art/story/cg_dream2_male_1280.jpg
 80bb71d4827e75c63972a58936c7b99d  art/story/cg_dream3_female_portrait.jpg
 7a0cd097d89ec6dc3983f0c5d8c43076  art/story/cg_dream3_male_1280.jpg
 8ab2cecc68334f6dd133788b0b0804b9  art/story/cg_dream3_male_portrait.jpg
-04a3e0f366913e2218d3bcf40519f46e  src/chenxi-tiles/npc-art/ayuan.webp
+d9fc6421a0cfadb1d32a31ca25155ac0  src/chenxi-tiles/npc-art/ayuan.webp
 `.trim();
 
 test("核可素材的 MD5、影像格式、尺寸與透明度符合規格", () => {
@@ -42,7 +42,7 @@ test("核可素材的 MD5、影像格式、尺寸與透明度符合規格", () =
     const bytes = readFileSync(new URL(`../${file}`, import.meta.url));
     expect(createHash("md5").update(bytes).digest("hex"), file).toBe(md5);
     if (file.endsWith(".webp"))
-      expect(transparentWebpSize(bytes, "VP8L"), file).toEqual([256, 492]);
+      expect(transparentWebpSize(bytes, "VP8X"), file).toEqual([720, 1280]);
     else
       expect(jpegSize(bytes), file).toEqual(
         file.endsWith("_portrait.jpg") ? [720, 1280] : [1280, 720],

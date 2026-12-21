@@ -27,15 +27,11 @@ const items = [
   "beastFeast",
 ];
 
-function expectWebp(
-  path: string,
-  height: number,
-  codec: "VP8X" | "VP8L" = "VP8X",
-) {
+function expectWebp(path: string, width: number, height: number) {
   const webp = readFileSync(
     new URL(`../src/chenxi-tiles/${path}`, import.meta.url),
   );
-  expect(transparentWebpSize(webp, codec)).toEqual([256, height]);
+  expect(transparentWebpSize(webp, "VP8X")).toEqual([width, height]);
 }
 
 test.each(gear)("有對應圖示：%s Lv%s", (type, level) => {
@@ -66,7 +62,7 @@ test.each(items)("對應透明道具圖示：%s", (id) => {
   expect(itemIcon(id)).toBe(
     `<img class="chenxi-gear-icon" src="${url}" alt="" width="48" height="48" decoding="async">`,
   );
-  expectWebp(path, 256);
+  expectWebp(path, 256, 256);
 });
 
 test("沒有對應圖示的道具退回純文字", () => {
@@ -78,15 +74,18 @@ test.each([
   ["蔡伯", "caibo"],
   ["老林", "laolin"],
   ["阿源伯", "ayuan"],
+  ["攤販", "vendor"],
+  ["黑幫手下甲", "gang_a"],
+  ["黑幫手下乙", "gang_b"],
 ])("對應透明 NPC 立繪：%s", (who, id) => {
   const path = `npc-art/${id}.webp`;
   expect(npcPortrait(who)).toBe(`/src/chenxi-tiles/${path}`);
-  expectWebp(path, 492, id === "ayuan" ? "VP8L" : "VP8X");
+  expectWebp(path, 720, 1280);
 });
 
 test("道具店店員立繪有網址並維持原尺寸和透明度", () => {
   expect(shopClerkPortrait()).toBe("/src/chenxi-tiles/npc-art/shop-clerk.webp");
-  expectWebp("npc-art/shop-clerk.webp", 492);
+  expectWebp("npc-art/shop-clerk.webp", 256, 492);
 });
 
 test.each(["影", "旁白", undefined])("沒有 NPC 立繪：%s", (who) => {

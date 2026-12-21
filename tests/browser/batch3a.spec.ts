@@ -354,6 +354,7 @@ for (const viewport of [
           if (index === 0) {
             const father = scene.locator(".event-npc");
             await expect(father).toHaveAttribute("src", /father_stand\.webp/);
+            await expect(father).toHaveCSS("object-fit", "contain");
             await fit(page, father);
             await capture(page, `father-${gender}`);
             await button(dialog(page), "下一頁").click();
@@ -388,7 +389,8 @@ for (const viewport of [
               "src",
               new RegExp(`/${id}\\.webp`),
             );
-            await expect(main).toBeVisible();
+            await expect(main).toHaveCSS("object-fit", "contain");
+            await fit(page, main);
           } else await expect(main).toHaveCount(0);
           const extra = scene.locator(".story-secondary");
           if (second) {
@@ -397,6 +399,8 @@ for (const viewport of [
               new RegExp(`/${second}\\.webp`),
             );
             await expect(extra).toHaveCSS("opacity", "0.75");
+            await expect(extra).toHaveCSS("object-fit", "contain");
+            await fit(page, extra);
           } else await expect(extra).toHaveCount(0);
           await fit(page, button(dialog(page), "繼續"));
           await capture(page, `${fragment.id}-${gender}`);
