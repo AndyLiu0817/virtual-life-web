@@ -63,12 +63,21 @@ async function jump(page: Page, tile: number) {
   }, tile);
 }
 
-async function expectImage(image: Locator, path: RegExp) {
+async function expectImage(
+  image: Locator,
+  path: RegExp,
+  size: readonly [width: number, height: number],
+) {
   await expect(image).toBeVisible();
   await expect(image).toHaveAttribute("src", path);
   await expect
-    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
-    .toBe(256);
+    .poll(() =>
+      image.evaluate((img: HTMLImageElement) => [
+        img.naturalWidth,
+        img.naturalHeight,
+      ]),
+    )
+    .toEqual(size);
 }
 
 async function expectNoOverflow(dialog: Locator) {
@@ -97,7 +106,11 @@ async function expectRecoveryIcons(dialog: Locator) {
   for (const [name, id] of recovery) {
     const row = rows.filter({ hasText: name });
     const image = row.locator(icons);
-    await expectImage(image, new RegExp(`/gear-icons/${id}\\.webp$`));
+    await expectImage(
+      image,
+      new RegExp(`/gear-icons/${id}\\.webp$`),
+      [256, 256],
+    );
     await expect
       .poll(() =>
         row.evaluate((el) => {
@@ -236,6 +249,7 @@ for (const viewport of [
             await expectImage(
               dialog.locator(visiblePortrait),
               new RegExp(`/npc-art/${id}\\.webp$`),
+              [720, 1280],
             );
             await next.click({ trial: true });
             await skip.click({ trial: true });
@@ -296,6 +310,7 @@ for (const viewport of [
             await expectImage(
               dialog.locator(visiblePortrait),
               /\/npc-art\/ayuan\.webp$/,
+              [720, 1280],
             );
           }
           await skip.click();
@@ -309,7 +324,7 @@ for (const viewport of [
       await load(page);
       const shop = await openShop(page);
       const clerk = shop.locator(".chenxi-shop-clerk");
-      await expectImage(clerk, /\/npc-art\/shop-clerk\.webp$/);
+      await expectImage(clerk, /\/npc-art\/shop-clerk\.webp$/, [256, 492]);
       await expect(clerk).toHaveAttribute("aria-hidden", "true");
       await expect
         .poll(() =>
@@ -351,6 +366,7 @@ for (const viewport of [
       await expectImage(
         shop.locator(icons).first(),
         /\/gear-icons\/weapon-1\.webp$/,
+        [256, 256],
       );
       await capture(shop, "06-shop-gear");
 
