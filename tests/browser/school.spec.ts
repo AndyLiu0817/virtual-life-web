@@ -187,7 +187,7 @@ for (const viewport of [landscape, portrait]) {
           );
         const overview = page.locator("#overview");
         if ((await overview.getAttribute("aria-pressed")) === "false") {
-          await page.locator(".hud-avatar-mobile").click();
+          await page.locator(".hud-avatar-compact").click();
           await overview.click();
         }
         await capture(page, `step-8h-${stage}-overview-${direction}`);
@@ -215,7 +215,7 @@ for (const viewport of [landscape, portrait]) {
             page.getByRole("heading", { name: `${name}棋盤` }),
           ).toHaveText(`${name}棋盤`);
           if ((await overview.getAttribute("aria-pressed")) === "false") {
-            await page.locator(".hud-avatar-mobile").click();
+            await page.locator(".hud-avatar-compact").click();
             await overview.click();
           }
           await expect(page.locator(".path-debug text")).toHaveCount(
@@ -564,12 +564,12 @@ for (const [viewport, gender] of [
     await seed(page, { ...schoolSave("university"), gender });
     const avatar = page.locator(
       viewport === portrait
-        ? ".hud-avatar-mobile .hud-hero"
+        ? ".hud-avatar-compact .hud-hero"
         : ".hud-avatar-desktop .hud-hero",
     );
     await expect(avatar).toHaveAttribute(
       "src",
-      new RegExp(`avatar-${gender}-uni-256`),
+      new RegExp(`avatar-${gender}-uni-${viewport === portrait ? 128 : 256}`),
     );
     await expect(avatar).toBeVisible();
     await capture(
@@ -715,7 +715,7 @@ for (const [stage, viewport] of [
     );
     const overview = page.locator("#overview");
     if (direction === "portrait") {
-      await page.locator(".hud-avatar-mobile").click();
+      await page.locator(".hud-avatar-compact").click();
       await overview.click();
     }
     const world = page.locator(".board-world");

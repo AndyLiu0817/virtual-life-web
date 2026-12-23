@@ -57,3 +57,6 @@ export const battleTuning = {
 
 export const maxHp = (fitness: number) =>
   battleTuning.baseHp + Math.floor(fitness / battleTuning.fitnessPerHp);
+
+export const battleSpeeds = [1, 2, 3] as const;
+export type BattleSpeed = (typeof battleSpeeds)[number];

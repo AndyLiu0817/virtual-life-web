@@ -1,5 +1,5 @@
 import { openAudioDialog } from "./audio";
-import { changeText, sceneArt } from "./event-view";
+import { bindStoryArtFallback, changeText, sceneArt } from "./event-view";
 import {
   chooseClub,
   clubChoice,
@@ -19,10 +19,13 @@ import "./activity-view.css";
 interface Choice {
   name: string;
   detail?: string;
+  disabled?: boolean;
 }
 
 interface ActivityScene {
   art: string;
+  tone?: string;
+  fallbackArt?: string;
   speaker: string;
   title: string;
   text?: string;
@@ -38,7 +41,7 @@ export function activityPrompt(
 ) {
   const choices = scene.choices ?? [{ name: "確定" }];
   dialog.innerHTML = `<form method="dialog" class="${scene.choiceLayout === "club-event" ? "club-event-form" : ""}">
-    <div class="event-stage" data-tone="scene">${scene.art}</div>
+    <div class="event-stage" data-tone="${scene.tone ?? "scene"}">${scene.art}</div>
     <section class="event-copy">
       <p class="event-label">${scene.speaker}</p>
       <h2 id="activity-title" tabindex="-1">${scene.title}</h2>
@@ -48,15 +51,19 @@ export function activityPrompt(
         ${choices
           .map(
             (
-              { name, detail },
+              { name, detail, disabled },
               i,
             ) => `<button class="${scene.choiceLayout ? "activity-option" : "action"}" type="submit" value="${i}"
-          ${i === scene.defaultChoice ? "autofocus" : ""}><strong>${name}</strong>${detail ? `<span>${detail}</span>` : ""}</button>`,
+          ${disabled ? "disabled" : ""} ${i === scene.defaultChoice ? "autofocus" : ""}><strong>${name}</strong>${detail ? `<span>${detail}</span>` : ""}</button>`,
           )
           .join("")}
       </div>
     </section>
   </form>`;
+  bindStoryArtFallback(
+    dialog.querySelector(".event-stage")!,
+    scene.fallbackArt,
+  );
   dialog.oncancel = (event) => event.preventDefault();
   const result = new Promise<number>((resolve) => {
     dialog.onclose = () => {

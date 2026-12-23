@@ -4,7 +4,7 @@ import {
   type DeityId,
   type ValueChange,
 } from "./game/deities";
-import type { EventOutcome } from "./game/events";
+import type { EventOutcome, Story } from "./game/events";
 import { STAT_LABELS } from "./game/opening";
 import type { Save } from "./game/saves";
 
@@ -55,6 +55,49 @@ export function sceneArt(scene: string, role?: string) {
   return `<img class="event-background" src="${background}" alt="">${npc ? `<img class="event-npc" src="${npc}" alt="">` : ""}`;
 }
 
+export interface StoryPresentation {
+  tone: string;
+  art: string;
+  fallbackArt?: string;
+  title: string;
+  text: string;
+}
+
+export async function storyPresentation(
+  story: Story,
+  gender: Save["gender"],
+): Promise<StoryPresentation> {
+  const stage = story.id.split("-")[0];
+  const suffix = gender === "boy" ? "m" : "f";
+  const loadIllustration =
+    eventIllustrations[`../art/events/${stage}/${story.id}_${suffix}.webp`];
+  const illustration = await loadIllustration?.().catch(() => undefined);
+  const tone = illustration ? "illustrated" : "scene";
+  const art = illustration
+    ? `<img class="event-illustration" src="${illustration}" alt="">`
+    : sceneArt(story.scene, story.npc);
+  return {
+    tone,
+    art,
+    fallbackArt: illustration ? sceneArt(story.scene, story.npc) : undefined,
+    title: story.title,
+    text: story.text,
+  };
+}
+
+export function bindStoryArtFallback(stage: HTMLElement, fallbackArt?: string) {
+  if (!fallbackArt) return;
+  const image = stage.querySelector<HTMLImageElement>(".event-illustration");
+  if (!image) return;
+  const fallback = () => {
+    if (!stage.contains(image)) return;
+    stage.dataset.tone = "scene";
+    stage.innerHTML = fallbackArt;
+  };
+  image.addEventListener("error", fallback, { once: true });
+  if (image.complete && !image.naturalWidth) fallback();
+}
+
 export async function eventPresentation(
   outcome: EventOutcome,
   gender: Save["gender"],
@@ -76,20 +119,11 @@ export async function eventPresentation(
     };
   }
 
-  const { story } = outcome;
-  const stage = story.id.split("-")[0];
-  const suffix = gender === "boy" ? "m" : "f";
-  const loadIllustration =
-    eventIllustrations[`../art/events/${stage}/${story.id}_${suffix}.webp`];
-  const illustration = await loadIllustration?.().catch(() => undefined);
-  const tone = illustration ? "illustrated" : "scene";
-  const art = illustration
-    ? `<img class="event-illustration" src="${illustration}" alt="">`
-    : sceneArt(story.scene, story.npc);
+  const story = outcome.story;
+  const presentation = await storyPresentation(story, gender);
   if (outcome.kind === "protected") {
     return {
-      tone,
-      art,
+      ...presentation,
       label: "護心獅",
       title: "無事發生",
       text: "護心獅打了個哈欠，順手把今天的小倒楣吹走了。",
@@ -98,8 +132,7 @@ export async function eventPresentation(
   }
   if (outcome.kind === "card") {
     return {
-      tone,
-      art,
+      ...presentation,
       label: "收集卡",
       title: story.title,
       text: story.text,
@@ -107,11 +140,17 @@ export async function eventPresentation(
     };
   }
   return {
-    tone,
-    art,
+    ...presentation,
     label: outcome.kind === "good" ? "好事" : "壞事",
     title: story.title,
-    text: story.text,
-    result: `${changeText(outcome.change)} ・ ${experienceText}`,
+    text: "changes" in outcome ? outcome.text : story.text,
+    result: [
+      ...("changes" in outcome
+        ? outcome.changes.map(changeText)
+        : "change" in outcome
+          ? [changeText(outcome.change)]
+          : []),
+      experienceText,
+    ].join(" ・ "),
   };
 }

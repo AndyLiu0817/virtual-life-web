@@ -11,7 +11,7 @@ function watchRemoval(root: Element, stop: () => void) {
   observer.observe(root.ownerDocument, { childList: true, subtree: true });
 }
 
-export function effectMotion(root: Element, onStop?: () => void) {
+export function effectMotion(root: Element, onStop?: () => void, speed = 1) {
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   const animations = new Set<Animation>();
   let timer: number | undefined;
@@ -51,7 +51,7 @@ export function effectMotion(root: Element, onStop?: () => void) {
     stop,
     expire(ms: number) {
       window.clearTimeout(timer);
-      timer = window.setTimeout(stop, ms);
+      timer = window.setTimeout(stop, ms / speed);
     },
     play(
       element: Element,
@@ -60,6 +60,7 @@ export function effectMotion(root: Element, onStop?: () => void) {
     ) {
       if (!this.active || !element.animate) return;
       const animation = element.animate(frames, options);
+      animation.playbackRate = speed;
       animations.add(animation);
       const forget = () => animations.delete(animation);
       const retain =

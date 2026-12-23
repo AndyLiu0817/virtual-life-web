@@ -1,3 +1,8 @@
+import {
+  battlePause,
+  nextBattleSpeed,
+  playbackControls,
+} from "./battle-playback";
 import shadowStand from "../art/battle/ying/ying_battle_stand_facing_right.webp";
 import { gradeBadge } from "./card-grade-view";
 import { mapCardFace } from "./map-card-face";
@@ -47,7 +52,7 @@ import {
   removeFailedCardImage,
   shortEffects,
 } from "./battle-card-face";
-import { battleTimerEnabled } from "./battle-settings";
+import { battleSpeed, battleTimerEnabled } from "./battle-settings";
 import "./battle-view.css";
 import "./battle-motion.css";
 import {
@@ -225,6 +230,9 @@ function renderBattle(
   const opponentLabel = owner ? `${enemyName}・${owner}` : enemyName;
   const dialog = modal(parent, opponentLabel, true);
   dialog.classList.add("battle-session");
+  let speed = battleSpeed();
+  dialog.dataset.battleSpeed = String(speed);
+  let playback: AbortController | undefined;
   const selected = new Set<number>();
 
   let roundLog: string[] = [];
@@ -247,7 +255,14 @@ function renderBattle(
     for (const effect of effects) effect.stop();
     effects.clear();
   }
-  dialog.addEventListener("close", clearEffects, { once: true });
+  dialog.addEventListener(
+    "close",
+    () => {
+      playback?.abort();
+      clearEffects();
+    },
+    { once: true },
+  );
   if (!automatic) void battleFx.preload();
   let displayedHealth: BattleHealth = battle;
   let recentCard: number | undefined;
@@ -404,7 +419,7 @@ function renderBattle(
           <div class="battle-log" role="status">${roundLog.map((line, index) => `<div ${index === lastResonance ? "data-resonance" : ""}>${line}</div>`).join("")}</div>
         </section>
         ${
-          showResult || automatic || !playable
+          showResult || automatic || (!playable && !playback)
             ? ""
             : `<section class="battle-controls" aria-label="戰鬥操作">
           <section aria-label="手牌" class="battle-deck">
@@ -425,6 +440,7 @@ function renderBattle(
               .join("")}</div>
           </section>
           <div class="battle-actions">
+            ${playbackControls(speed, !!playback)}
             <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : '<span class="battle-card-play-icon" aria-hidden="true"></span>出牌'}</button>
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
             <div class="battle-combo" aria-live="polite" aria-atomic="true" ${twoCardChain ? "data-chain" : ""} ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${!specialReady && !twoCardChain && blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
@@ -473,6 +489,9 @@ function renderBattle(
       }
       window.clearTimeout(cueTimer);
       animating = true;
+      const motion = new AbortController();
+      playback = motion;
+      dialog.setAttribute("data-playing", "");
       const resolvedLog = roundLog;
       roundLog = [];
       displayedHealth = before;
@@ -482,8 +501,7 @@ function renderBattle(
         opponent: dialog.querySelector<HTMLElement>(".battle-opponent")!,
         ally: dialog.querySelector<HTMLElement>(".battle-ally"),
       };
-      const pause = (ms: number) =>
-        new Promise<void>((done) => window.setTimeout(done, ms));
+      const pause = (ms: number) => battlePause(ms, speed, motion.signal);
       const pose = (actor: Actor, frame: Pose) => {
         actors[actor]!.dataset.pose = frame;
       };
@@ -537,8 +555,8 @@ function renderBattle(
       };
 
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      for (const step of steps) {
-        if (!dialog.open) return;
+      round: for (const step of steps) {
+        if (motion.signal.aborted || !dialog.open) break;
         if (!("actor" in step)) {
           const gained = step.health.hp - displayedHealth.hp;
           updateHealth(step.health);
@@ -590,7 +608,7 @@ function renderBattle(
           });
         }
         await pause(specialFx ? 1000 : 290);
-        if (!dialog.open) return;
+        if (motion.signal.aborted || !dialog.open) break;
         pose(actor, "attack");
         if (!hits.length) {
           const direction =
@@ -614,9 +632,11 @@ function renderBattle(
             }
           }
           await pause((reflected ? 210 : 270) / hits.length);
+          if (motion.signal.aborted || !dialog.open) break round;
           if (index < hits.length - 1) {
             reset();
             await pause(45);
+            if (motion.signal.aborted || !dialog.open) break round;
             pose(actor, "attack");
           }
         }
@@ -626,6 +646,17 @@ function renderBattle(
         }
         reset();
         await pause(90);
+      }
+      playback = undefined;
+      dialog.removeAttribute("data-playing");
+      if (motion.signal.aborted) {
+        reset();
+        clearEffects();
+        updateHealth(battle);
+        const skip = dialog.querySelector<HTMLButtonElement>(
+          '[data-playback="skip"]',
+        );
+        if (skip) skip.disabled = true;
       }
       if (!dialog.open) return;
       roundLog = resolvedLog;
@@ -659,20 +690,23 @@ function renderBattle(
           roundLog = [];
           if (result) {
             if (!dialog.querySelector(".battle-outcome")) render();
-            cueTimer = window.setTimeout(() => {
-              showResult = true;
-              if (
-                result?.levelUps.length &&
-                !result.beastLevelUp?.evolutions.length
-              )
-                playEffect("beast_levelup");
-              render("confirm");
-            }, 220);
+            cueTimer = window.setTimeout(
+              () => {
+                showResult = true;
+                if (
+                  result?.levelUps.length &&
+                  !result.beastLevelUp?.evolutions.length
+                )
+                  playEffect("beast_levelup");
+                render("confirm");
+              },
+              Math.max(1, 220 / speed),
+            );
           } else {
             dialog.querySelector(".battle-cue")?.remove();
           }
         },
-        cues.length ? (animated ? 220 : 1000) : 0,
+        cues.length ? Math.max(1, (animated ? 220 : 1000) / speed) : 0,
       );
     }
 
@@ -689,7 +723,19 @@ function renderBattle(
       const target = (event.target as HTMLElement).closest<HTMLButtonElement>(
         "button",
       );
-      const action = target?.dataset.battleAction;
+      const { playback: control, battleAction: action } = target?.dataset ?? {};
+      if (playback) {
+        if (
+          control === "skip" ||
+          (!target && (event.target as HTMLElement).closest(".battle-arena"))
+        )
+          playback.abort();
+        return;
+      }
+      if (control === "speed" && !animating) {
+        speed = nextBattleSpeed(dialog, speed);
+        return;
+      }
       if (animating || !action || target?.disabled) return;
       if (action === "confirm") {
         dialog.close();

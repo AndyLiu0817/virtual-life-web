@@ -1,11 +1,21 @@
+[data-battle-speed="2"] {
+  --battle-speed: 2;
+}
+[data-battle-speed="3"] {
+  --battle-speed: 3;
+}
+.battle-playback {
+  justify-content: flex-end;
+  white-space: nowrap;
+}
 :is(.battle-stage, .hunter-arena) {
   --idle-time: 2.8s;
   --idle-rise: -3px;
   --idle-stretch: 1.015;
-  --charge-time: 290ms;
-  --attack-time: 270ms;
-  --hit-time: 210ms;
-  --glow-time: 420ms;
+  --charge-time: calc(290ms / var(--battle-speed, 1));
+  --attack-time: calc(270ms / var(--battle-speed, 1));
+  --hit-time: calc(210ms / var(--battle-speed, 1));
+  --glow-time: calc(420ms / var(--battle-speed, 1));
   --stride: 24px;
   --stride-y: 9px;
 }

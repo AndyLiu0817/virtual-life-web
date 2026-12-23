@@ -181,6 +181,7 @@ for (const viewport of polishViewports) {
       await loadPolishSave(page, save);
       const notice = page.locator(".hud-bottom #notice");
       await expect(notice).toBeEmpty();
+      if (width < height) await expect(notice).toBeHidden();
       await jumpPolishTile(page, 1);
       const buy = button(page, "買下");
       await expect(buy).toBeEnabled();
@@ -245,6 +246,11 @@ for (const viewport of polishViewports) {
         "不換",
       ).click();
       await expect(notice).toHaveText("已自動存檔。");
+      if (width < height) {
+        const capsule = (await notice.boundingBox())!;
+        const controls = (await page.locator(".hud-bottom").boundingBox())!;
+        expect(capsule.y + capsule.height).toBeLessThan(controls.y);
+      }
       await capture(page, "cash-delta");
       await delta.evaluate((el) => {
         for (const animation of el.getAnimations()) animation.play();

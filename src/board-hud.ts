@@ -65,7 +65,7 @@ export const boardHudMarkup = (
   debugChenxi = false,
 ) => `<section class="board-controls" aria-label="玩家儀表板">
   ${hudFrame("desktop")}
-  <div class="board-status">
+  <div class="board-status" id="board-status">
     ${hudFrame("mobile")}
     <header class="hud-identity">
       ${avatar(256, "hud-avatar-desktop")}
@@ -94,6 +94,7 @@ export const boardHudMarkup = (
     </dl>
     <span class="hud-major" hidden></span>
     ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
+    <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
     <div class="hud-attached" hidden>
       <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
     </div>
@@ -196,6 +197,28 @@ export function boardHud(
 ) {
   const status = root.querySelector<HTMLElement>(".board-status")!;
   root.addEventListener("error", removeFailedCardImage, true);
+  const collapseKey = "virtual-life-web.hud-collapsed";
+  const toggle = status.querySelector<HTMLButtonElement>(".hud-collapse")!;
+  const toggleLabel = toggle.querySelector("span")!;
+  function setCollapsed(collapsed: boolean) {
+    status.toggleAttribute("data-collapsed", collapsed);
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggleLabel.textContent = collapsed ? "展開" : "收合";
+  }
+  try {
+    setCollapsed(localStorage.getItem(collapseKey) === "1");
+  } catch {
+    setCollapsed(false);
+  }
+  toggle.onclick = () => {
+    const collapsed = !status.hasAttribute("data-collapsed");
+    try {
+      localStorage.setItem(collapseKey, collapsed ? "1" : "0");
+      setCollapsed(collapsed);
+    } catch {
+      setCollapsed(false);
+    }
+  };
   const menu = root.querySelector<HTMLElement>("#hud-menu")!;
   const close = menu.querySelector<HTMLButtonElement>(".hud-close")!;
   const triggers = root.querySelectorAll<HTMLButtonElement>(

@@ -1,3 +1,4 @@
+import { promptForEventChoice } from "../../choice-event-view";
 import { insureCashEvent } from "../map-card-turn";
 import { chenxiEvent } from "../../data/chenxi-economy";
 import { openAudioDialog } from "../../audio";
@@ -5,11 +6,12 @@ import { showPartyGrowth } from "../../beast-evolution";
 import { changeText, eventPresentation, sceneArt } from "../../event-view";
 import { applyEventJobBonus } from "../../game/chenxi-events";
 import {
+  applyLifeEvent,
   drawLifeEvent,
   lifeCashText,
   type LifeEventResult,
 } from "../../game/chenxi-life-events";
-import { drawEventDeity } from "../../game/events";
+import { drawEventDeity, resolveChoiceEvent } from "../../game/events";
 import type { ValueChange } from "../../game/deities";
 import type { ChenxiTileHandler } from "../registry";
 
@@ -61,11 +63,13 @@ export async function showLifeEvent(
   const { event, effects } = result;
   const prefix = shadow ? "影踩到了人生無常。" : "";
   const art = sceneArt(event.scene, event.npc);
-  const text = result.protected
-    ? "護心獅打了個哈欠，順手把今天的小倒楣吹走了。"
-    : result.nothing
-      ? "幸好什麼事也沒發生。"
-      : event.text;
+  const text =
+    result.choiceText ??
+    (result.protected
+      ? "護心獅打了個哈欠，順手把今天的小倒楣吹走了。"
+      : result.nothing
+        ? "幸好什麼事也沒發生。"
+        : event.text);
   const sides = { player: "你", shadow: "影", city: "全市" };
   const lines: (string | DocumentFragment)[] = Object.entries(sides).flatMap(
     ([side, name]) => {
@@ -125,15 +129,67 @@ export default {
       );
       return;
     }
-    const draw = drawLifeEvent(initial, "player", random);
+    let draw = drawLifeEvent(before, "player", random, true);
+    let choiceCashEffect = -1;
+    if (draw.choice) {
+      const { event, choice } = draw;
+      const index = await promptForEventChoice(
+        app.querySelector<HTMLDialogElement>(".activity-dialog")!,
+        before,
+        choice,
+        {
+          tone: "scene",
+          art: sceneArt(event.scene, event.npc),
+          title: event.title,
+          text: event.text,
+        },
+      );
+      const selected = resolveChoiceEvent(before, choice, index);
+      if (!selected) return;
+      if ("original" in selected) {
+        draw = applyLifeEvent(before, event, "player", random) ?? {
+          ...draw,
+          nothing: true,
+        };
+      } else {
+        choiceCashEffect = selected.changes.findIndex(
+          ({ target }) => target === "cash",
+        );
+        const effects = selected.changes.map((change) => ({
+          side: "player" as const,
+          text: changeText(change),
+        }));
+        if (selected.doubleSalary)
+          effects.push({ side: "player", text: "下次薪水加倍" });
+        draw = {
+          save: selected.save,
+          event,
+          effects,
+          growth: [],
+          choiceText: selected.text,
+          cashLoss: selected.cashLoss,
+        };
+      }
+    }
+    draw.save = { ...draw.save, experience: initial.experience };
     if (draw.cashLoss) {
       draw.save = (
         await insureCashEvent(prompt, before, draw.save, draw.cashLoss)
       ).save;
-      draw.effects = draw.effects.map((effect) =>
-        effect.side === "player"
-          ? { ...effect, text: lifeCashText(draw.save.cash - before.cash) }
-          : effect,
+      draw.effects = draw.effects.map((effect, index) =>
+        draw.choiceText
+          ? index === choiceCashEffect
+            ? {
+                ...effect,
+                text: changeText({
+                  target: "cash",
+                  amount: draw.save.cash - before.cash,
+                }),
+              }
+            : effect
+          : effect.side === "player"
+            ? { ...effect, text: lifeCashText(draw.save.cash - before.cash) }
+            : effect,
       );
     }
     const result = applyEventJobBonus(draw);

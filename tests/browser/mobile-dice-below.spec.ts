@@ -152,14 +152,13 @@ async function portraitLayout(page: Page) {
       result,
       menu: boxes(".hud-menu-trigger"),
       area: boxes(".board-roll"),
-      avatar: boxes(".hud-avatar-mobile"),
       diceFit: fits(".dice", result),
       totalFits: fits("#dice-total", result),
       menuFits: fits(".hud-menu-trigger", boxes(".hud-menu-trigger")),
     };
   });
   const { width, height } = page.viewportSize()!;
-  const { hud, map, roll, result, menu, area, avatar } = layout;
+  const { hud, map, roll, result, menu, area } = layout;
   expect(result.top).toBeGreaterThanOrEqual(roll.bottom);
   expect(result.left + result.width / 2).toBeCloseTo(
     roll.left + roll.width / 2,
@@ -168,13 +167,12 @@ async function portraitLayout(page: Page) {
   expect(result.left).toBeGreaterThanOrEqual(Math.max(0, hud.left));
   expect(result.right).toBeLessThanOrEqual(Math.min(width, hud.right));
   expect(result.bottom).toBeLessThanOrEqual(Math.min(height, hud.bottom));
-  expect(menu.left - avatar.right).toBeGreaterThanOrEqual(8);
   expect(area.left - menu.right).toBeGreaterThanOrEqual(8);
   expect(result.left - menu.right).toBeGreaterThanOrEqual(8);
   expect(layout.diceFit).toBe(true);
   expect(layout.totalFits).toBe(true);
   expect(layout.menuFits).toBe(true);
-  expect(map.bottom).toBeLessThanOrEqual(hud.top);
+  expect(map.bottom).toBeGreaterThanOrEqual(hud.bottom);
   expect(area.top).toBeGreaterThanOrEqual(hud.top);
   expect(area.bottom).toBeLessThanOrEqual(hud.bottom);
   const originalDiceWidth = Math.min(
@@ -189,8 +187,7 @@ async function portraitLayout(page: Page) {
   expect(roll.right).toBeLessThanOrEqual(width);
   expect(roll.top).toBeGreaterThanOrEqual(0);
   expect(roll.bottom).toBeLessThanOrEqual(height);
-  expect(area.height).toBeLessThanOrEqual(avatar.height);
-  expect(hud.height).toBeLessThanOrEqual(210);
+  expect(hud.height).toBeLessThanOrEqual(124);
   expect(hud.bottom).toBeLessThanOrEqual(height);
   return layout;
 }

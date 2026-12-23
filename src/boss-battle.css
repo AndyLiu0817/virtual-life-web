@@ -227,6 +227,13 @@
 
 .hunter-controls-heading {
   min-height: 28px;
+  flex-wrap: wrap;
+}
+.hunter-controls-heading .battle-playback {
+  margin-inline-start: auto;
+}
+.hunter-controls-heading .battle-playback button {
+  font-size: 0.78rem;
 }
 .hunter-controls-heading .battle-timer {
   position: static;
@@ -321,7 +328,9 @@
   white-space: nowrap;
 }
 
-.hunter-battle[data-playing] .hunter-controls button {
+.hunter-battle[data-playing]
+  .hunter-controls
+  button:not([data-playback="skip"]) {
   pointer-events: none;
 }
 

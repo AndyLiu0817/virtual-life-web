@@ -1,3 +1,4 @@
+import { choiceEvents, type EventChoices } from "../data/choice-events";
 import { isMapCardId } from "../data/map-cards";
 import type { StoredBeast } from "./beast-party-schema";
 import { battleTuning } from "../data/battle-tuning";
@@ -42,6 +43,8 @@ export type LifeEventResult = {
   cashLoss?: number;
   nothing?: true;
   protected?: true;
+  choice?: EventChoices;
+  choiceText?: string;
 };
 
 const signed = (amount: number) =>
@@ -115,6 +118,12 @@ function removeCard(save: Save, side: CardSide, { location, index }: HeldCard) {
   return { ...save, chenxi: { ...save.chenxi, [location]: cards } };
 }
 
+function protectsLifeEvent(save: Save, event: LifeEvent) {
+  return (
+    tune.badEvents.includes(event.no) && activeDeity(save)?.id === "guard-lion"
+  );
+}
+
 export function applyLifeEvent(
   initial: Save,
   event: LifeEvent,
@@ -127,11 +136,7 @@ export function applyLifeEvent(
     effects: [],
     growth: [],
   };
-  if (
-    side === "player" &&
-    tune.badEvents.includes(event.no) &&
-    activeDeity(initial)?.id === "guard-lion"
-  )
+  if (side === "player" && protectsLifeEvent(initial, event))
     return { ...result, protected: true };
   const other = opposite(side);
   const add = (side: Effect["side"], text: string) =>
@@ -509,12 +514,22 @@ export function drawLifeEvent(
   save: Save,
   side: CardSide,
   random = Math.random,
+  offerChoices = false,
 ): LifeEventResult {
-  const first = applyLifeEvent(save, selectEvent(random), side, random);
+  const draw = (event: LifeEvent) => {
+    const choice =
+      offerChoices && side === "player" && !protectsLifeEvent(save, event)
+        ? choiceEvents[`chenxi-life-${event.no}`]
+        : undefined;
+    return choice
+      ? { save, event, choice, effects: [], growth: [] }
+      : applyLifeEvent(save, event, side, random);
+  };
+  const first = draw(selectEvent(random));
   if (first) return first;
   const event = selectEvent(random);
   return (
-    applyLifeEvent(save, event, side, random) ?? {
+    draw(event) ?? {
       save,
       event,
       nothing: true,

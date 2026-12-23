@@ -496,7 +496,7 @@
 }
 .battle-hit,
 .battle-cue {
-  animation: battle-flash 1s ease-out;
+  animation: battle-flash calc(1s / var(--battle-speed, 1)) ease-out;
 }
 @keyframes battle-flash {
   from {
@@ -557,7 +557,8 @@
   gap: 16px;
   pointer-events: none;
 }
-.battle-controls button {
+.battle-controls button,
+.battle-session[data-playing] .battle-hand {
   pointer-events: auto;
 }
 .battle-deck {
@@ -598,11 +599,21 @@
   width: min(29vw, 368px);
   display: grid;
   grid-template-columns: 145px minmax(0, 1fr);
-  grid-template-areas: "play stats" "play special" "play auto";
+  grid-template-areas: "play stats" "play special" "play auto" "play playback";
   align-items: stretch;
   gap: 4px 7px;
   color: #1a1d20;
 }
+.battle-actions .battle-playback {
+  grid-area: playback;
+  gap: 2px;
+}
+.battle-actions .battle-playback button {
+  padding-inline: 2px;
+  font-size: clamp(9px, 2.65vw, 13px);
+  min-height: 36px;
+}
+.battle-actions .battle-playback button,
 .battle-actions [data-battle-action="items"],
 .battle-actions [data-battle-action="auto"],
 .battle-combat-stats {
@@ -867,7 +878,7 @@
   .battle-actions {
     width: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "play" "stats" "special" "auto";
+    grid-template-areas: "play" "stats" "special" "auto" "playback";
     gap: 3px;
   }
   .battle-actions [data-battle-action="play"] {
