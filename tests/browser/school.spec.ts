@@ -749,11 +749,17 @@ for (const [stage, tile, tree] of [
     await seed(page, { ...schoolSave(stage), boardTile: tile }, false, false);
 
     const track = page.locator(".board-track");
+    await page.clock.install();
+    await page.clock.pauseAt(
+      new Date((await page.evaluate(() => Date.now())) + 1000),
+    );
     await page.locator("#roll").click();
+    await page.clock.runFor(1200);
     await expect
       .poll(
-        () =>
-          track.evaluate((svg, name) => {
+        async () => {
+          await page.clock.runFor(24);
+          return track.evaluate((svg, name) => {
             const layer = [
               ...svg.querySelectorAll<SVGGElement>(".board-scenery"),
             ].find((item) => item.dataset.name === name)!;
@@ -787,8 +793,9 @@ for (const [stage, tile, tree] of [
               torso.includes(false) &&
               silhouette?.getAttribute("href") === `#${pose.id}`
             );
-          }, tree),
-        { intervals: [25, 50, 50] },
+          }, tree);
+        },
+        { intervals: [10], timeout: 15_000 },
       )
       .toBe(true);
     await capture(page, `step-8h-${stage}-occlusion-portrait`);
