@@ -767,7 +767,7 @@
     white-space: nowrap;
   }
   .hud-attached {
-    grid-column: 5 / 10;
+    grid-column: 5 / 9;
     grid-row: 2;
     justify-self: center;
     gap: 3px;
@@ -1090,8 +1090,10 @@
     .board-status:not([data-collapsed])
     .hud-turn {
     grid-column: 7 / -1;
+    font-size: 0.75rem;
   }
   [data-board-stage="university"] .hud-attached {
-    grid-column: 5 / 8;
+    grid-column: 4 / 8;
+    font-size: 0.75rem;
   }
 }

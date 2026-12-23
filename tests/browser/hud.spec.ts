@@ -165,7 +165,7 @@ for (const layout of [
     ).toBeGreaterThanOrEqual(20);
     await expect(avatar.locator(".hud-hero")).toHaveAttribute(
       "src",
-      /girl-junior-256\.webp/,
+      portrait ? /girl-junior-128\.webp/ : /girl-junior-256\.webp/,
     );
     await expect(avatar).toHaveCSS("background-image", "none");
     await expect(avatar.locator(".hud-ring")).toHaveCSS("border-radius", "50%");

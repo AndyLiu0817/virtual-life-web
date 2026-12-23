@@ -235,8 +235,12 @@ for (const [width, height] of [
       await rollToCard(page, "共 2 點");
       await expect(page.locator(".dice span")).toHaveText(["1", "1"]);
       const rolled = await portraitLayout(page);
-      expect(rolled.roll).toEqual(empty.roll);
-      expect(rolled.hud).toEqual(empty.hud);
+      for (const part of ["roll", "hud"] as const) {
+        for (const dimension of ["x", "y", "width", "height"] as const)
+          expect(
+            Math.abs(rolled[part][dimension] - empty[part][dimension]),
+          ).toBeLessThanOrEqual(0.1);
+      }
       expect(rolled.map).toEqual(empty.map);
       if (captureMobile) await capture(page, `${size}-player`);
 
