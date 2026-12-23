@@ -802,7 +802,7 @@
     --hud-frame-border: 6px;
     padding-inline: 5px;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    gap: 0 clamp(3px, 2vw, 12px);
+    gap: 0 4px;
   }
   .board-status[data-collapsed] :is(.hud-identity, .hud-person) {
     display: contents;
@@ -826,6 +826,7 @@
   }
   .board-status[data-collapsed] .hud-cash {
     grid-area: 1 / 2;
+    gap: 2px;
     white-space: nowrap;
   }
   .board-status[data-collapsed] .hud-cash dd {
@@ -839,6 +840,7 @@
   .board-status[data-collapsed] .hud-turn {
     grid-area: 1 / 3;
     margin-inline-end: 0;
+    font-size: 0.78rem;
   }
   .board-status[data-collapsed] .chenxi-hud-battle {
     grid-area: 1 / 4;

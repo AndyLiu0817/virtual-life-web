@@ -98,6 +98,10 @@ for (const viewport of [
       await expect(collapse).toHaveText("展開");
       await expect(collapse).toHaveAttribute("aria-expanded", "false");
       expect((await status.boundingBox())!.height).toBeLessThanOrEqual(60);
+      const cashFits = await status
+        .locator(".hud-cash .hud-value")
+        .evaluate((value) => value.scrollWidth <= value.clientWidth);
+      expect(cashFits).toBe(true);
       expect((await map.boundingBox())!.height).toBeGreaterThanOrEqual(
         collapsedMin,
       );
