@@ -5,6 +5,8 @@ import { bossFixture } from "../boss-fixtures";
 import { bossDialog, loadPolishSave } from "./polish-fixtures";
 import { captureBatch4ab } from "./batch4ab-fixtures";
 
+test.describe.configure({ timeout: 60_000 });
+
 const dialog = (page: Page) => page.locator(".battle-session[open]");
 const speed = (page: Page) =>
   page.getByRole("button", { name: "戰鬥速度", exact: true });

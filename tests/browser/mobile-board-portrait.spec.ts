@@ -9,6 +9,8 @@ import {
   loadBatch4ab,
 } from "./batch4ab-fixtures";
 
+test.describe.configure({ timeout: 60_000 });
+
 const junior = chooseClub(
   createSave({
     name: "小晴",

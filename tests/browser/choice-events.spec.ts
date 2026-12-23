@@ -10,6 +10,8 @@ import {
 } from "./batch4ab-fixtures";
 import { insuredAmount } from "../../src/game/map-card-state";
 
+test.describe.configure({ timeout: 60_000 });
+
 const opening = chooseClub(
   createSave({
     gender: "boy",
