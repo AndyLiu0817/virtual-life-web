@@ -1,3 +1,4 @@
+import { updateCollection } from "../../collection-view";
 import { promptForEventChoice } from "../../choice-event-view";
 import { insureCashEvent } from "../map-card-turn";
 import { chenxiEvent } from "../../data/chenxi-economy";
@@ -146,6 +147,7 @@ export default {
       );
       const selected = resolveChoiceEvent(before, choice, index);
       if (!selected) return;
+      updateCollection([], { choiceEvents: 1 });
       if ("original" in selected) {
         draw = applyLifeEvent(before, event, "player", random) ?? {
           ...draw,

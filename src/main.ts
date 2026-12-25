@@ -17,6 +17,8 @@ import { enterChenxi } from "./game/chenxi";
 import { playEffect, setMusic } from "./audio";
 import { openAudioSettings } from "./audio-settings";
 import { boardMusic } from "./board-music";
+import { showCollection, updateCollection } from "./collection-view";
+import { collectionSaves } from "./game/collection";
 import {
   juniorOpening,
   restartStage,
@@ -151,9 +153,32 @@ function readSlots() {
   });
 }
 
+function storedCollectionSaves() {
+  return collectionSaves(slots.read);
+}
+
+function openCollection(save?: Save) {
+  const saves = storedCollectionSaves();
+  const record = updateCollection(save ? [...saves, save] : saves);
+  const latest = saves.reduce<Save | undefined>(
+    (recent, entry) =>
+      !recent || Date.parse(entry.updatedAt) > Date.parse(recent.updatedAt)
+        ? entry
+        : recent,
+    undefined,
+  );
+  return showCollection(record, save?.gender ?? latest?.gender);
+}
+
+function writeSlot(storage: typeof slots, slot: number, save: Save) {
+  storage.write(slot, save);
+  updateCollection([save]);
+}
+
 function title() {
   setMusic("title");
   const records = readSlots();
+  updateCollection(storedCollectionSaves());
   const debug = new URLSearchParams(location.search).get("debug");
   const debugChenxi = debug === "chenxi";
   // TEMPORARY TEST ENTRY — only visible with ?debug=1
@@ -175,6 +200,7 @@ function title() {
       <summary>其他</summary>
       <div class="title-extras-actions">
       ${button("gallery", "記憶畫廊")}
+      ${button("collection", "圖鑑")}
       ${button("import", "匯入存檔")}
       <button id="title-audio" class="action" type="button" data-audio-action>音訊設定</button>
       ${debugChenxi ? button("debug-chenxi", "除錯：前往晨曦市") : ""}
@@ -203,6 +229,7 @@ function title() {
   action("gallery", () =>
     openStoryGallery(undefined, records.find(({ save }) => save)?.save?.gender),
   );
+  action("collection", () => openCollection());
   action("import", () => file.click());
   file.onchange = async () => {
     const selected = file.files?.[0];
@@ -420,11 +447,12 @@ function board(save: Save, message = "", showStarterCards = false): void {
 
 function boardNavigation() {
   return {
-    autoSave: (updated: Save) => slots.write(0, updated),
+    autoSave: (updated: Save) => writeSlot(slots, 0, updated),
     manualSave: (updated: Save) => selectSlot("write", updated),
     exportSave: download,
     home: title,
     gallery,
+    collection: openCollection,
   };
 }
 
@@ -571,7 +599,7 @@ async function completeSchool(save: Save): Promise<void> {
 
 function persistExam(save: Save) {
   try {
-    slots.write(0, save);
+    writeSlot(slots, 0, save);
     return "";
   } catch {
     return "無法自動存檔，請確認瀏覽器允許儲存網站資料。";
@@ -703,11 +731,13 @@ async function finishStory(save: Save) {
   if (storyEnding(save) === "true") {
     await playTrueStoryEnding(save.gender);
     rememberStory(save, true);
+    updateCollection([save]);
   } else {
     while (true) {
       const choice = await showBittersweet(save);
       if (choice === "next") break;
       if (choice === "gallery" && (await gallery(save))) return;
+      if (choice === "collection") await openCollection(save);
       if (
         choice.startsWith("restart:") &&
         (await replay(save, choice.slice(8) as BoardStage))
@@ -722,6 +752,7 @@ function endingActions(save?: Save) {
   return `<div class="actions">${button("save", "儲存到存檔格")}${button("export", "匯出存檔")}${button("home", "回標題")}${
     save
       ? button("ending-gallery", "記憶畫廊") +
+        button("ending-collection", "圖鑑") +
         Object.keys(save.stageSnapshots)
           .map((stage) =>
             button(
@@ -742,6 +773,8 @@ function bindEndingActions(save: Save) {
     action("ending-gallery", async () => {
       await gallery(save);
     });
+  if (app.querySelector("#ending-collection"))
+    action("ending-collection", () => openCollection(save));
   for (const stage of Object.keys(save.stageSnapshots) as BoardStage[]) {
     if (app.querySelector(`#ending-restart-${stage}`))
       action(`ending-restart-${stage}`, async () => {
@@ -769,7 +802,7 @@ function arriveChenxi(save: Save) {
   const city = enterChenxi(save);
   let message = "";
   try {
-    slots.write(0, city);
+    writeSlot(slots, 0, city);
   } catch {
     message = "無法自動存檔，請確認瀏覽器允許儲存網站資料。";
   }
@@ -792,7 +825,7 @@ function startChenxiDebug(save: Save) {
   const navigation = boardNavigation();
   void loadChenxi(enterChenxi(save), "", {
     ...navigation,
-    autoSave: (updated) => debugSlots.write(0, updated),
+    autoSave: (updated) => writeSlot(debugSlots, 0, updated),
     showStarterCards: save.stage !== "chenxi" && !save.chenxiStart,
   });
 }
@@ -839,11 +872,11 @@ function selectSlot(mode: SlotMode, pending?: Save) {
         ...restartChenxi(save),
         updatedAt: new Date().toISOString(),
       };
-      storage.write(index, next);
+      writeSlot(storage, index, next);
       setMusic(boardMusic("chenxi"));
       await loadChenxi(next, "", {
         ...boardNavigation(),
-        autoSave: (updated) => storage.write(index, updated),
+        autoSave: (updated) => writeSlot(storage, index, updated),
       });
     } catch {
       notice(new Error("無法寫入存檔，請確認瀏覽器允許儲存網站資料。"));
@@ -898,7 +931,7 @@ function selectSlot(mode: SlotMode, pending?: Save) {
         return;
       try {
         const updated = { ...pending, updatedAt: new Date().toISOString() };
-        slots.write(index, updated);
+        writeSlot(slots, index, updated);
         board(
           updated,
           `已${mode === "import" ? "匯入至" : "儲存至"}${label}。`,

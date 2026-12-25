@@ -9,6 +9,7 @@ const spriteUrls = import.meta.glob<string>("../art/beasts/*.png", {
 type Sprite = (typeof manifest.beasts)[number];
 const sprites = new Map(manifest.beasts.map((sprite) => [sprite.name, sprite]));
 export const beastSprite = (name: string) => sprites.get(name);
+export const beastArtUrl = (sprite: Sprite) => spriteUrls[`../${sprite.file}`];
 
 // The owl and these three variants face right in the approved art.
 const rightFacing = new Set([
@@ -34,13 +35,13 @@ export function spriteMarkup(
   frames = "",
   source?: string,
 ) {
-  const { name, file, pixelSize, alphaBBox, alphaHeight } = sprite;
+  const { name, pixelSize, alphaBBox, alphaHeight } = sprite;
   const [left, top, right] = alphaBBox;
   const [width, height] = pixelSize;
   const visibleWidth = right - left;
   const flipped =
     !frontFacing.has(name) && rightFacing.has(name) === (side === "ally");
   return `<span class="battle-sprite${flipped ? " battle-sprite-flipped" : ""}">
-    <span class="battle-sprite-crop"><img src="${source ?? spriteUrls[`../${file}`]}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>${frames}
+    <span class="battle-sprite-crop"><img src="${source ?? beastArtUrl(sprite)}" alt="${name}" style="width:${(100 * width) / visibleWidth}%;height:${(100 * height) / alphaHeight}%;left:${(-100 * left) / visibleWidth}%;top:${(-100 * top) / alphaHeight}%"></span>${frames}
   </span>`;
 }

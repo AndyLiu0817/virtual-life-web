@@ -63,15 +63,19 @@ export interface StoryPresentation {
   text: string;
 }
 
+export function schoolCardArt(id: string, gender: Save["gender"]) {
+  const stage = id.split("-")[0];
+  const suffix = gender === "boy" ? "m" : "f";
+  return eventIllustrations[
+    `../art/events/${stage}/${id}_${suffix}.webp`
+  ]?.().catch(() => undefined);
+}
+
 export async function storyPresentation(
   story: Story,
   gender: Save["gender"],
 ): Promise<StoryPresentation> {
-  const stage = story.id.split("-")[0];
-  const suffix = gender === "boy" ? "m" : "f";
-  const loadIllustration =
-    eventIllustrations[`../art/events/${stage}/${story.id}_${suffix}.webp`];
-  const illustration = await loadIllustration?.().catch(() => undefined);
+  const illustration = await schoolCardArt(story.id, gender);
   const tone = illustration ? "illustrated" : "scene";
   const art = illustration
     ? `<img class="event-illustration" src="${illustration}" alt="">`

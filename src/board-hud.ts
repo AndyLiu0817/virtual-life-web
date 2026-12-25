@@ -182,6 +182,7 @@ export const boardHudMarkup = (
         <button class="hud-clay" id="overview" type="button" aria-pressed="false">看全圖</button>
         <button class="hud-clay" id="save" type="button">儲存到存檔格</button>
         <button class="hud-clay" id="board-gallery" type="button">記憶畫廊</button>
+        <button class="hud-clay" id="board-collection" type="button">圖鑑</button>
         <button class="hud-clay" id="export" type="button">匯出存檔</button>
         <button class="hud-clay" id="board-audio" type="button" data-audio-action>音訊設定</button>
         <button class="hud-clay" id="home" type="button">回標題</button>
