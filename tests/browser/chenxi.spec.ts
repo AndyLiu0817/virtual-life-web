@@ -994,6 +994,10 @@ for (const [direction, viewport] of [
           },
         });
       await capture(page, "victory");
+      // Keep the transient cash label mounted while checking its position.
+      const pauseCashAnimation = await page.addStyleTag({
+        content: ".hud-cash .hud-delta { animation-play-state: paused; }",
+      });
       await finishBattle(page);
       await expect(battle).toHaveCount(0);
       const amount = page.locator(".hud-cash .hud-value");
@@ -1006,6 +1010,9 @@ for (const [direction, viewport] of [
         overlaps((await amount.boundingBox())!, (await delta.boundingBox())!),
       ).toBe(false);
       await capture(page, "cash-change");
+      await pauseCashAnimation.evaluate((style) =>
+        style.parentNode?.removeChild(style),
+      );
       await expect.poll(async () => (await saved(page)).turn).toBe(17);
     });
 
