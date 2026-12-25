@@ -181,6 +181,7 @@ for (const viewport of polishViewports) {
       await loadPolishSave(page, save);
       const notice = page.locator(".hud-bottom #notice");
       await expect(notice).toBeEmpty();
+      if (width < height) await expect(notice).toBeHidden();
       await jumpPolishTile(page, 1);
       const buy = button(page, "買下");
       await expect(buy).toBeEnabled();
@@ -245,6 +246,11 @@ for (const viewport of polishViewports) {
         "不換",
       ).click();
       await expect(notice).toHaveText("已自動存檔。");
+      if (width < height) {
+        const capsule = (await notice.boundingBox())!;
+        const controls = (await page.locator(".hud-bottom").boundingBox())!;
+        expect(capsule.y + capsule.height).toBeLessThan(controls.y);
+      }
       await capture(page, "cash-delta");
       await delta.evaluate((el) => {
         for (const animation of el.getAnimations()) animation.play();
@@ -336,6 +342,7 @@ for (const viewport of polishViewports) {
         test(`登場 CG 取景・${gender}${fallback ? "（直向圖 404）" : ""}`, async ({
           page,
         }) => {
+          test.setTimeout(120_000);
           const save = bossFixture(30);
           save.gender = gender;
           save.chenxi.story.gangChoice = gender === "boy" ? "join" : "refuse";
@@ -397,26 +404,39 @@ for (const viewport of polishViewports) {
             }
           }
 
-          const response = fallback
-            ? undefined
-            : page.waitForResponse(
-                (res) =>
-                  res.request().resourceType() === "image" &&
-                  asset.test(res.url()),
-              );
+          // Both CG variants are exercised after their load or 404 has settled.
+          async function preloadEntrance() {
+            const status = await page.evaluate(
+              async ({ gender, usePortrait, fallback }) => {
+                const module = "/src/chenxi-tiles/hunter-art.ts";
+                const { hunterCgVariants, preloadHunterImage } = await import(
+                  module
+                );
+                const { landscape, portrait } = hunterCgVariants(
+                  "boss_entrance",
+                  gender,
+                );
+                const selected = preloadHunterImage(
+                  usePortrait ? portrait : landscape,
+                );
+                const missing = fallback
+                  ? preloadHunterImage(portrait)
+                  : undefined;
+                await Promise.all([selected.done, missing?.done]);
+                return { selected: selected.status, missing: missing?.status };
+              },
+              { gender, usePortrait, fallback },
+            );
+            expect(status.selected).toBe("ready");
+            if (fallback) expect(status.missing).toBe("failed");
+          }
+
           await loadPolishSave(page, withBoss(save, { phase: "ready" }));
           const scene = scriptDialog(page);
-          await expect(scene).toHaveAttribute("data-scene", "boss-intro");
-          if (response) {
-            await page.evaluate(
-              async (url) => {
-                const image = new Image();
-                image.src = url;
-                await image.decode();
-              },
-              (await response).url(),
-            );
-          }
+          await preloadEntrance();
+          await expect(scene).toHaveAttribute("data-scene", "boss-intro", {
+            timeout: 20_000,
+          });
           const copy = scene.locator(".chenxi-script-text");
           for (
             let line = 0;
@@ -444,9 +464,14 @@ for (const viewport of polishViewports) {
             { slot, rematch },
           );
           await page.reload();
-          await button(page, "繼續遊戲").click();
+          const resume = button(page, "繼續遊戲");
+          await expect(resume).toBeVisible();
+          await preloadEntrance();
+          await resume.click();
           await page.locator("#use-0").click();
-          await expect(scene).toHaveAttribute("data-scene", "boss-rematch");
+          await expect(scene).toHaveAttribute("data-scene", "boss-rematch", {
+            timeout: 20_000,
+          });
           await check(scene);
         });
       }

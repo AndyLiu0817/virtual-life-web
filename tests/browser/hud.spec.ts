@@ -84,13 +84,10 @@ for (const layout of [
     await expect(page.locator(".hud-stage")).toHaveText("國中 1 年級");
     const portrait = layout.width < layout.height;
     const avatar = page.locator(
-      portrait ? ".hud-avatar-mobile" : ".hud-avatar-desktop",
+      portrait ? ".hud-avatar-compact" : ".hud-avatar-desktop",
     );
     for (const [selector, minimum] of portrait
-      ? ([
-          [".hud-avatar-compact", 72],
-          [".hud-avatar-mobile", 145],
-        ] as const)
+      ? ([[".hud-avatar-compact", 72]] as const)
       : ([[".hud-avatar-desktop", 144]] as const)) {
       const box = (await page.locator(selector).boundingBox())!;
       const ringBounds = (await page
@@ -168,7 +165,7 @@ for (const layout of [
     ).toBeGreaterThanOrEqual(20);
     await expect(avatar.locator(".hud-hero")).toHaveAttribute(
       "src",
-      /girl-junior-256\.webp/,
+      portrait ? /girl-junior-128\.webp/ : /girl-junior-256\.webp/,
     );
     await expect(avatar).toHaveCSS("background-image", "none");
     await expect(avatar.locator(".hud-ring")).toHaveCSS("border-radius", "50%");
@@ -178,7 +175,7 @@ for (const layout of [
       expect(map.x).toBe(0);
       expect(map.width).toBe(layout.width);
       for (const selector of portrait
-        ? [".board-status", ".hud-bottom"]
+        ? [".board-status"]
         : [".board-controls"]) {
         const hud = (await page.locator(selector).boundingBox())!;
         expect(
@@ -200,7 +197,14 @@ for (const layout of [
       const top = (await page.locator(".board-status").boundingBox())!;
       const board = (await page.locator(".board-map").boundingBox())!;
       expect(top.height).toBeLessThanOrEqual(130);
-      expect(board.height).toBeGreaterThanOrEqual(500);
+      expect(board.height).toBeGreaterThanOrEqual(700);
+      await expect(page.locator(".hud-avatar-mobile")).toBeHidden();
+      for (const control of [".hud-menu-trigger", "#roll"]) {
+        const button = page.locator(control);
+        await expect(button).toBeInViewport({ ratio: 1 });
+        if (!(await page.locator("#hud-menu").isVisible()))
+          await button.click({ trial: true });
+      }
       const cash = (await page.locator(".hud-cash").boundingBox())!;
       const turn = (await page.locator(".hud-turn").boundingBox())!;
       if (layout.deity) {
@@ -467,7 +471,7 @@ for (const [direction, width, height] of [
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await loadBoard(page);
     const frames = page.locator(".hud-frame-light:visible");
-    await expect(frames).toHaveCount(direction === "landscape" ? 1 : 2);
+    await expect(frames).toHaveCount(1);
     for (const frame of await frames.all()) {
       await expect(frame).toBeInViewport({ ratio: 1 });
       const { start, later, duration, iterations } = await frame.evaluate(
@@ -508,7 +512,7 @@ for (const [direction, width, height] of [
 
 for (const [direction, width, height, count] of [
   ["landscape", 1280, 800, 2],
-  ["portrait", 390, 844, 3],
+  ["portrait", 390, 844, 2],
 ] as const) {
   test(`頭像與骰子光圈 ${direction} 順時針循環，支援靜態環`, async ({
     page,

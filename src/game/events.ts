@@ -1,3 +1,8 @@
+import {
+  choiceEvents,
+  type EventChoice,
+  type EventChoices,
+} from "../data/choice-events";
 import { majorTuning } from "../data/majors";
 import highEvents from "../data/high-events.json";
 import universityEvents from "../data/university-events.json";
@@ -14,6 +19,7 @@ import {
   type DeityId,
   type ValueChange,
 } from "./deities";
+import { getParty } from "./beast-party";
 import type { Save } from "./saves";
 
 export interface Story {
@@ -35,7 +41,11 @@ export type EventOutcome =
   | { kind: "deity" | "offering"; id: DeityId }
   | { kind: "card"; story: Story }
   | { kind: "protected"; story: Story }
-  | { kind: "good" | "bad"; story: Story; change: ValueChange };
+  | ({ kind: "good" | "bad"; story: Story } & (
+      | { change: ValueChange }
+      | { changes: ValueChange[]; text: string }
+      | { pending: true }
+    ));
 
 const stageMultipliers = { high: 1.25, university: 1.5 };
 export const goodChance = (save: Save) =>
@@ -52,7 +62,12 @@ export function drawEventDeity(save: Save, random: () => number) {
   };
 }
 
-type DrawnEvent = { save: Save; outcome: EventOutcome; cashLoss?: number };
+type DrawnEvent = {
+  save: Save;
+  outcome: EventOutcome;
+  cashLoss?: number;
+  choice?: EventChoices;
+};
 
 export function drawEvent(initial: Save, random = Math.random): DrawnEvent {
   const deity = activeDeity(initial);
@@ -62,15 +77,16 @@ export function drawEvent(initial: Save, random = Math.random): DrawnEvent {
   if (deity && roll < 0.23)
     return { save, outcome: { kind: "offering", id: deity.id } };
 
-  return drawSchoolStory(save, random, roll < (deity ? 0.29 : 0.21));
+  return drawSchoolStory(initial, random, roll < (deity ? 0.29 : 0.21));
 }
 
 function drawSchoolStory(
-  save: Save,
+  initial: Save,
   random: () => number,
   card: boolean,
   excluded?: Story,
 ): DrawnEvent {
+  const save = { ...initial, experience: initial.experience + 5 };
   const deity = activeDeity(save);
   const kind =
     (excluded && deity?.id === "guard-lion") || random() < goodChance(save)
@@ -93,6 +109,13 @@ function drawSchoolStory(
   if (kind === "bad" && deity?.id === "guard-lion") {
     return { save, outcome: { kind: "protected", story } };
   }
+  const choice = choiceEvents[story.id];
+  if (choice)
+    return {
+      save: initial,
+      outcome: { kind, story, pending: true },
+      choice,
+    };
   const cash = story.reward === "cash";
   const target = cash ? "cash" : randomStat(random);
   const range =
@@ -131,13 +154,58 @@ export function drawEventChoices(save: Save, random = Math.random) {
     (outcome.kind !== "good" && outcome.kind !== "bad")
   )
     return [first];
-  return [
-    first,
-    drawSchoolStory(
-      { ...save, experience: first.save.experience },
-      random,
-      false,
-      outcome.story,
-    ),
-  ];
+  return [first, drawSchoolStory(save, random, false, outcome.story)];
+}
+
+export function choiceAvailability(save: Save, choice: EventChoice) {
+  if (
+    "requiresBeast" in choice &&
+    choice.requiresBeast &&
+    !getParty(save.chenxi).length
+  )
+    return "沒有靈獸";
+  if ("result" in choice && save.cash < -(choice.result.changes.cash ?? 0))
+    return choice.allowPartialPayment ? undefined : "現金不足";
+}
+
+export function resolveChoiceEvent(
+  before: Save,
+  pending: EventChoices,
+  choiceIndex: number,
+) {
+  const choice = pending[choiceIndex];
+  if (!choice || choiceAvailability(before, choice)) return null;
+  if ("original" in choice) return { save: before, original: true } as const;
+
+  const result =
+    "condition" in choice
+      ? before.stats[choice.condition.stat] >= choice.condition.threshold
+        ? choice.condition.success
+        : choice.condition.failure
+      : choice.result;
+  let save = before;
+  const changes: ValueChange[] = [];
+  for (const [target, amount] of Object.entries(result.changes) as [
+    ValueChange["target"],
+    number,
+  ][]) {
+    const applied = changeValue(save, target, amount);
+    save = applied.save;
+    changes.push(applied.change);
+  }
+  if (result.doubleSalary)
+    save = {
+      ...save,
+      chenxi: {
+        ...save.chenxi,
+        lifeEffects: { ...save.chenxi.lifeEffects, doubleSalary: true },
+      },
+    };
+  return {
+    save,
+    changes,
+    text: result.text,
+    doubleSalary: result.doubleSalary,
+    cashLoss: save.cash < before.cash ? -(result.changes.cash ?? 0) : undefined,
+  };
 }

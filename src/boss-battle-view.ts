@@ -1,7 +1,12 @@
+import {
+  battlePause,
+  nextBattleSpeed,
+  playbackControls,
+} from "./battle-playback";
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
 import { battleFx } from "./battle-fx";
-import { battleTimerEnabled } from "./battle-settings";
+import { battleSpeed, battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
 import {
   hasHunterBodyPose,
@@ -29,8 +34,6 @@ const roundLimit = 36_000;
 const skillCharge = 290;
 const skillStrike = 270;
 const skillRecovery = 90;
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 const mobile = "(orientation: portrait)";
 const defeatHold = 900;
 
@@ -71,6 +74,9 @@ export async function playBossBattle(
   preloadHunterBody();
   const dialog = document.createElement("dialog");
   dialog.className = "hunter-battle";
+  let speed = battleSpeed();
+  dialog.dataset.battleSpeed = String(speed);
+  let playback: AbortController | undefined;
   dialog.setAttribute("aria-label", "追獵者魔王戰");
   dialog.addEventListener("cancel", (event) => event.preventDefault());
   app.append(dialog);
@@ -246,6 +252,7 @@ export async function playBossBattle(
             <div class="hunter-controls-heading"><strong>${pending ? "靈獸行動" : "主角出牌"}</strong>
               ${timerEnabled ? '<span class="battle-timer" role="timer" aria-label="回合倒數"></span>' : ""}
               <span class="hunter-combination" role="status">${selection.kind === "chain" && !pending ? `靈能連鎖・${selection.element}` : special && !pending ? battle.special.description : selection.kind === "wild-alone" && !pending ? selection.reason : ""}</span>
+              ${playbackControls(speed, !!playback)}
             </div>
             ${
               pending
@@ -355,8 +362,11 @@ export async function playBossBattle(
             battle.active === "body" && !battle.state.transformSeen;
           if ((skills.length || glow) && !(transforming && reduced.matches)) {
             impact = undefined;
+            const motion = new AbortController();
+            playback = motion;
+            const wait = (ms: number) => battlePause(ms, speed, motion.signal);
             render(undefined, active);
-            dialog.toggleAttribute("data-playing", true);
+            dialog.setAttribute("data-playing", "");
             if (glow) {
               const caster = dialog.querySelector<HTMLElement>(".hunter-ally")!;
               caster.style.setProperty("--element", elementColors[glow]);
@@ -365,6 +375,7 @@ export async function playBossBattle(
               delete caster.dataset.glow;
             }
             for (const { side, skill } of skills) {
+              if (motion.signal.aborted || !dialog.open) break;
               const caster = dialog.querySelector<HTMLElement>(
                 `.hunter-${side}`,
               )!;
@@ -381,18 +392,21 @@ export async function playBossBattle(
               });
               fx = effect;
               await wait(skillCharge);
-              if (fx !== effect || !dialog.open) break;
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
               clearSkillFrames();
               showSkillFrame(caster, "attack");
               showSkillFrame(target, "hit");
               effect.strike();
               await wait(skillStrike);
-              if (fx !== effect || !dialog.open) break;
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
               clearSkillFrames();
               await wait(skillRecovery);
-              if (fx !== effect || !dialog.open) break;
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
               clearSkill();
             }
+            clearSkill();
+            playback = undefined;
+            dialog.removeAttribute("data-playing");
             if (!dialog.open) return;
           }
           if (transforming) {
@@ -409,6 +423,7 @@ export async function playBossBattle(
           reject(error);
           return;
         } finally {
+          playback = undefined;
           dialog.removeAttribute("data-playing");
           suspended = false;
         }
@@ -420,6 +435,7 @@ export async function playBossBattle(
         "close",
         () => {
           pause();
+          playback?.abort();
           clearSkill();
           events.abort();
           resolve();
@@ -430,13 +446,30 @@ export async function playBossBattle(
         signal: events.signal,
       });
       reduced.addEventListener("change", syncTimer, { signal: events.signal });
-      orientation.addEventListener("change", () => render(), {
-        signal: events.signal,
-      });
+      orientation.addEventListener(
+        "change",
+        () => (playback ? playback.abort() : render()),
+        {
+          signal: events.signal,
+        },
+      );
       dialog.addEventListener("click", (event) => {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
           "button",
         );
+        const control = button?.dataset.playback;
+        if (playback) {
+          if (
+            control === "skip" ||
+            (!button && (event.target as HTMLElement).closest(".hunter-arena"))
+          )
+            playback.abort();
+          return;
+        }
+        if (control === "speed" && !suspended) {
+          speed = nextBattleSpeed(dialog, speed);
+          return;
+        }
         if (
           !button ||
           suspended ||

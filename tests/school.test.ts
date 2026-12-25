@@ -224,13 +224,14 @@ it.each([
   (stage, stories, multiplier) => {
     for (const kind of ["good", "bad"] as const) {
       expect(stories[kind]).toHaveLength(20);
-      const rolls = [0.8, kind === "good" ? 0 : 0.9, 0.175, 0];
+      const index = kind === "good" && stage === "university" ? 17 : 6;
+      const rolls = [0.8, kind === "good" ? 0 : 0.9, (index + 0.5) / 20, 0];
       const result = drawEvent(enterSchool(player, stage), () =>
         rolls.shift()!,
       );
       expect(result.outcome).toMatchObject({
         kind,
-        story: { id: stories[kind][3].id },
+        story: { id: stories[kind][index].id },
         change: {
           target: "cash",
           amount: multiplier * (kind === "good" ? 300 : -200),

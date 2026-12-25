@@ -231,8 +231,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           return image.complete && image.naturalWidth === 232;
         });
         expect(ready).toBe(true);
-        const expectedHud = viewport.width > viewport.height ? 1 : 2;
-        await expect(hud(page)).toHaveCount(expectedHud);
+        await expect(hud(page)).toHaveCount(1);
         for (const img of await hud(page).all()) {
           await decoded(img, `${root}-portrait.webp?no-inline`);
           await clearance(img, "#roll, .hud-menu-trigger");

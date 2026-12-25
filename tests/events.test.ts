@@ -70,7 +70,7 @@ it("普通事件與神祇的好壞權重在否極泰來中由 1:1 改為 2:1", (
 it.each([
   ["good", 0, 0, "fitness", 10, 20],
   ["bad", 0.9, 0, "fitness", -8, -15],
-  ["good", 0, 0.36, "cash", 300, 800],
+  ["good", 0, 0.425, "cash", 300, 800],
   ["bad", 0.9, 0.36, "cash", -200, -600],
 ] as const)(
   "%s 事件按階段取值（選取權重 %s）",
@@ -85,7 +85,15 @@ it.each([
         [0.9999, high],
       ]) {
         const storyRoll =
-          stage === "junior" || target !== "cash" ? story : 0.175;
+          target !== "cash"
+            ? kind === "bad" && stage !== "university"
+              ? 0.125
+              : story
+            : stage === "junior"
+              ? story
+              : kind === "good" && stage === "university"
+                ? 0.875
+                : 0.325;
         const random =
           target === "cash"
             ? draws(0.8, polarity, storyRoll, amountRoll)

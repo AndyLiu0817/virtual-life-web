@@ -967,6 +967,12 @@ for (const viewport of [
         Math.random = () => numbers.shift() ?? 0;
       });
       await jumpPolishTile(page, 18);
+      const choice = page.locator(".activity-dialog[open]");
+      await expect(choice.locator(".event-label")).toHaveText("選擇事件");
+      await expect(choice.locator("#activity-title")).toHaveText(
+        "手機分期帳單",
+      );
+      await choice.getByRole("button", { name: /一次繳清/ }).click();
       await expect(boardDialog(page)).toContainText("要使用「保險單」嗎？");
       const detail = await boardDialog(page)
         .locator(".board-detail")

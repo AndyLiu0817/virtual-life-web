@@ -644,21 +644,24 @@
     display: none;
   }
 }
+.hud-secondary {
+  display: contents;
+}
+.hud-collapse {
+  display: none;
+}
+
 @media (orientation: portrait) {
   .junior:has(.board-controls) {
     height: 100dvh;
     min-height: max(560px, 100dvh);
-    grid-template: "top" auto "map" minmax(160px, 1fr) "bottom" auto / minmax(
-        0,
-        1fr
-      );
+    grid-template: "top" auto "map" minmax(160px, 1fr) / minmax(0, 1fr);
   }
   .board-controls {
     display: contents;
     filter: none;
   }
-  .board-status,
-  .hud-bottom {
+  .board-status {
     color: #234550;
     --hud-frame-border: 14px;
     --hud-frame-corner: 11px;
@@ -695,15 +698,12 @@
     display: block;
     width: clamp(56px, 18.5vw, 72px);
   }
-  .hud-avatar-mobile {
-    display: block;
-    width: min(38vw, clamp(82px, 18dvh, 160px));
-  }
   .hud-person {
     line-height: 1.1;
     min-width: 0;
   }
-  .hud-identity h1 {
+  .hud-identity h1,
+  .board-status[data-collapsed] .hud-identity h1 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -758,31 +758,113 @@
   .hud-summary {
     display: contents;
   }
+  .hud-secondary {
+    display: grid;
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 4px;
+    padding-inline-end: 40px;
+  }
   .hud-cash {
-    grid-column: 1 / 5;
-    grid-row: 2;
+    grid-area: 1 / 1;
+    white-space: nowrap;
+  }
+  .hud-cash dd {
+    min-width: 0;
+  }
+  .hud-cash .hud-value {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .hud-turn {
-    grid-column: 10 / -1;
-    grid-row: 2;
+    grid-area: 1 / 3;
     justify-self: end;
+    white-space: nowrap;
   }
   .hud-attached {
-    grid-column: 5 / 10;
-    grid-row: 2;
-    justify-self: center;
+    grid-area: 1 / 2;
     gap: 3px;
+    white-space: nowrap;
   }
   .hud-attached .hud-deity-head {
     width: 18px;
     height: 18px;
   }
+  .hud-collapse {
+    display: grid;
+    place-items: end center;
+    position: absolute;
+    inset: auto -9px -9px auto;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .hud-collapse .hud-clay {
+    min-height: 0;
+    padding: 1px;
+    border-width: 7px;
+    border-image-width: 7px;
+    font-size: 0.73rem;
+  }
+  .hud-collapse:active .hud-clay {
+    border-image-source: url("../art/hud/button-white-pressed.webp");
+  }
+  .board-status[data-collapsed] {
+    --hud-frame-border: 6px;
+    padding-inline: 5px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    gap: 0 4px;
+  }
+  .board-status[data-collapsed]
+    :is(.hud-identity, .hud-person, .hud-secondary) {
+    display: contents;
+  }
+  .board-status[data-collapsed]
+    :is(
+      #character-name,
+      .hud-stage,
+      .hud-date,
+      .hud-stats,
+      .hud-attached,
+      .hud-major,
+      .chenxi-progress,
+      #battle-hand
+    ) {
+    display: none;
+  }
+  .board-status[data-collapsed] .hud-avatar-compact {
+    grid-area: 1 / 1;
+    width: 44px;
+  }
+  .board-status[data-collapsed] .hud-cash {
+    grid-area: 1 / 2;
+    gap: 2px;
+  }
+  .board-status[data-collapsed] .hud-turn {
+    grid-area: 1 / 3;
+    font-size: 0.78rem;
+  }
+  .board-status[data-collapsed] .chenxi-hud-battle {
+    grid-area: 1 / 4;
+    white-space: nowrap;
+  }
+  .board-status[data-collapsed] .hud-collapse {
+    grid-area: 1 / 5;
+    position: static;
+    align-items: center;
+  }
   .hud-bottom {
-    grid-area: bottom;
+    grid-area: map;
+    align-self: end;
+    justify-self: center;
     position: relative;
     z-index: 2;
-    column-gap: 8px;
-    margin: 6px 0 max(8px, env(safe-area-inset-bottom));
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
     width: min(
       calc(
         100% - 2 *
@@ -790,28 +872,46 @@
       ),
       560px
     );
-    grid-template-columns: minmax(0, auto) max-content minmax(
-        min(26vw, 100px),
-        1fr
-      );
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    pointer-events: none;
   }
-  .hud-avatar-mobile {
-    max-width: 100%;
+  .hud-bottom .hud-frame-light {
+    display: none;
+  }
+  .hud-bottom :is(button, .hud-menu, .board-debug-option) {
+    pointer-events: auto;
   }
   .board-roll {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
+    position: relative;
     justify-self: end;
-    width: min(100%, 144px);
+    width: min(42vw, 164px);
     flex-direction: column;
     align-items: center;
+    gap: 2px;
+  }
+  .hud-bottom #sports-skill {
+    position: absolute;
+    right: 100%;
+    top: 0;
   }
   .hud-roll-result {
     width: 100%;
-    /* Reserve space for the dice and a two-line summary on an empty turn. */
-    grid-template-rows: minmax(21px, auto) minmax(2lh, auto);
+    grid-template-rows: 19px minmax(1lh, auto);
+    gap: 1px;
     align-items: start;
-    line-height: 1.3;
+    line-height: 1.25;
+    color: #fffbee;
+    text-shadow:
+      0 1px 2px #102630,
+      0 0 4px #102630;
+  }
+  .hud-roll-result .dice span {
+    width: 18px;
+    color: #234550;
+    text-shadow: none;
   }
   .hud-roll-result .dice {
     justify-content: center;
@@ -822,10 +922,10 @@
     overflow-wrap: anywhere;
   }
   .hud-menu-trigger {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
-    justify-self: center;
-    min-width: 0;
+    justify-self: start;
+    min-width: 44px;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -839,12 +939,26 @@
     width: min(100%, clamp(60px, 21vw, 88px));
   }
   .hud-menu {
-    inset: auto -14px calc(100% + 12px);
+    inset: auto 0 calc(100% + 12px);
     max-height: 55dvh;
     overflow: auto;
   }
   .hud-menu .actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hud-bottom #notice {
+    position: absolute;
+    inset: auto 0 calc(100% + 6px);
+    justify-self: center;
+    margin: 0;
+    border-radius: 99px;
+    padding: 3px 10px;
+    background: #f9f2dc;
+    color: #234550;
+    box-shadow: 0 2px 5px #10263070;
+  }
+  .hud-bottom #notice:empty {
+    display: none;
   }
   .hud-badges-drawer {
     display: flex;
@@ -884,12 +998,14 @@
   }
 }
 
-/* The purchase confirmation can show the first autosave notice as the delta fades. */
-[data-board-stage="chenxi"] .hud-bottom #notice {
-  min-height: 1.5em;
-}
-[data-board-stage="chenxi"] .hud-bottom #notice:empty {
-  display: block;
+@media (orientation: landscape) {
+  /* Reserve space as the autosave notice appears over the purchase delta. */
+  [data-board-stage="chenxi"] .hud-bottom #notice {
+    min-height: 1.5em;
+  }
+  [data-board-stage="chenxi"] .hud-bottom #notice:empty {
+    display: block;
+  }
 }
 
 [data-board-stage="chenxi"] .hud-cash {
@@ -910,23 +1026,36 @@
 }
 
 @media (orientation: portrait) {
+  [data-board-stage="chenxi"] .board-status:not([data-collapsed]) {
+    --hud-frame-border: 10px;
+    row-gap: 3px;
+  }
+  [data-board-stage="chenxi"]
+    .board-status:not([data-collapsed])
+    .hud-secondary {
+    grid-template: auto 18px / minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: 2px;
+  }
+  [data-board-stage="chenxi"] .board-status:not([data-collapsed]) .hud-turn {
+    grid-area: 1 / 2;
+  }
+  [data-board-stage="chenxi"] .hud-attached {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
   [data-board-stage="chenxi"] .hud-cash .hud-delta {
-    inset: 50% auto auto calc(100% + 4px);
-    translate: 0 -50%;
+    inset: calc(100% + 2px) auto auto 0;
   }
+}
 
-  [data-board-stage="chenxi"]
-    .board-status:has(.hud-attached:not([hidden]))
-    .hud-cash {
-    padding-bottom: 1rem;
-  }
-
-  [data-board-stage="chenxi"]
-    .board-status:has(.hud-attached:not([hidden]))
-    .hud-cash
-    .hud-delta {
-    inset: auto auto 0 0;
-    translate: none;
+@media (orientation: portrait) and (max-width: 375px) {
+  [data-board-stage="chenxi"] .board-status[data-collapsed] .hud-cash dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -973,10 +1102,16 @@
   }
 }
 @media (orientation: portrait) {
-  [data-board-stage="university"] .hud-turn {
-    grid-column: 8 / -1;
+  [data-board-stage="university"] .board-status:not([data-collapsed]) {
+    --hud-frame-border: 10px;
+    row-gap: 2px;
+  }
+  [data-board-stage="university"]
+    .board-status:not([data-collapsed])
+    .hud-turn {
+    font-size: 0.75rem;
   }
   [data-board-stage="university"] .hud-attached {
-    grid-column: 5 / 8;
+    font-size: 0.75rem;
   }
 }

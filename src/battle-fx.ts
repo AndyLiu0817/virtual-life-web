@@ -1,3 +1,4 @@
+import { battleEffectSpeed } from "./battle-playback";
 import manifest from "../art/fx/ringdash/manifest.json";
 import {
   beastRank,
@@ -178,6 +179,7 @@ function play(
     { delay, duration, fill },
   );
   animation.id = `battle-fx-${phase}`;
+  animation.playbackRate = battleEffectSpeed(element);
   return animation;
 }
 
@@ -748,7 +750,7 @@ function actorEffect(target: HTMLElement, name: string, behind = false) {
   root.dataset.battleEffect = name;
   root.setAttribute("aria-hidden", "true");
   stage.append(root);
-  const motion = effectMotion(root);
+  const motion = effectMotion(root, undefined, battleEffectSpeed(target));
   const bounds = stage.getBoundingClientRect();
   const rect = target.getBoundingClientRect();
   const h = rect.height;

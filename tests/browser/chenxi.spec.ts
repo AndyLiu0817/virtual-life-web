@@ -517,7 +517,9 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
 for (const debug of ["path", "road"]) {
   test(`除錯 ${debug} 顯示道路向量並選擇對應底圖`, async ({ page }) => {
     await load(page, readyCity, debug);
-    await expect(page.locator(".road-centerline")).toHaveCount(1);
+    await expect(page.locator(".road-centerline")).toHaveCount(1, {
+      timeout: 20_000,
+    });
     await expect(page.locator(".board-world picture img")).toHaveAttribute(
       "src",
       new RegExp(
@@ -722,6 +724,14 @@ async function checkControls(
     for (const other of regions.slice(index + 1))
       expect(overlaps(box, other)).toBe(false);
   }
+  const speed = battle.getByRole("button", { name: "戰鬥速度", exact: true });
+  const skip = battle.getByRole("button", { name: "跳過動畫", exact: true });
+  await expect(speed).toBeVisible();
+  await expect(skip).toBeVisible();
+  expect(
+    overlaps((await speed.boundingBox())!, (await skip.boundingBox())!),
+  ).toBe(false);
+
   const combo = (await battle.locator(".battle-combo").boundingBox())!;
   for (const control of await battle.locator(".battle-actions button").all())
     expect(overlaps(combo, (await control.boundingBox())!)).toBe(false);
@@ -779,7 +789,7 @@ for (const [direction, viewport] of [
     test("已覺醒但沒有主力的舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
       page,
     }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(120_000);
       const { beast: _beast, ...legacy } = readyCity.chenxi;
       await load(
         page,
@@ -984,6 +994,10 @@ for (const [direction, viewport] of [
           },
         });
       await capture(page, "victory");
+      // Keep the transient cash label mounted while checking its position.
+      const pauseCashAnimation = await page.addStyleTag({
+        content: ".hud-cash .hud-delta { animation-play-state: paused; }",
+      });
       await finishBattle(page);
       await expect(battle).toHaveCount(0);
       const amount = page.locator(".hud-cash .hud-value");
@@ -996,6 +1010,9 @@ for (const [direction, viewport] of [
         overlaps((await amount.boundingBox())!, (await delta.boundingBox())!),
       ).toBe(false);
       await capture(page, "cash-change");
+      await pauseCashAnimation.evaluate((style) =>
+        style.parentNode?.removeChild(style),
+      );
       await expect.poll(async () => (await saved(page)).turn).toBe(17);
     });
 

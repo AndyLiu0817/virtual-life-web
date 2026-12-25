@@ -278,13 +278,36 @@ for (const viewport of [
         await load(page, save);
         await rng(page, [0.9, ...eventRoll(category, no)]);
         await jumpPolishTile(page, 3);
-        const view = page.locator(".event-dialog[open]");
-        await expect(view.locator(".event-label")).toHaveText("人生無常");
         const event = lifeEventCategories[category].find(
           (event) => event.no === no,
         )!;
+        const choice =
+          no === 6
+            ? "一次繳清"
+            : no === 26
+              ? "收下卡片"
+              : no === 29
+                ? "認了，今天休息"
+                : undefined;
+        if (choice) {
+          const selection = page.locator(".activity-dialog[open]");
+          await expect(selection.locator(".event-label")).toHaveText(
+            "選擇事件",
+          );
+          await expect(selection.locator("#activity-title")).toHaveText(
+            event.title,
+          );
+          await expect(selection.locator(".activity-option")).toHaveCount(2);
+          await selection
+            .getByRole("button", { name: new RegExp(choice) })
+            .click();
+        }
+        const view = page.locator(".event-dialog[open]:not(.activity-dialog)");
+        await expect(view.locator(".event-label")).toHaveText("人生無常");
         await expect(view.locator("#event-title")).toHaveText(event.title);
-        await expect(view.locator("#event-text")).toHaveText(event.text);
+        await expect(view.locator("#event-text")).toHaveText(
+          no === 6 ? "帳單繳清，手機終於完全屬於你。" : event.text,
+        );
         await expect(view.locator("#event-result")).toContainText(line);
         if (no === 14) {
           const stocks = view.locator(".event-stock-label");

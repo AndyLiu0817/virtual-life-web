@@ -169,14 +169,14 @@ it("法律事件的兩個結果各從同一狀態計算，只領一次經驗和�
   const save = { ...uni, major: "law" as const };
   const [first, second] = drawEventChoices(
     save,
-    draws(0.8, 0.1, 0.175, 0, 0.1, 0.175, 0),
+    draws(0.8, 0.1, 0.125, 0, 0.1, 0.075, 0),
   );
   expect(first.outcome).toMatchObject({ kind: "good" });
   expect(second.outcome).toMatchObject({ kind: "good" });
   expect(second.outcome).not.toEqual(first.outcome);
   for (const candidate of [first, second]) {
     expect(candidate.save.experience).toBe(save.experience + 5);
-    if (candidate.outcome.kind === "good") {
+    if ("change" in candidate.outcome) {
       const { target, amount } = candidate.outcome.change;
       const before = target === "cash" ? save.cash : save.stats[target];
       expect(
@@ -190,7 +190,7 @@ it("法律事件的兩個結果各從同一狀態計算，只領一次經驗和�
 it("醫學系減半並進位，商管系提高起點與現金獎勵，藝設系提高兩種遊戲獎勵", () => {
   const doctor = drawEvent(
     { ...uni, major: "medicine" },
-    draws(0.8, 0.9, 0.175, 0.003),
+    draws(0.8, 0.9, 0.325, 0.003),
   );
   expect(doctor.outcome).toMatchObject({
     kind: "bad",
@@ -204,7 +204,7 @@ it("醫學系減半並進位，商管系提高起點與現金獎勵，藝設系�
   };
   expect(walkStep(schoolBoards.university, business, 1).reward).toBe(1200);
   expect(walkStep(schoolBoards.university, business, 2).reward).toBe(240);
-  expect(drawEvent(business, draws(0.8, 0.1, 0.175, 0)).outcome).toMatchObject({
+  expect(drawEvent(business, draws(0.8, 0.1, 0.875, 0)).outcome).toMatchObject({
     kind: "good",
     change: { target: "cash", amount: 540 },
   });

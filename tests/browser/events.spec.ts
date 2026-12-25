@@ -207,15 +207,15 @@ test("護心獅 uses a transparent portrait in the deity scene", async ({
 });
 
 const reviewCases = [
-  ["junior", "口水地圖", "夢中點名"],
-  ["high", "塗卡藝術", "全猜C"],
-  ["university", "午睡學分", "五個鬧鐘"],
+  ["junior", "口水地圖", "走廊保齡球", 3],
+  ["high", "塗卡藝術", "髮量爭議", 2],
+  ["university", "午睡學分", "五個鬧鐘", 1],
 ] as const;
 
-for (const [stage, goodTitle, badTitle] of reviewCases) {
-  for (const [kind, title, polarity] of [
-    ["good", goodTitle, 0],
-    ["bad", badTitle, 0.9],
+for (const [stage, goodTitle, badTitle, badNo] of reviewCases) {
+  for (const [kind, title, polarity, no] of [
+    ["good", goodTitle, 0, 1],
+    ["bad", badTitle, 0.9, badNo],
   ] as const) {
     for (const [gender, suffix] of [
       ["girl", "f"],
@@ -225,7 +225,7 @@ for (const [stage, goodTitle, badTitle] of reviewCases) {
         ["landscape", 1280, 800],
         ["portrait", 390, 844],
       ] as const) {
-        const id = `${stage}-${kind}-01`;
+        const id = `${stage}-${kind}-${String(no).padStart(2, "0")}`;
         const name = `${id}_${suffix}-${orientation}`;
         test(name, async ({ page }) => {
           await page.setViewportSize({ width, height });
@@ -244,13 +244,17 @@ for (const [stage, goodTitle, badTitle] of reviewCases) {
                       .slice(index - 2, index)
                       .every((tile) => tile.kind !== "fork"),
                 );
-          await loadBoard(page, [0.3, 0.1, 0.1, 0.8, polarity, 0, 0, 0], {
-            ...save,
-            gender,
-            stageIntroSeen: ["high", "university"],
-            boardTile: target - 2,
-            previousTile: target - 3,
-          });
+          await loadBoard(
+            page,
+            [0.3, 0.1, 0.1, 0.8, polarity, (no - 0.5) / 20, 0, 0],
+            {
+              ...save,
+              gender,
+              stageIntroSeen: ["high", "university"],
+              boardTile: target - 2,
+              previousTile: target - 3,
+            },
+          );
           await page.getByRole("button", { name: "擲骰" }).click();
           const dialog = page.getByRole("dialog");
           await expect(

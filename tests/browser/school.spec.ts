@@ -187,7 +187,7 @@ for (const viewport of [landscape, portrait]) {
           );
         const overview = page.locator("#overview");
         if ((await overview.getAttribute("aria-pressed")) === "false") {
-          await page.locator(".hud-avatar-mobile").click();
+          await page.locator(".hud-avatar-compact").click();
           await overview.click();
         }
         await capture(page, `step-8h-${stage}-overview-${direction}`);
@@ -215,7 +215,7 @@ for (const viewport of [landscape, portrait]) {
             page.getByRole("heading", { name: `${name}棋盤` }),
           ).toHaveText(`${name}棋盤`);
           if ((await overview.getAttribute("aria-pressed")) === "false") {
-            await page.locator(".hud-avatar-mobile").click();
+            await page.locator(".hud-avatar-compact").click();
             await overview.click();
           }
           await expect(page.locator(".path-debug text")).toHaveCount(
@@ -564,12 +564,12 @@ for (const [viewport, gender] of [
     await seed(page, { ...schoolSave("university"), gender });
     const avatar = page.locator(
       viewport === portrait
-        ? ".hud-avatar-mobile .hud-hero"
+        ? ".hud-avatar-compact .hud-hero"
         : ".hud-avatar-desktop .hud-hero",
     );
     await expect(avatar).toHaveAttribute(
       "src",
-      new RegExp(`avatar-${gender}-uni-256`),
+      new RegExp(`avatar-${gender}-uni-${viewport === portrait ? 128 : 256}`),
     );
     await expect(avatar).toBeVisible();
     await capture(
@@ -715,7 +715,7 @@ for (const [stage, viewport] of [
     );
     const overview = page.locator("#overview");
     if (direction === "portrait") {
-      await page.locator(".hud-avatar-mobile").click();
+      await page.locator(".hud-avatar-compact").click();
       await overview.click();
     }
     const world = page.locator(".board-world");
@@ -749,11 +749,17 @@ for (const [stage, tile, tree] of [
     await seed(page, { ...schoolSave(stage), boardTile: tile }, false, false);
 
     const track = page.locator(".board-track");
+    await page.clock.install();
+    await page.clock.pauseAt(
+      new Date((await page.evaluate(() => Date.now())) + 1000),
+    );
     await page.locator("#roll").click();
+    await page.clock.runFor(1200);
     await expect
       .poll(
-        () =>
-          track.evaluate((svg, name) => {
+        async () => {
+          await page.clock.runFor(24);
+          return track.evaluate((svg, name) => {
             const layer = [
               ...svg.querySelectorAll<SVGGElement>(".board-scenery"),
             ].find((item) => item.dataset.name === name)!;
@@ -787,8 +793,9 @@ for (const [stage, tile, tree] of [
               torso.includes(false) &&
               silhouette?.getAttribute("href") === `#${pose.id}`
             );
-          }, tree),
-        { intervals: [25, 50, 50] },
+          }, tree);
+        },
+        { intervals: [10], timeout: 15_000 },
       )
       .toBe(true);
     await capture(page, `step-8h-${stage}-occlusion-portrait`);

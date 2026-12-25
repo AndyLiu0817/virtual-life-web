@@ -141,21 +141,28 @@ for (const viewport of [
       expect((await read(page)).majorSkillYear).toBe(1);
     });
 
-    test("法律系顯示兩個事件，只結算所選事件", async ({ page }) => {
+    test("法律系顯示兩個事件，選到選擇型事件後只結算所選選項", async ({
+      page,
+    }) => {
       const initial = school("university", { major: "law", boardTile: 6 });
       await load(page, initial);
-      await useRolls(page, [0.1, 0.1, 0.1, 0.8, 0.1, 0.175, 0, 0.9, 0.175, 0]);
+      await useRolls(page, [0.1, 0.1, 0.1, 0.8, 0.1, 0.175, 0.9, 0.325, 0]);
       await roll(page).click();
       const choices = dialog(page).locator(".activity-option");
       await expect(choices).toHaveCount(2);
-      await expect(choices.first()).toContainText("現金 ＋450 元");
+      await expect(choices.first()).toContainText("厭世貓拿鐵");
+      await expect(choices.first()).toContainText("有選擇");
       await expect(choices.last()).toContainText("現金 −300 元");
       await capture(page, "law-choice");
-      await choices.last().click();
+      await choices.first().click();
+      await expect(dialog(page).locator(".event-label")).toHaveText("選擇事件");
+      await expect(dialog(page).locator(".activity-option")).toHaveCount(2);
+      await button(dialog(page), /收代言費/).click();
+      await expect(dialog(page)).toContainText("現金 ＋1,000 元");
       await button(dialog(page), "確定").click();
       await expect(roll(page)).toBeEnabled();
       expect(await read(page)).toMatchObject({
-        cash: initial.cash - 300,
+        cash: initial.cash + 1_000,
         experience: initial.experience + 5,
       });
     });

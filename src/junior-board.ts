@@ -61,8 +61,15 @@ import {
   stepChoices,
   walkingSteps,
 } from "./game/deities";
-import { drawEventChoices } from "./game/events";
-import { changeText, eventPresentation, sceneArt } from "./event-view";
+import {
+  bindStoryArtFallback,
+  changeText,
+  eventPresentation,
+  sceneArt,
+  storyPresentation,
+} from "./event-view";
+import { promptForEventChoice } from "./choice-event-view";
+import { drawEventChoices, resolveChoiceEvent } from "./game/events";
 import { showAssessment } from "./exam-view";
 import {
   juniorQuizReward,
@@ -530,7 +537,8 @@ function showBoard(
             ? [
                 {
                   name: outcome.story.title,
-                  detail: changeText(outcome.change),
+                  detail:
+                    "change" in outcome ? changeText(outcome.change) : "有選擇",
                 },
               ]
             : [],
@@ -540,6 +548,23 @@ function showBoard(
       selected = candidates[index];
     }
     let { save: updated, outcome, cashLoss } = selected;
+    if (selected.choice && "pending" in outcome) {
+      const index = await promptForEventChoice(
+        activityDialog,
+        before,
+        selected.choice,
+        await storyPresentation(outcome.story, before.gender),
+      );
+      const result = resolveChoiceEvent(before, selected.choice, index);
+      if (!result || result.original) return false;
+      updated = { ...result.save, experience: before.experience + 5 };
+      outcome = {
+        kind: outcome.kind,
+        story: outcome.story,
+        changes: result.changes,
+        text: result.text,
+      };
+    }
     if (cashLoss && outcome.kind === "bad") {
       updated = (
         await insureCashEvent(
@@ -561,6 +586,7 @@ function showBoard(
     const stage = eventDialog.querySelector<HTMLElement>(".event-stage")!;
     stage.dataset.tone = presentation.tone;
     stage.innerHTML = presentation.art;
+    bindStoryArtFallback(stage, presentation.fallbackArt);
     eventDialog.querySelector<HTMLElement>(".event-label")!.textContent =
       presentation.label;
     find("#event-title").textContent = presentation.title;
