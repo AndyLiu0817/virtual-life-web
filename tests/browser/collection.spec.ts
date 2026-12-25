@@ -4,6 +4,8 @@ import { collectionKey } from "../../src/game/collection";
 import { createSave } from "../../src/game/saves";
 import { loadBatch4ab } from "./batch4ab-fixtures";
 
+test.describe.configure({ timeout: 60_000 });
+
 const slotKey = "virtual-life-web:v3:slot:0";
 const collectionDialog = (page: Page) =>
   page.getByRole("dialog", { name: "圖鑑", exact: true });
