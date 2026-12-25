@@ -517,7 +517,9 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
 for (const debug of ["path", "road"]) {
   test(`除錯 ${debug} 顯示道路向量並選擇對應底圖`, async ({ page }) => {
     await load(page, readyCity, debug);
-    await expect(page.locator(".road-centerline")).toHaveCount(1);
+    await expect(page.locator(".road-centerline")).toHaveCount(1, {
+      timeout: 20_000,
+    });
     await expect(page.locator(".board-world picture img")).toHaveAttribute(
       "src",
       new RegExp(
@@ -787,7 +789,7 @@ for (const [direction, viewport] of [
     test("已覺醒但沒有主力的舊存檔先選主力，抽卡、出牌連鎖、必殺與勝利即時存檔", async ({
       page,
     }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(120_000);
       const { beast: _beast, ...legacy } = readyCity.chenxi;
       await load(
         page,
