@@ -722,6 +722,14 @@ async function checkControls(
     for (const other of regions.slice(index + 1))
       expect(overlaps(box, other)).toBe(false);
   }
+  const speed = battle.getByRole("button", { name: "戰鬥速度", exact: true });
+  const skip = battle.getByRole("button", { name: "跳過動畫", exact: true });
+  await expect(speed).toBeVisible();
+  await expect(skip).toBeVisible();
+  expect(
+    overlaps((await speed.boundingBox())!, (await skip.boundingBox())!),
+  ).toBe(false);
+
   const combo = (await battle.locator(".battle-combo").boundingBox())!;
   for (const control of await battle.locator(".battle-actions button").all())
     expect(overlaps(combo, (await control.boundingBox())!)).toBe(false);

@@ -150,48 +150,56 @@ test("擲骰走一步後鏡頭仍看得到棋子", async ({ page }) => {
   await assertPawnInMap(page);
 });
 
-// Measured on b8ff72f with the same fixtures at 1280×800.
-const landscapeBaseline: Record<string, number[][]> = {
-  junior: [
-    [28, 21, 1116.125, 144],
-    [0, 185, 1280, 615],
-    [1168, 688, 92, 92],
-  ],
-  high: [
-    [28, 21, 1116.125, 144],
-    [0, 185, 1280, 615],
-    [1168, 688, 92, 92],
-  ],
-  university: [
-    [28, 21, 1116.125, 159.34375],
-    [0, 200.34375, 1280, 599.65625],
-    [1168, 688, 92, 92],
-  ],
-  chenxi: [
-    [28, 21, 1020.875, 188.40625],
-    [0, 245, 1280, 555],
-    [1168, 688, 92, 92],
-  ],
-};
-
 for (const [name, save] of Object.entries(boards)) {
   test(`${name} 1280×800 橫向座標與基準一致`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem("virtual-life-web.hud-collapsed", "1");
+    });
     await loadBatch4ab(page, save);
-    const current = await page.evaluate(() =>
-      [".board-status", ".board-map", "#roll"].map((selector) => {
-        const { x, y, width, height } = document
-          .querySelector(selector)!
-          .getBoundingClientRect();
-        return [x, y, width, height];
-      }),
+    await expect(page.locator(".board-status")).toHaveAttribute(
+      "data-collapsed",
+      "",
     );
+    await expect(page.locator(".hud-collapse")).toBeHidden();
+    const { current, baseline } = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const position = () =>
+        [".board-status", ".board-map", "#roll"].map((selector) => {
+          const { x, y, width, height } = document
+            .querySelector(selector)!
+            .getBoundingClientRect();
+          return [x, y, width, height];
+        });
+      const current = position();
+
+      // Recreate the desktop HUD structure from b8ff72f in the same
+      // browser, so system font metrics stay identical for both samples.
+      const status = document.querySelector(".board-status")!;
+      const original = status.cloneNode(true) as HTMLElement;
+      const secondary = original.querySelector(".hud-secondary")!;
+      const attached = secondary.querySelector(".hud-attached")!;
+      secondary.replaceWith(secondary.querySelector(".hud-summary")!);
+      original.append(attached);
+      original.removeAttribute("data-collapsed");
+      status.replaceWith(original);
+      const baseline = position();
+      original.replaceWith(status);
+      return { current, baseline };
+    });
     for (const [index, box] of current.entries())
       for (const [dimension, value] of box.entries())
         expect(
-          Math.abs(value - landscapeBaseline[save.stage][index][dimension]),
+          Math.abs(value - baseline[index][dimension]),
         ).toBeLessThanOrEqual(1);
-    await expect(page.locator(".hud-collapse")).toBeHidden();
+
+    const [status, map, roll] = current;
+    expect(map[0]).toBe(0);
+    expect(map[2]).toBe(1280);
+    expect(map[1] + map[3]).toBe(800);
+    expect(status[1] + status[3]).toBeLessThan(map[1]);
+    expect(roll[0] + roll[2]).toBe(1260);
+    expect(roll[1] + roll[3]).toBe(780);
     await captureBatch4ab(page, `${save.stage}-landscape`);
   });
 }

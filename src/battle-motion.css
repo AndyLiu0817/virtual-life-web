@@ -8,6 +8,10 @@
   justify-content: flex-end;
   white-space: nowrap;
 }
+.battle-playback button {
+  min-width: 44px;
+  min-height: 44px;
+}
 :is(.battle-stage, .hunter-arena) {
   --idle-time: 2.8s;
   --idle-rise: -3px;

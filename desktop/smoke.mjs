@@ -111,7 +111,7 @@ try {
 
   await game.locator('[name="sfxVolume"]').fill("0.4");
   await game.getByRole("button", { name: "關閉" }).click();
-  await game.getByRole("button", { name: "開始新人生" }).click();
+  await game.getByRole("button", { name: "從頭開始", exact: true }).click();
   await game.getByLabel("名字").fill("安安");
   await game.getByRole("button", { name: "查看開局結果" }).click();
   await game.getByRole("button", { name: "確認開局" }).click();

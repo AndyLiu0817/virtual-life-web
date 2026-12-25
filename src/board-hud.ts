@@ -88,16 +88,18 @@ export const boardHudMarkup = (
         )
         .join("")}
     </dl>
-    <dl class="hud-summary">
-      <div class="hud-cash"><dt>現金</dt><dd><span class="hud-value"></span></dd></div>
-      <div class="hud-turn"><dt>回合</dt><dd></dd></div>
-    </dl>
+    <div class="hud-secondary">
+      <dl class="hud-summary">
+        <div class="hud-cash"><dt>現金</dt><dd><span class="hud-value"></span></dd></div>
+        <div class="hud-turn"><dt>回合</dt><dd></dd></div>
+      </dl>
+      <div class="hud-attached" hidden>
+        <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
+      </div>
+      <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
+    </div>
     <span class="hud-major" hidden></span>
     ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
-    <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
-    <div class="hud-attached" hidden>
-      <span class="hud-deity-head"><img alt=""></span><span class="hud-attached-detail"></span>
-    </div>
   </div>
   <div class="hud-bottom">
     ${hudFrame("mobile")}

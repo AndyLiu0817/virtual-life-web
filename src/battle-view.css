@@ -611,7 +611,6 @@
 .battle-actions .battle-playback button {
   padding-inline: 2px;
   font-size: clamp(9px, 2.65vw, 13px);
-  min-height: 36px;
 }
 .battle-actions .battle-playback button,
 .battle-actions [data-battle-action="items"],
