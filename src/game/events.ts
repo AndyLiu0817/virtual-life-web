@@ -4,9 +4,9 @@ import {
   type EventChoices,
 } from "../data/choice-events";
 import { majorTuning } from "../data/majors";
-import highEvents from "../data/high-events.json";
-import universityEvents from "../data/university-events.json";
-import juniorEvents from "../data/junior-events.json";
+import highEvents from "../data/high-events.json" with { type: "json" };
+import universityEvents from "../data/university-events.json" with { type: "json" };
+import juniorEvents from "../data/junior-events.json" with { type: "json" };
 import {
   activeDeity,
   badDeities,
@@ -31,7 +31,7 @@ export interface Story {
   reward: "cash" | "stat";
 }
 
-const stories = {
+export const schoolStories = {
   junior: juniorEvents,
   high: highEvents,
   university: universityEvents,
@@ -97,7 +97,9 @@ function drawSchoolStory(
       ? save.stage
       : "junior";
   const story = pick(
-    stories[stage][kind].filter((candidate) => candidate.id !== excluded?.id),
+    schoolStories[stage][kind].filter(
+      (candidate) => candidate.id !== excluded?.id,
+    ),
     random,
   );
   if (card) {

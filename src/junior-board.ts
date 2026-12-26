@@ -1,3 +1,4 @@
+import { updateCollection } from "./collection-view";
 import { majorTuning, universityYears } from "./data/majors";
 import { universityYear, yearlySkillAvailable } from "./game/majors";
 import { resetShopVisit } from "./game/shop";
@@ -91,6 +92,7 @@ interface BoardNavigation {
   exportSave: (save: Save) => void;
   home: () => void;
   gallery: (save: Save) => Promise<boolean>;
+  collection: (save: Save) => Promise<void>;
 }
 
 export function showStageBoard(
@@ -340,6 +342,10 @@ function showBoard(
     hud.closeMenu();
     if (await actions.gallery(save)) orientationChange.disconnect();
   };
+  find<HTMLButtonElement>("#board-collection").onclick = () => {
+    hud.closeMenu();
+    return actions.collection(save);
+  };
   find<HTMLButtonElement>("#export").onclick = () => {
     hud.closeMenu();
     actions.exportSave(save);
@@ -556,7 +562,9 @@ function showBoard(
         await storyPresentation(outcome.story, before.gender),
       );
       const result = resolveChoiceEvent(before, selected.choice, index);
-      if (!result || result.original) return false;
+      if (!result) return false;
+      updateCollection([], { choiceEvents: 1 });
+      if (result.original) return false;
       updated = { ...result.save, experience: before.experience + 5 };
       outcome = {
         kind: outcome.kind,
@@ -979,6 +987,8 @@ function showBoard(
       persist,
       getSave: () => save,
       update(updated, refresh = true) {
+        const wins = updated.chenxi.battles.wins - save.chenxi.battles.wins;
+        if (wins > 0) updateCollection([], { wins });
         const districtsChanged =
           save.chenxi.districts !== updated.chenxi.districts;
         const lotsChanged =

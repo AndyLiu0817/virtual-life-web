@@ -1,3 +1,4 @@
+import { updateCollection } from "./collection-view";
 import { showBattleCardBox } from "./battle-card-box";
 import { addBattleCards } from "./game/battle-deck";
 import {
@@ -730,7 +731,10 @@ export function bindChenxiTurns(
         getSave(),
         species,
         level,
-        commit,
+        (captured) => {
+          updateCollection([], { captures: 1 });
+          commit(captured);
+        },
         () => captureRolls.shift() ?? Math.random(),
       );
   }
@@ -765,6 +769,7 @@ export function bindChenxiTurns(
         battle.outcome,
         () => captureRolls.shift() ?? Math.random(),
       );
+      if (capture?.capture) updateCollection([], { captures: 1 });
       return capture ? { ...result, save: capture.save } : result;
     });
     if (capture) {
@@ -791,6 +796,7 @@ export function bindChenxiTurns(
     await runBattle(battle, () => {
       const result = settleBattle(battle);
       const capture = captureShadowGuardian(result.save, tile, battle.outcome);
+      if (capture) updateCollection([], { captures: 1 });
       return capture ? { ...result, save: capture.save } : result;
     });
     if (battle.outcome !== "win") return false;

@@ -40,7 +40,7 @@ export const graduationCg = (gender: Gender): CgPair => ({
     `story/cg_graduation_${gender === "boy" ? "male" : "female"}`,
   ),
 });
-const worldMapCg: CgPair = {
+export const worldMapCg: CgPair = {
   landscape: worldmap,
   portrait: portraitCg("story/cg_world_map"),
 };
@@ -321,6 +321,7 @@ export function showBittersweet(save: Save) {
       `<p>${bittersweetCopy}</p><p class="story-note">主線故事 ${count}／${total}。從學段起點重玩補齊碎片，可以看見真正的結局。</p>`,
       option("next", "繼續") +
         option("gallery", "記憶畫廊") +
+        option("collection", "圖鑑") +
         replayButtons(save),
       art("graduation", null, save.gender),
       "graduation",

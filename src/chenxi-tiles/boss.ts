@@ -1,3 +1,4 @@
+import { updateCollection } from "../collection-view";
 import { insureCashEvent } from "./map-card-turn";
 import { playEffect } from "../audio";
 import { bossArt } from "../boss-art";
@@ -111,7 +112,17 @@ export function bindBoss({
         },
         audio.clear,
       );
-      commit(resolveLegendary(getSave(), () => captureRandom ?? random()));
+      const before = getSave();
+      const resolved = resolveLegendary(
+        before,
+        () => captureRandom ?? random(),
+      );
+      if (
+        before.campaign.legendary !== "captured" &&
+        resolved.campaign.legendary === "captured"
+      )
+        updateCollection([], { captures: 1 });
+      commit(resolved);
     }
     const caught = getSave().campaign.legendary === "captured";
     playEffect(caught ? audio.capture : audio.miss);

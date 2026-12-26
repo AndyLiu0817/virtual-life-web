@@ -81,7 +81,9 @@ export function restartStage(save: Save, stage: BoardStage): Save | undefined {
   };
 }
 
-export function storyEnding(save: Save) {
+export function storyEnding(
+  save: Pick<Save, "ending" | "stage" | "storyFragments">,
+) {
   switch (save.ending) {
     case "universityGraduate":
       return save.stage === "graduated" &&

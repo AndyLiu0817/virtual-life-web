@@ -40,8 +40,7 @@ export function mintBeast<T extends string>(
   };
 }
 
-export function ownedBeasts(save: Save): OwnedBeast[] {
-  const { chenxi } = save;
+export function ownedBeasts({ chenxi }: Pick<Save, "chenxi">): OwnedBeast[] {
   return [
     ...getParty(chenxi).map((beast): OwnedBeast => ({ beast, where: "party" })),
     ...chenxi.economy.beastHouse.map((beast): OwnedBeast => ({
