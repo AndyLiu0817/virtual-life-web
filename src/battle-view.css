@@ -950,3 +950,69 @@
     top: var(--ally-y);
   }
 }
+
+.battle-duel {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+.battle-target {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  padding: 0 4px 2px;
+  border-radius: 7px;
+  background: #302218ed;
+  color: #fff3d9;
+  font-size: clamp(10px, 3vw, 15px);
+  line-height: 1.2;
+}
+.battle-target > span {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+}
+.battle-target[aria-current] {
+  box-shadow:
+    0 0 0 2px #ffdb63,
+    0 0 9px #ffae22;
+  color: #ffdf77;
+}
+.battle-target[data-down] {
+  filter: grayscale(1);
+}
+.battle-target small {
+  align-self: center;
+  font-size: inherit;
+  margin-left: 3px;
+}
+.battle-target .battle-hp {
+  padding: 0;
+}
+.battle-target .battle-hp > span,
+.battle-stage > .battle-opponent[data-down] {
+  display: none;
+}
+.battle-target .battle-hp-track strong {
+  font-size: clamp(11px, 3vw, 16px);
+  padding-inline: 3px;
+}
+.battle-stage > .battle-shadow-owner {
+  --advance-x: var(--stride);
+  --advance-y: var(--stride-y);
+}
+.battle-cue.battle-transition {
+  background: #281d17ef;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: clamp(14px, 4.5vw, 24px);
+}
+@media (orientation: portrait) {
+  .battle-hud:has(.battle-duel) {
+    --timer-gap: min(22vw, 100px);
+  }
+  .battle-hud:has(.battle-duel) .battle-timer {
+    font-size: min(7vw, 36px);
+  }
+}
