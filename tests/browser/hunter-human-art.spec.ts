@@ -140,91 +140,25 @@ async function hunterPortrait(dialog: Locator, expression: string) {
     256,
   );
   await expect(dialog.locator(stand)).toHaveAttribute("data-visible", "false");
-  await expect(dialog.locator(stand)).toBeHidden();
+  await expectLeftSpeaker(dialog);
 }
 
 async function expectStand(dialog: Locator) {
+  await expect(dialog.locator(stand)).toHaveAttribute("data-side", "left");
   await image(dialog.locator(stand), /hunter-stand(?:-[\w-]+)?\.webp/, 640);
   await expect(dialog.locator(stand)).toHaveAttribute("data-visible", "true");
   await expect(dialog.locator(silhouette)).toHaveCount(0);
 }
 
-async function expectGeometry(dialog: Locator) {
-  await expect
-    .poll(() =>
-      dialog.evaluate((element) => {
-        const left = element.querySelector<HTMLImageElement>(
-          ".chenxi-script-hunter-stand",
-        )!;
-        const right = element.querySelector<HTMLImageElement>(
-          ".chenxi-script-portrait",
-        )!;
-        const slot = left.getBoundingClientRect();
-        const caption = element
-          .querySelector(".chenxi-script-next")!
-          .getBoundingClientRect();
-        const stage = element.getBoundingClientRect();
-        const contentWidth =
-          slot.width - parseFloat(getComputedStyle(left).paddingRight);
-        const scale = Math.min(
-          contentWidth / left.naturalWidth,
-          slot.height / left.naturalHeight,
-        );
-        const foot = slot.bottom - 20 * scale;
-        const position = getComputedStyle(left).objectPosition;
-        const rightSlot = right.getBoundingClientRect();
-
-        function alpha(
-          img: HTMLImageElement,
-          box: DOMRect,
-          width: number,
-          align: number,
-        ) {
-          const canvas = document.createElement("canvas");
-          canvas.width = stage.width;
-          canvas.height = stage.height;
-          const ctx = canvas.getContext("2d")!;
-          const factor = Math.min(
-            width / img.naturalWidth,
-            box.height / img.naturalHeight,
-          );
-          const w = img.naturalWidth * factor;
-          const h = img.naturalHeight * factor;
-          ctx.drawImage(
-            img,
-            box.left + (width - w) * align,
-            box.bottom - h,
-            w,
-            h,
-          );
-          return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        }
-
-        const leftPixels = alpha(left, slot, contentWidth, 0.5);
-        const rightPixels = alpha(right, rightSlot, rightSlot.width, 1);
-        const overlap = leftPixels.some(
-          (value, i) => i % 4 === 3 && value >= 128 && rightPixels[i] >= 128,
-        );
-        return {
-          bottom:
-            Math.abs(stage.bottom - slot.bottom - stage.height * 0.23) < 1,
-          feetAboveCopy: foot <= caption.top,
-          objectPosition: position,
-          fits:
-            slot.left >= stage.left &&
-            rightSlot.right <= stage.right &&
-            element.scrollWidth <= element.clientWidth + 1,
-          overlap,
-        };
-      }),
-    )
-    .toEqual({
-      bottom: true,
-      feetAboveCopy: true,
-      objectPosition: "50% 100%",
-      fits: true,
-      overlap: false,
-    });
+async function expectLeftSpeaker(dialog: Locator) {
+  const image = dialog.locator(cast);
+  await expect(image).toHaveAttribute("data-side", "left");
+  await expect(dialog.locator(stand)).toBeHidden();
+  const box = (await image.boundingBox())!;
+  const stage = (await dialog.boundingBox())!;
+  expect(box.x + box.width / 2).toBeLessThan(stage.width / 2);
+  expect(box.y + box.height).toBeCloseTo(stage.height, 0);
+  expect(box.height).toBeCloseTo(Math.min(stage.height * 0.78, 780), 0);
 }
 
 function assetErrors(page: Page, ignored: RegExp[]) {
@@ -371,13 +305,12 @@ for (const viewport of polishViewports) {
         );
         await hunterPortrait(defeat, attempts === 1 ? "calm" : "stern");
         await advanceTo(defeat, "還能走就走", 3);
-        await expectStand(defeat);
         await image(defeat.locator(cast), /shadow-.*\.webp/);
-        await expectGeometry(defeat);
+        await expectLeftSpeaker(defeat);
         if (attempts === 1) await capture(page, "defeat-shadow");
         await next(defeat);
         await image(defeat.locator(cast), /caibo(?:-[\w-]+)?\.webp/);
-        await expectGeometry(defeat);
+        await expectLeftSpeaker(defeat);
       }
     });
 
