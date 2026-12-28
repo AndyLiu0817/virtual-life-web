@@ -913,13 +913,12 @@ for (const [direction, viewport] of [
       await berserk.focus();
       await page.keyboard.press("Space");
       await expect(berserk).toHaveAttribute("aria-pressed", "true");
-      await expect(water).toBeDisabled();
-      await expect(water).toHaveAttribute("title", "已選火屬性，不能混搭");
+      await expect(water).toBeEnabled();
       const wood = battle.locator('button[data-element="木"]').first();
       const earth = battle.locator('button[data-element="土"]').first();
-      await expect(wood).toBeDisabled();
-      await expect(earth).toBeDisabled();
-      await captureCards("02-incompatible");
+      await expect(wood).toBeEnabled();
+      await expect(earth).toBeEnabled();
+      await captureCards("02-mixed-elements");
       await berserk.click();
       await expect(water).toBeEnabled();
       await expect(wood).toBeEnabled();
@@ -1440,7 +1439,7 @@ for (const [direction, viewport, rotated] of [
 for (const [scenario, hand, expectedHand] of [
   ["未選牌", [], ["critical"]],
   ["單選萬用卡", ["wall", "charge"], ["wall", "critical"]],
-  ["三張同屬性", ["wall", "power", "berserk", "charge"], ["wall", "critical"]],
+  ["三張同屬性", ["wall", "power", "berserk", "spark"], ["wall", "critical"]],
   ["選中一般攻擊", [], ["critical"]],
 ] as const) {
   test(`戰鬥限時到期自動選牌・${scenario}`, async ({ page }) => {
@@ -1471,9 +1470,8 @@ for (const [scenario, hand, expectedHand] of [
         .getAttribute("max"),
     );
     await expect(timer).toHaveText("36");
-    if (scenario === "單選萬用卡" || scenario === "三張同屬性")
-      await battle.getByRole("button", { name: /^萬用卡/ }).click();
     if (scenario === "單選萬用卡") {
+      await battle.getByRole("button", { name: /^萬用卡/ }).click();
       await expect(
         battle.getByRole("button", { name: "出牌", exact: true }),
       ).toBeDisabled();
@@ -1481,6 +1479,7 @@ for (const [scenario, hand, expectedHand] of [
         "需要搭配同屬性卡",
       );
     } else if (scenario === "三張同屬性") {
+      await battle.getByRole("button", { name: /^星火/ }).click();
       await battle.getByRole("button", { name: /^力量加倍/ }).click();
       await battle.getByRole("button", { name: /^狂化/ }).click();
       await expect(battle.locator(".battle-special-cue")).toHaveCount(0);
