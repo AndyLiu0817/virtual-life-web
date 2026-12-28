@@ -1,4 +1,4 @@
-import { cardPrices } from "./card-grades";
+import { mapCardPrices } from "./card-grades";
 // 暫定，待 Andy 確認。其餘數值來自企劃 §4～§7、§12。
 export const chenxiEvent = {
   deityChance: 0.15, // 沿用第一版
@@ -43,7 +43,7 @@ export const beastGear = {
 } as const;
 export const shopCards = {
   count: 6,
-  price: cardPrices,
+  price: mapCardPrices,
 } as const;
 export const shopDiscount = {
   門市: { kind: "all", rate: 0.9 },
