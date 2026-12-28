@@ -21,11 +21,19 @@ export const cardPrices: Partial<Record<CardGrade, number>> = {
   A: 6000,
 };
 
-export const battleShopCardWeights = { ...shopCardWeights, S: 6 };
-export const battleCardPrices: Partial<Record<CardGrade, number>> = {
-  ...cardPrices,
-  S: 12000,
-};
+export function gradedPool<T>(
+  pool: readonly T[],
+  gradeOf: (item: T) => CardGrade,
+  weights: Partial<Record<CardGrade, number>>,
+) {
+  // Conditioning on available grades is equivalent to rerolling empty grades
+  // and also terminates when the injected RNG always returns the same value.
+  return cardGrades.flatMap((grade) => {
+    const weight = weights[grade] ?? 0;
+    const cards = weight ? pool.filter((item) => gradeOf(item) === grade) : [];
+    return cards.length ? [{ grade, cards, weight }] : [];
+  });
+}
 
 export function drawGraded<T>(
   pool: readonly T[],
@@ -33,13 +41,7 @@ export function drawGraded<T>(
   weights: Partial<Record<CardGrade, number>>,
   random: () => number,
 ): T | undefined {
-  // Conditioning on available grades is equivalent to rerolling empty grades
-  // and also terminates when the injected RNG always returns the same value.
-  const levels = cardGrades.flatMap((grade) => {
-    const weight = weights[grade] ?? 0;
-    const cards = weight ? pool.filter((item) => gradeOf(item) === grade) : [];
-    return cards.length ? [{ cards, weight }] : [];
-  });
+  const levels = gradedPool(pool, gradeOf, weights);
   let roll =
     random() * levels.reduce((total, level) => total + level.weight, 0);
   for (const { cards, weight } of levels) {

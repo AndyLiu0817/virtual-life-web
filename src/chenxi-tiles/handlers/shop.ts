@@ -1,3 +1,6 @@
+import { elementColors } from "../../data/beasts";
+import { ownedBattleCards } from "../../game/battle-deck";
+import { battleCards, type OwnedCardId } from "../../data/battle-cards";
 import { gradeBadge } from "../../card-grade-view";
 import {
   mapCards,
@@ -13,7 +16,9 @@ import {
   availableToSell,
   buyPrice,
   buyProduct,
-  drawShopCards,
+  gachaElements,
+  battleGachaRates,
+  buyBattleGacha,
   drawShopMapCards,
   gearStock,
   originalPrice,
@@ -30,8 +35,19 @@ import { shopClerkPortrait } from "../npc-art";
 import type { ChenxiTileHandler } from "../registry";
 
 function productInfo(product: Product) {
-  if (product.kind === "card")
-    return `<div class="chenxi-a-product has-icon" data-card-id="${product.id}">${cardThumbnail(product.id)}${cardSummary(product.id)}</div>`;
+  if (product.kind === "battleGacha") {
+    const { element } = product;
+    const rates = battleGachaRates(element)
+      .map(
+        ({ grade, rate }) =>
+          `<span>${grade} ${(rate * 100).toFixed(2)}%</span>`,
+      )
+      .join("");
+    return `<div class="gacha-info" data-gacha="${element}" style="--tint:${elementColors[element]}">
+      <i class="gacha-ball" aria-hidden="true">${element}</i>
+      <strong>${element}屬性戰鬥卡扭蛋</strong>
+      <div class="gacha-rates" aria-label="各階級機率">${rates}</div></div>`;
+  }
   if (product.kind === "mapCard") {
     const { name, grade, description } = mapCards[product.id];
     return `<div class="chenxi-a-product has-icon" data-map-card-id="${product.id}">${mapCardThumbnail(product.id)}<strong class="map-title-row">${name}${gradeBadge(grade)}</strong><span>${description}</span></div>`;
@@ -73,7 +89,7 @@ export default {
       [...gearStock].sort(
         (a, b) => ("level" in a ? a.level : 0) - ("level" in b ? b.level : 0),
       ),
-      drawShopCards().map((id) => ({ kind: "card", id })),
+      gachaElements.map((element) => ({ kind: "battleGacha", element })),
       drawShopMapCards().map((id) => ({ kind: "mapCard", id })),
     ];
     let tab = 0;
@@ -83,6 +99,7 @@ export default {
     dialog.innerHTML = `<header class="chenxi-a-header"><div class="chenxi-shop-heading"><div><h2>晨曦道具店</h2><p class="chenxi-a-cash" aria-live="polite"></p></div></div>
       <div class="chenxi-a-buttons"><button data-sell>賣出</button><form method="dialog"><button>離開</button></form></div></header>
       <nav aria-label="商品分類">${tabs.map((name, i) => `<button data-tab="${i}">${name}</button>`).join("")}</nav>
+      <div class="gacha-result" role="status" aria-atomic="true" hidden></div>
       <div class="chenxi-a-stock" tabindex="0" role="region" aria-label="商品清單"></div>`;
     const clerkUrl = shopClerkPortrait();
     if (clerkUrl) {
@@ -97,11 +114,13 @@ export default {
     }
     const stock = dialog.querySelector<HTMLElement>(".chenxi-a-stock")!;
     stock.addEventListener("error", removeFailedGearIcon, true);
-    stock.addEventListener("error", removeFailedCardImage, true);
+    dialog.addEventListener("error", removeFailedCardImage, true);
     const sellButton = dialog.querySelector<HTMLButtonElement>("[data-sell]")!;
     const nav = dialog.querySelector("nav")!;
 
-    function render() {
+    const result = dialog.querySelector<HTMLElement>(".gacha-result")!;
+
+    function render(drawn?: OwnedCardId) {
       const save = getSave();
       dialog.querySelector(".chenxi-a-cash")!.textContent =
         `現金 ${money(save.cash)}`;
@@ -112,6 +131,19 @@ export default {
         .forEach((button, index) =>
           button.setAttribute("aria-pressed", String(index === tab)),
         );
+      result.hidden = selling || tab !== 2;
+      if (!result.hidden) {
+        if (drawn) {
+          const count = ownedBattleCards(save.chenxi).filter(
+            (id) => id === drawn,
+          ).length;
+          result.innerHTML = `<div class="chenxi-a-product has-icon" data-card-id="${drawn}" style="--tint:${elementColors[battleCards[drawn].element]}">
+            ${cardThumbnail(drawn)}${cardSummary(drawn)}</div>
+            <b>持有 ${count} 張</b>`;
+        } else {
+          result.textContent = "選擇屬性，每顆隨機獲得 1 張同屬性戰鬥卡。";
+        }
+      }
       products = selling
         ? gearStock.filter((product) => availableToSell(save, product) > 0)
         : shelves[tab].filter(
@@ -144,6 +176,10 @@ export default {
               : price === original
                 ? money(original)
                 : `<s>${money(original)}</s> 折扣價 ${money(price)}`;
+            if (product.kind === "battleGacha")
+              return `<article class="gacha-offer">
+              ${productInfo(product)}<div>${priceText}</div>
+              <button data-product="${index}" ${reason ? "disabled" : ""}>${reason || "抽一顆"}</button></article>`;
             return `<article>${productInfo(product)}
           <div>${priceText}・持有 ${quantity(save, product)}</div>
           <button data-product="${index}" ${reason ? "disabled" : ""}>${reason || (selling ? "賣出" : "購買")}</button></article>`;
@@ -177,13 +213,22 @@ export default {
       } else if (button.dataset.product !== undefined) {
         const save = getSave();
         const product = products[Number(button.dataset.product)];
-        const updated = selling
-          ? sellProduct(save, product)
-          : buyProduct(save, product);
+        let updated;
+        let drawn: OwnedCardId | undefined;
+        if (product.kind === "battleGacha") {
+          const purchase = buyBattleGacha(save, product);
+          if (!purchase) return;
+          updated = purchase.save;
+          drawn = purchase.id;
+        } else {
+          updated = selling
+            ? sellProduct(save, product)
+            : buyProduct(save, product);
+        }
         if (updated === save) return;
         commit(updated);
         playEffect("event_good");
-        render();
+        render(drawn);
         stock
           .querySelector<HTMLButtonElement>(
             `[data-product="${button.dataset.product}"]:not(:disabled)`,

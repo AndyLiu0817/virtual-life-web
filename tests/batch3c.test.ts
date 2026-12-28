@@ -25,7 +25,11 @@ import { BossBattle, seededBossRandom } from "../src/game/boss-battle";
 import { restartChenxi, saveBossBattle } from "../src/game/boss-flow";
 import { enterChenxi } from "../src/game/chenxi";
 import { drawCard, drawCardTile, grantCard } from "../src/game/card-draw";
-import { buyProduct, drawShopCards } from "../src/game/chenxi-shop";
+import {
+  buyBattleGacha,
+  drawBattleCardGacha,
+  gachaElements,
+} from "../src/game/chenxi-shop";
 import { applyLifeEvent } from "../src/game/chenxi-life-events";
 import { chenxiLifeEvents } from "../src/data/chenxi-life-events";
 import { createSave, exportSave, importSave } from "../src/game/saves";
@@ -171,10 +175,11 @@ it("卡匣在 29／30 張時安置新牌，允許空卡組且拒絕第 31 張與
   expect(
     editBattleDeck(battling, { hand: [], cardBox: battling.chenxi.hand }),
   ).toBe(battling);
-  const bought = buyProduct(
+  const bought = buyBattleGacha(
     { ...full, cash: 20000 },
-    { kind: "card", id: "resonance_water" },
-  );
+    { kind: "battleGacha", element: "水" },
+    () => 0.99,
+  )!.save;
   expect(bought.chenxi.cardBox).toEqual(["seal", "resonance_water"]);
 });
 
@@ -203,7 +208,9 @@ it("S 共鳴進入戰鬥商店、抽卡與掉落池，一般攻擊只用於戰�
   expect(resonanceIds).toHaveLength(5);
   const random = seededBossRandom(11);
   const shop = new Set<string>(
-    Array.from({ length: 250 }, () => drawShopCards(random)).flat(),
+    gachaElements.flatMap((element) =>
+      Array.from({ length: 250 }, () => drawBattleCardGacha(element, random)!),
+    ),
   );
   const drops = new Set<string>(
     Array.from({ length: 1200 }, () => drawCard(random, true).id),

@@ -2,7 +2,6 @@ import { restartChenxi, withOutcome } from "../src/game/boss-flow";
 import { describe, expect, it } from "vitest";
 import { battleCards, cardIds } from "../src/data/battle-cards";
 import {
-  battleCardPrices,
   cardDrawWeights,
   cardGrades,
   cardPrices,
@@ -27,7 +26,7 @@ import { shadowTurn } from "../src/game/chenxi-shadow";
 import { settleCommute } from "../src/game/chenxi-commute";
 import {
   buyProduct,
-  drawShopCards,
+  buyBattleGacha,
   drawShopMapCards,
 } from "../src/game/chenxi-shop";
 import { SAVE_VERSION, exportSave, importSave } from "../src/game/saves";
@@ -58,9 +57,6 @@ describe("地圖卡與等級", () => {
             .length,
       ),
     ).toEqual([8, 10, 6]);
-    expect(
-      cardIds.filter((id) => battleCardPrices[battleCards[id].grade]),
-    ).toHaveLength(32);
     expect(
       mapCardIds.filter((id) => cardPrices[mapCards[id].grade]),
     ).toHaveLength(19);
@@ -94,21 +90,21 @@ describe("地圖卡與等級", () => {
     expect(drawGraded([], () => "D", cardDrawWeights, zero)).toBeUndefined();
   });
 
-  it("道具店各抽六張、無重複、購買只更新對應手牌", () => {
-    const battle = drawShopCards(zero);
+  it("道具店地圖卡抽六張、無重複、購買只更新對應手牌", () => {
     const map = drawShopMapCards(zero);
-    expect(new Set(battle).size).toBe(6);
+
     expect(new Set(map).size).toBe(6);
-    expect(battle.every((id) => battleCardPrices[battleCards[id].grade])).toBe(
-      true,
-    );
     expect(map.every((id) => cardPrices[mapCards[id].grade])).toBe(true);
     const save = { ...city, cash: 100000 };
     const bought = buyProduct(save, { kind: "mapCard", id: map[0] });
     expect(bought.chenxi.hand).toEqual(save.chenxi.hand);
     expect(bought.chenxi.mapHand).toEqual([...save.chenxi.mapHand, map[0]]);
-    const both = buyProduct(bought, { kind: "card", id: battle[0] });
-    expect(both.chenxi.hand).toEqual([...save.chenxi.hand, battle[0]]);
+    const { save: both, id } = buyBattleGacha(
+      bought,
+      { kind: "battleGacha", element: "火" },
+      zero,
+    )!;
+    expect(both.chenxi.hand).toEqual([...save.chenxi.hand, id]);
     expect(both.chenxi.mapHand).toEqual(bought.chenxi.mapHand);
   });
 

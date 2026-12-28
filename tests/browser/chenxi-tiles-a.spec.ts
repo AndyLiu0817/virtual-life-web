@@ -1,11 +1,7 @@
 import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { starters } from "../../src/data/beasts";
-import {
-  shopCards,
-  shopDiscount,
-  shopItems,
-} from "../../src/data/chenxi-economy";
+import { shopDiscount, shopItems } from "../../src/data/chenxi-economy";
 import { rivalOwner } from "../../src/game/chenxi";
 import { stationToll } from "../../src/game/chenxi-stations";
 import { toll } from "../../src/game/chenxi";
@@ -156,7 +152,7 @@ for (const [orientation, viewport] of [
       await buy("武器 Lv1");
       await buy("武器 Lv2");
       await by(page, "戰鬥卡").click();
-      await expect(shop.locator("article")).toHaveCount(shopCards.count);
+      await expect(shop.locator("article")).toHaveCount(5);
       await capture(page, "06-shop-cards");
       await shop.locator("header [data-sell]").click();
       await expect(row("武器 Lv1")).toBeVisible();
