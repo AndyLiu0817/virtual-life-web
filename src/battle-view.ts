@@ -4,6 +4,7 @@ import {
   playbackControls,
 } from "./battle-playback";
 import shadowStand from "../art/battle/ying/ying_battle_stand_facing_right.webp";
+import playCardIcon from "../art/ui/play-card-icon.webp";
 import { gradeBadge } from "./card-grade-view";
 import { mapCardFace } from "./map-card-face";
 import { drawnCard, drawnCardName, type CardDraw } from "./game/card-draw";
@@ -441,7 +442,7 @@ function renderBattle(
           </section>
           <div class="battle-actions">
             ${playbackControls(speed, !!playback)}
-            <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : '<span class="battle-card-play-icon" aria-hidden="true"></span>出牌'}</button>
+            <button type="button" data-battle-action="play" ${specialReady ? `data-special ${comboColor} aria-label="${comboTitle}"` : ""} ${locked || !("cards" in selection) ? "disabled" : ""}>${specialReady ? `<span class="battle-move-label">${specialLabel}</span>` : `<img class="battle-card-play-icon" src="${playCardIcon}" alt="">出牌`}</button>
             <div class="battle-combat-stats" aria-label="目前攻擊力與防禦力"><span>攻擊力：${number.format(battle.currentAttack)}</span><span>防禦力：${number.format(battle.currentDefense)}</span></div>
             <div class="battle-combo" aria-live="polite" aria-atomic="true" ${twoCardChain ? "data-chain" : ""} ${comboColor}><strong class="${specialReady ? "battle-move-label" : selection.kind === "wild-alone" ? "battle-wild-hint" : ""}">${specialReady ? specialLabel : comboTitle}</strong>${comboDetail ? `<span class="${specialReady ? "" : "battle-combo-phrase"}">${comboDetail}</span>` : ""}${!specialReady && !twoCardChain && blockedReason ? `<span class="battle-combo-phrase">${blockedReason}</span>` : ""}</div>
             ${

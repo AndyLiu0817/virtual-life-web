@@ -636,12 +636,12 @@
   font-size: 20px;
 }
 .battle-actions .battle-card-play-icon {
-  width: 34%;
-  aspect-ratio: 2 / 3;
-  border: 1px solid #8a5a2b;
-  margin-left: 10px;
-  box-shadow: -9px -7px #c7984b;
-  background: linear-gradient(52deg, #fff1bc 47%, #a44832 48% 51%, #fff1bc 52%);
+  width: 64%;
+  height: auto;
+  object-fit: contain;
+}
+.battle-actions button:disabled .battle-card-play-icon {
+  opacity: 0.55;
 }
 .battle-actions [data-battle-action="auto"] {
   grid-area: auto;
