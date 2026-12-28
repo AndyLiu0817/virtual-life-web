@@ -589,7 +589,7 @@ describe("必殺技", () => {
       }
       const hit = damage(
         battle.hero.attack,
-        battle.special.power,
+        (battle.special.power * 2) / 3,
         target.defense,
         half,
       );
@@ -611,12 +611,29 @@ describe("必殺技", () => {
     expect(win.collection).toEqual([]);
   });
 
+  it.each([
+    [55, 8],
+    [54, 11],
+  ])("一般戰 HP %i 時，天命逆轉套用原倍率的三分之二", (hp, power) => {
+    const battle = battleWith(fuel, { job: "預知者", jobLevel: 3, hp });
+    special(battle);
+    expect(target.hp - battle.enemyHp).toBe(
+      damage(battle.hero.attack, (power * 2) / 3, target.defense, half),
+    );
+  });
+
   it("多段分開扣防，必定後手不跳過對方行動", () => {
     const multi = battleWith(fuel, { job: "廚師", jobLevel: 2 });
     special(multi);
+    const hit = damage(
+      multi.hero.attack,
+      (multi.special.power * 2) / 3 / 2,
+      target.defense,
+      half,
+    );
     expect(multi.log.filter((line) => /^旋風快刀 −/.test(line))).toEqual([
-      "旋風快刀 −166",
-      "旋風快刀 −166",
+      `旋風快刀 −${hit}`,
+      `旋風快刀 −${hit}`,
     ]);
     const priority = battleWith(
       [...fuel, "combo", "combo"],

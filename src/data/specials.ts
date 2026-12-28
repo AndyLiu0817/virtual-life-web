@@ -1,3 +1,5 @@
+import { battleTuning } from "./battle-tuning";
+
 export type EffectKind =
   | "heal"
   | "guard"
@@ -25,6 +27,14 @@ export interface Special {
   hits?: number;
   fixedCritical?: boolean;
   lowHpPower?: number;
+}
+
+export function specialHitPower(
+  { power, lowHpPower, hits = 1 }: Special,
+  lowHp: boolean,
+) {
+  const strength = lowHp ? (lowHpPower ?? power) : power;
+  return (strength * battleTuning.specialPowerScale) / hits;
 }
 
 export const jobCombat: Record<
@@ -968,7 +978,7 @@ export const jobCombat: Record<
       {
         name: "天命逆轉",
         power: 8.0,
-        description: "純傷害（HP 低於一半時 +3 倍）",
+        description: `純傷害（HP 低於一半時 +${3 * battleTuning.specialPowerScale} 倍）`,
         effects: [],
         lowHpPower: 11,
       },
