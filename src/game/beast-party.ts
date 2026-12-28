@@ -136,6 +136,18 @@ export function joinParty(save: Save, id: string): Save {
   });
 }
 
+export function swapIntoParty(
+  save: Save,
+  incomingId: string,
+  outgoingId: string,
+): Save {
+  if (save.chenxi.boss.battle) return save;
+  const moved = moveToHouse(save, outgoingId);
+  if (moved === save) return save;
+  const joined = joinParty(moved, incomingId);
+  return joined === moved ? save : joined;
+}
+
 export function grantBeast(
   save: Save,
   species: BeastId,
