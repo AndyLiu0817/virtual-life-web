@@ -199,3 +199,21 @@
     height: 64px;
   }
 }
+
+.chenxi-hud-details {
+  display: contents;
+}
+@media (orientation: landscape) {
+  .chenxi-hud-details {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 1.5rem;
+    line-height: 1.2;
+  }
+  .chenxi-hud-details #battle-hand {
+    padding-block: 0.1em;
+  }
+}
