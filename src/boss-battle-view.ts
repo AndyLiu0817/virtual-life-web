@@ -5,7 +5,7 @@ import {
 } from "./battle-playback";
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
-import { battleFx } from "./battle-fx";
+import { battleFx, playCenterSpecial } from "./battle-fx";
 import { battleSpeed, battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
 import {
@@ -341,33 +341,52 @@ export async function playBossBattle(
             shownRound = battle.state.round;
           }
           persist();
-          if (battle.outcome) {
-            if (battle.outcome === "win") {
-              clearBoss();
-              if (battle.active === "body" && hasHunterBodyPose("defeat")) {
-                impact = undefined;
-                render();
-                await new Promise<void>((done) =>
-                  window.setTimeout(done, defeatHold),
-                );
-              }
-            }
-            resolve();
-            return;
-          }
+          // Both manual and timed submissions resolve through the same damage log.
+          const specialHits = damageLog.filter((line) =>
+            line.startsWith(battle.special.name + " −"),
+          );
           const focus = battle.state.pending
             ? '[data-hunter-action="basic"]'
             : "[data-hunter-card]";
           const transforming =
             battle.active === "body" && !battle.state.transformSeen;
-          if ((skills.length || glow) && !(transforming && reduced.matches)) {
+          if (
+            specialHits.length ||
+            (!battle.outcome &&
+              (skills.length || glow) &&
+              !(transforming && reduced.matches))
+          ) {
             impact = undefined;
             const motion = new AbortController();
             playback = motion;
             const wait = (ms: number) => battlePause(ms, speed, motion.signal);
             render(undefined, active);
             dialog.setAttribute("data-playing", "");
-            if (glow) {
+            if (specialHits.length) {
+              playEffect("turn");
+              await playCenterSpecial(
+                dialog.querySelector(".hunter-arena")!,
+                battle,
+                speed,
+                motion.signal,
+              );
+              if (!motion.signal.aborted && dialog.open) {
+                const target =
+                  dialog.querySelector<HTMLElement>(".hunter-opponent")!;
+                const hit = document.createElement("span");
+                hit.className = "battle-hit hunter-special-hit";
+                target.append(hit);
+                showSkillFrame(dialog.querySelector(".hunter-ally")!, "attack");
+                showSkillFrame(target, "hit");
+                for (const line of specialHits) {
+                  hit.textContent = line.slice(line.lastIndexOf("−"));
+                  await wait(skillStrike / specialHits.length);
+                  if (motion.signal.aborted) break;
+                }
+                hit.remove();
+                clearSkillFrames();
+              }
+            } else if (glow) {
               const caster = dialog.querySelector<HTMLElement>(".hunter-ally")!;
               caster.style.setProperty("--element", elementColors[glow]);
               caster.dataset.glow = "";
@@ -408,6 +427,20 @@ export async function playBossBattle(
             playback = undefined;
             dialog.removeAttribute("data-playing");
             if (!dialog.open) return;
+          }
+          if (battle.outcome) {
+            if (battle.outcome === "win") {
+              clearBoss();
+              if (battle.active === "body" && hasHunterBodyPose("defeat")) {
+                impact = undefined;
+                render();
+                await new Promise<void>((done) =>
+                  window.setTimeout(done, defeatHold),
+                );
+              }
+            }
+            resolve();
+            return;
           }
           if (transforming) {
             render();

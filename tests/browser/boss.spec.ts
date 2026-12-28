@@ -337,6 +337,18 @@ for (const [orientation, viewport] of Object.entries({
         await screenshot(page, orientation, "13b-timer-urgent");
       }
       await page.clock.fastForward(36_000);
+      const center = arena.locator(".battle-center-special");
+      await expect(center).toHaveAttribute("data-job", initial.chenxi.job);
+      await expect(center.locator("strong")).toHaveText(/必殺・/);
+      if (orientation === "portrait") {
+        await arena.locator('[data-playback="skip"]').click();
+      } else {
+        await page.clock.runFor(1000);
+        await expect(arena.locator(".hunter-special-hit")).toHaveText(/^−\d+$/);
+        await page.clock.runFor(4000);
+      }
+      await expect(center).toHaveCount(0);
+      await expect(arena.locator('[data-playback="speed"]')).toBeEnabled();
       await expect
         .poll(() => saved(page))
         .toMatchObject({
