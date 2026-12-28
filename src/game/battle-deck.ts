@@ -66,13 +66,7 @@ export function migrateBattleDeck(storage: CardStorage, grantStarter: boolean) {
 export function fillBattleDeck(chosen: readonly string[]) {
   const hand = chosen.filter(isCardId);
   const missing = Math.max(0, battleTuning.deckSize - hand.length);
-  return [
-    ...hand,
-    ...Array.from(
-      { length: missing },
-      (_, i) => basicAttackIds[i % basicAttackIds.length],
-    ),
-  ];
+  return [...hand, ...basicAttackIds.slice(0, missing)];
 }
 
 export function editBattleDeck(

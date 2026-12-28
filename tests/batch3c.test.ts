@@ -226,20 +226,50 @@ it("S 共鳴進入戰鬥商店、抽卡與掉落池，一般攻擊只用於戰�
 });
 
 it.each([
-  [0, [6, 6, 6, 6, 6]],
-  [1, [6, 6, 6, 6, 5]],
-  [15, [3, 3, 3, 3, 3]],
-  [24, [2, 1, 1, 1, 1]],
-  [29, [1, 0, 0, 0, 0]],
-  [30, [0, 0, 0, 0, 0]],
-] as const)("卡組 %s 張按火水木土雷的順序補至 30 張", (size, counts) => {
+  [0, 5],
+  [1, 5],
+  [15, 5],
+  [25, 5],
+  [27, 3],
+  [29, 1],
+  [30, 0],
+])("卡組 %i 張時依火水木土雷順序補 %i 張，各屬性最多一張", (size, count) => {
   const chosen = Array<string>(size).fill("spark");
-  const deck = fillBattleDeck(chosen);
-  expect(deck).toHaveLength(30);
-  expect(deck.slice(0, size)).toEqual(chosen);
-  expect(
-    basicAttackIds.map((id) => deck.filter((card) => card === id).length),
-  ).toEqual(counts);
+  expect(fillBattleDeck([...chosen, "過期", "basic_fire"])).toEqual([
+    ...chosen,
+    ...basicAttackIds.slice(0, count),
+  ]);
+});
+
+it("起始牌組補到 20 張後可自動完成戰鬥", () => {
+  const battle = new Battle(city, { ...enemy, hp: 130 }, half);
+  expect(battle.collection).toEqual([...starterBattleDeck, ...basicAttackIds]);
+  expect(battle.hand).toHaveLength(8);
+  battle.auto();
+  expect(battle.outcome).toMatch(/win|loss/);
+});
+
+it("一般戰與追獵者戰逐張用完五張普攻後可自動攻擊收尾", () => {
+  const normal = new Battle(saveWith([]), enemy, half);
+  const save = bossFixture(20);
+  save.chenxi.hand = [];
+  const boss = new BossBattle(save, half);
+  for (let left = 5; left > 0; left--) {
+    expect(normal.hand).toHaveLength(left);
+    expect(boss.hand).toHaveLength(left);
+    expect(normal.play({ kind: "cards", indices: [0] })).toBe(true);
+    expect(boss.submitCards([0])).toBe(true);
+    expect(boss.act("basic")).toBe(true);
+  }
+  expect(normal.collection).toEqual([]);
+  expect(boss.collection).toEqual([]);
+  normal.enemyHp = 1;
+  normal.auto();
+  expect(normal.outcome).toBe("win");
+  boss.state.hp.enemy = { lieleng: 0, zhangmu: 0, body: 1 };
+  expect(boss.needsAutomaticCards).toBe(true);
+  expect(boss.submitCards([])).toBe(true);
+  expect(boss.outcome).toBe("win");
 });
 
 it("全輔助手牌換入一張可攻擊的牌，包含一般攻擊，且不借牌", () => {
@@ -429,7 +459,7 @@ it("追獵者戰的共鳴倍率可傳到下一階段，補牌張數也隨舊版�
     },
   });
   const battle = new BossBattle(old, half);
-  expect(battle.collection).toHaveLength(30);
+  expect(battle.collection).toEqual(["resonance_fire", ...basicAttackIds]);
   battle.collection.splice(1);
   expect(battle.submitCards([0])).toBe(true);
   expect(battle.log.some((line) => line.includes("共鳴 ×1.25"))).toBe(true);
