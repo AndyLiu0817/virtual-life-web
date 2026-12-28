@@ -40,6 +40,7 @@ import {
   drawShopCards,
   gearStock,
   originalPrice,
+  purchaseRestriction,
   quantity,
   recoveryStock,
   sellPrice,
@@ -144,6 +145,43 @@ describe("道具店", () => {
     expect(sellProduct(cards, card)).toBe(cards);
   });
 
+  it.each([
+    weapon,
+    armor,
+    claw,
+    { kind: "beastGear", id: "plate", level: 1 } as const,
+    { kind: "beastGear", id: "bell", level: 1 } as const,
+  ])("$id 逐次進店解鎖，出售與重買低階裝備不退鎖", (first) => {
+    const second = { ...first, level: 2 } as const;
+    const third = { ...first, level: 3 } as const;
+    const visit1 = city.chenxi.economy.gear.highestPurchased;
+    for (const item of [second, third]) {
+      expect(purchaseRestriction(city, item, visit1)).toBe(
+        `需先購買 Lv${item.level - 1}`,
+      );
+      expect(buyProduct(city, item, visit1)).toBe(city);
+    }
+    const sell = (save: Save, item: typeof first | typeof second) =>
+      sellProduct(
+        item.kind === "heroGear" ? equipHero(save, item.id, 0) : save,
+        item,
+      );
+    const one = sell(buyProduct(city, first, visit1), first);
+    expect(quantity(one, first)).toBe(0);
+    expect(purchaseRestriction(one, second, visit1)).toBe("下次進商店開放");
+    expect(buyProduct(one, second, visit1)).toBe(one);
+    const visit2 = one.chenxi.economy.gear.highestPurchased;
+    expect(visit2).toEqual({ ...visit1, [first.id]: 1 });
+    const two = sell(buyProduct(one, second, visit2), second);
+    expect(quantity(two, second)).toBe(0);
+    expect(purchaseRestriction(two, third, visit2)).toBe("下次進商店開放");
+    expect(buyProduct(two, third, visit2)).toBe(two);
+    const again = buyProduct(two, first, visit2);
+    const visit3 = again.chenxi.economy.gear.highestPurchased;
+    expect(visit3).toEqual({ ...visit1, [first.id]: 2 });
+    expect(quantity(buyProduct(again, third, visit3), third)).toBe(1);
+  });
+
   it.each(
     gearStock.filter(
       (product) => product.kind === "heroGear" || product.kind === "beastGear",
@@ -151,10 +189,32 @@ describe("道具店", () => {
   )("裝備 $id Lv$level 的價格及加成", (product) => {
     const base = heroStats(city);
     const ally = beastStats(starters[0], 5);
-    const save = buyProduct(city, product);
+    let ready: Save = city;
+    for (const level of [1, 2] as const) {
+      if (level >= product.level) break;
+      ready = buyProduct(
+        ready,
+        { ...product, level },
+        ready.chenxi.economy.gear.highestPurchased,
+      );
+    }
+    const save = buyProduct(
+      ready,
+      product,
+      ready.chenxi.economy.gear.highestPurchased,
+    );
+    const hero = product.kind === "heroGear";
+    const expectedPrice = (hero ? [3000, 15000, 40000] : [2000, 10000, 25000])[
+      product.level - 1
+    ];
+    expect(originalPrice(product)).toBe(expectedPrice);
+    expect(buyPrice(hero ? "廚師" : "造型師", product)).toBe(
+      expectedPrice * 0.8,
+    );
+    expect(sellPrice(originalPrice(product)!)).toBe(expectedPrice / 2);
     if (product.kind === "heroGear") {
       const { price, bonus } = heroGear[product.id].levels[product.level - 1];
-      expect(city.cash - save.cash).toBe(price);
+      expect(ready.cash - save.cash).toBe(price);
       const equipped = heroStats(save);
       const expected =
         product.id === "weapon"
@@ -168,7 +228,7 @@ describe("道具店", () => {
       const { id, level } = product;
       const { stat } = beastGear[id];
       const { price, bonus } = beastGear[id].levels[level - 1];
-      expect(city.cash - save.cash).toBe(price);
+      expect(ready.cash - save.cash).toBe(price);
       const battle = new Battle(
         equipBeast(save, city.chenxi.beast!.id, beastGearKey(id, level)),
       );

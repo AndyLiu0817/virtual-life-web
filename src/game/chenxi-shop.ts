@@ -149,7 +149,15 @@ export function availableToSell(save: Save, product: Product) {
   return 0;
 }
 
-export function purchaseRestriction(save: Save, product: Product) {
+type ShopVisitTier = Readonly<
+  Save["chenxi"]["economy"]["gear"]["highestPurchased"]
+>;
+
+export function purchaseRestriction(
+  save: Save,
+  product: Product,
+  visit?: ShopVisitTier,
+) {
   const price = buyPrice(save.chenxi.job, product);
   if (!cityEconomy(save) || price === undefined) return "未上架";
   if (
@@ -158,15 +166,32 @@ export function purchaseRestriction(save: Save, product: Product) {
   )
     return "未上架";
   if (product.kind === "heroGear" && quantity(save, product)) return "已持有";
+  if (product.kind === "heroGear" || product.kind === "beastGear") {
+    const { id, level } = product;
+    if (save.chenxi.economy.gear.highestPurchased[id] < level - 1)
+      return `需先購買 Lv${level - 1}`;
+    if (level > (visit?.[id] ?? 0) + 1) return "下次進商店開放";
+  }
   return save.cash < price ? "現金不足" : "";
 }
 
-export function buyProduct(save: Save, product: Product): Save {
-  if (purchaseRestriction(save, product)) return save;
+export function buyProduct(
+  save: Save,
+  product: Product,
+  visit?: ShopVisitTier,
+): Save {
+  if (purchaseRestriction(save, product, visit)) return save;
   const price = buyPrice(save.chenxi.job, product)!;
   const updated = { ...save, cash: save.cash - price };
   const economy = save.chenxi.economy;
   const { gear, items } = economy;
+  const recordPurchase = (id: HeroGear | BeastGear, level: GearLevel) => ({
+    ...gear,
+    highestPurchased: {
+      ...gear.highestPurchased,
+      [id]: Math.max(gear.highestPurchased[id], level),
+    },
+  });
   switch (product.kind) {
     case "card":
       return isCardId(product.id)
@@ -184,7 +209,7 @@ export function buyProduct(save: Save, product: Product): Save {
       return withEconomy(updated, {
         ...economy,
         gear: {
-          ...gear,
+          ...recordPurchase(id, level),
           hero: { ...gear.hero, [id]: [...gear.hero[id], level] },
           equipped:
             shopRules.autoEquipHigher && level > gear.equipped[id]
@@ -198,7 +223,7 @@ export function buyProduct(save: Save, product: Product): Save {
       return withEconomy(updated, {
         ...economy,
         gear: {
-          ...gear,
+          ...recordPurchase(product.id, product.level),
           beastOwned: {
             ...gear.beastOwned,
             [key]: (gear.beastOwned[key] ?? 0) + 1,
