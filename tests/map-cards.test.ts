@@ -5,7 +5,7 @@ import {
   battleCardPrices,
   cardDrawWeights,
   cardGrades,
-  mapCardPrices,
+  mapCardPrices as cardPrices,
   drawGraded,
 } from "../src/data/card-grades";
 import { mapCards, mapCardIds } from "../src/data/map-cards";
@@ -26,9 +26,9 @@ import {
 import { shadowTurn } from "../src/game/chenxi-shadow";
 import { settleCommute } from "../src/game/chenxi-commute";
 import {
+  originalPrice,
   buyPrice,
   buyProduct,
-  originalPrice,
   drawShopCards,
   drawShopMapCards,
 } from "../src/game/chenxi-shop";
@@ -64,8 +64,26 @@ describe("地圖卡與等級", () => {
       cardIds.filter((id) => battleCardPrices[battleCards[id].grade]),
     ).toHaveLength(32);
     expect(
-      mapCardIds.filter((id) => mapCardPrices[mapCards[id].grade]),
+      mapCardIds.filter((id) => cardPrices[mapCards[id].grade]),
     ).toHaveLength(19);
+  });
+
+  it.each([
+    ["swiftshoes", 2000, 1800],
+    ["twinroll", 3000, 2700],
+    ["backdoor", 6000, 5400],
+    ["fixeddice", 12000, 10800],
+  ] as const)("地圖卡 %s 按定價出售，門市享九折", (id, price, discounted) => {
+    const product = { kind: "mapCard", id } as const;
+    expect(originalPrice(product)).toBe(price);
+    expect(buyPrice("助理", product)).toBe(price);
+    expect(buyPrice("門市", product)).toBe(discounted);
+    const save = {
+      ...city,
+      cash: discounted,
+      chenxi: { ...city.chenxi, job: "門市" as const },
+    };
+    expect(buyProduct(save, product).cash).toBe(0);
   });
 
   it("混合抽卡符合等級機率，掉落與經過起點使用各自的限制", () => {
@@ -96,24 +114,6 @@ describe("地圖卡與等級", () => {
     expect(drawGraded([], () => "D", cardDrawWeights, zero)).toBeUndefined();
   });
 
-  it.each([
-    ["swiftshoes", 2000, 1800],
-    ["twinroll", 3000, 2700],
-    ["backdoor", 6000, 5400],
-    ["fixeddice", 12000, 10800],
-  ] as const)("地圖卡 %s 按定價出售，門市享九折", (id, price, discounted) => {
-    const product = { kind: "mapCard", id } as const;
-    expect(originalPrice(product)).toBe(price);
-    expect(buyPrice("助理", product)).toBe(price);
-    expect(buyPrice("門市", product)).toBe(discounted);
-    const save = {
-      ...city,
-      cash: discounted,
-      chenxi: { ...city.chenxi, job: "門市" as const },
-    };
-    expect(buyProduct(save, product).cash).toBe(0);
-  });
-
   it("道具店各抽六張、無重複、購買只更新對應手牌", () => {
     const battle = drawShopCards(zero);
     const map = drawShopMapCards(zero);
@@ -122,7 +122,7 @@ describe("地圖卡與等級", () => {
     expect(battle.every((id) => battleCardPrices[battleCards[id].grade])).toBe(
       true,
     );
-    expect(map.every((id) => mapCardPrices[mapCards[id].grade])).toBe(true);
+    expect(map.every((id) => cardPrices[mapCards[id].grade])).toBe(true);
     const save = { ...city, cash: 100000 };
     const bought = buyProduct(save, { kind: "mapCard", id: map[0] });
     expect(bought.chenxi.hand).toEqual(save.chenxi.hand);

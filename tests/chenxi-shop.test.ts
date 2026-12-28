@@ -86,7 +86,7 @@ describe("道具店", () => {
     for (const id of basicAttackIds)
       expect(originalPrice({ kind: "card", id })).toBeUndefined();
     expect(battleCardPrices.S).toBe(12000);
-    expect(shopCards.price).toEqual({ D: 2000, C: 3000, B: 6000, A: 12000 });
+    expect(shopCards.price).toEqual({ D: 1000, C: 1500, B: 3000, A: 6000 });
     const bought = buyProduct(city, card);
     expect(bought.chenxi.hand).toEqual([...city.chenxi.hand, card.id]);
   });
