@@ -197,6 +197,7 @@ export async function playBossBattle(
 
       function render(focus?: string, active = battle.active) {
         clearSkill();
+        battle.armCharge();
         const body = active === "body";
         const { cooldown, hp, round, pending } = battle.state;
         const { ally } = battle;
@@ -235,6 +236,20 @@ export async function playBossBattle(
             <div class="hunter-heading"><h2>追獵者</h2><strong>${body ? "第二階段" : "第一階段"}</strong><span>第 ${round} 回合</span></div>
             <div class="hunter-meter hunter-enemy-hp"><progress aria-label="追獵者總血量" value="${battle.enemyHp}" max="${battle.enemyMax.body * 2}"></progress><span>${battle.enemyHp}／${battle.enemyMax.body * 2}</span></div>
             <div class="hunter-weaknesses"><strong>弱點（${revealed}／3）</strong>${bossTuning.weaknesses.map((name, index) => `<span data-revealed="${index < revealed}">${index < revealed ? `<b aria-hidden="true">${bossTuning.weakIcons[index]}</b>${name}` : "？"}</span>`).join("")}</div>
+            ${
+              battle.shieldActive
+                ? `<p class="hunter-objective" data-objective="shield">階段目標・${battle.shieldRoundsLeft} 回合內擊破護盾 ${battle.state.shieldHp}／${battle.state.shieldMax}</p>`
+                : battle.state.shieldFailed && !body
+                  ? `<p class="hunter-objective" data-objective="shield-fail">護盾未破・敵方攻擊提升</p>`
+                  : ""
+            }
+            ${
+              battle.state.charge === "telegraph"
+                ? `<p class="hunter-objective" data-objective="charge-telegraph">下回合追獵者將蓄力重擊，請準備封印卡打斷</p>`
+                : battle.state.charge === "ready"
+                  ? `<p class="hunter-objective" data-objective="charge-ready">蓄力中・本回合打出封印或麻痺可打斷</p>`
+                  : ""
+            }
           </header>
           <section class="hunter-arena" aria-label="戰鬥擂台">
             ${image(bossArenaArt(), "hunter-arena-art")}
