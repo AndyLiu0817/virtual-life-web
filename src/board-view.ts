@@ -4,6 +4,7 @@ import {
   preloadJobArt,
   preloadJobMotion,
   type JobWalkFrames,
+  walkFrameWidths,
 } from "./chenxi-job-art";
 import { houseArt, preloadHouses } from "./chenxi-house-art";
 import { decodeImage } from "./image-decode";
@@ -171,6 +172,8 @@ export function boardView(
   const pawnWidth = (layout.pawnHeight * 116) / 197;
   const walkHeight = layout.pawnHeight * 1.08;
   const walkWidth = (walkHeight * 104) / 192;
+  const walkAspect = (href: string | undefined) =>
+    (href && walkFrameWidths.get(href)) || 104;
   const pawnLabel = gender === "boy" ? "男主角棋子" : "女主角棋子";
   const { tiles } = board;
   const labels =
@@ -545,7 +548,10 @@ export function boardView(
         if (href) image.setAttribute("href", href);
         else image.removeAttribute("href");
         const staticPawn = url && !walk;
-        const width = staticPawn ? pawnWidth : walkWidth;
+        // 較寬的走路畫布（例如打工族、保全 144×192）依原圖比例決定寬度，高度不變、水平置中。
+        const width = staticPawn
+          ? pawnWidth
+          : (walkHeight * walkAspect(href)) / 192;
         const height = staticPawn ? layout.pawnHeight : walkHeight;
         image.setAttribute("x", String(-width / 2));
         image.setAttribute("y", String(-height));
