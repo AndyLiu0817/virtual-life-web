@@ -161,7 +161,7 @@ for (const viewport of [
       expect((await readCards(page)).hand).toEqual(starterBattleDeck);
       await expect(
         editor.getByText(
-          "不足 30 張的部分，戰鬥開始時會自動補上各屬性的一般攻擊。",
+          "開戰時依火、水、木、土、雷的順序補入一般攻擊卡，每種屬性最多 1 張，卡組上限 30 張。",
         ),
       ).toBeVisible();
       const field = await box(editor);
@@ -219,13 +219,15 @@ for (const viewport of [
       await button(page, "平常戰").click();
       await button(page, "親自戰鬥").click();
       const battle = session(page);
-      await expect(battle.locator(".battle-hand button")).toHaveCount(8);
+      await expect(battle.locator(".battle-hand button")).toHaveCount(
+        basicIds.size,
+      );
       const ids = await battle
         .locator(".battle-hand button")
         .evaluateAll((cards) =>
           cards.map((card) => (card as HTMLElement).dataset.cardId!),
         );
-      expect(ids.every((id) => basicIds.has(id))).toBe(true);
+      expect(new Set(ids)).toEqual(basicIds);
       await expect(battle.locator(".battle-card-loan")).toHaveCount(0);
       await expect(button(page, "戰鬥卡匣")).toBeHidden();
       await screenshot(page, "basic-hand");
@@ -333,11 +335,11 @@ for (const viewport of [
 
       await start(false);
       const cards = boss.locator("[data-hunter-card]");
-      await expect(cards).toHaveCount(8);
+      await expect(cards).toHaveCount(basicIds.size);
       const ids = await cards.evaluateAll((nodes) =>
         nodes.map((node) => (node as HTMLElement).dataset.cardId!),
       );
-      expect(ids.every((id) => basicIds.has(id))).toBe(true);
+      expect(new Set(ids)).toEqual(basicIds);
       await cards.first().click();
       await boss.locator('[data-hunter-action="play"]').click();
       await expect(boss.locator(".hunter-log")).toContainText(/一般攻擊 −\d+/);
@@ -350,7 +352,7 @@ for (const viewport of [
             0,
           ),
         )
-        .toBe(29);
+        .toBe(basicIds.size - 1);
       expect((await savedBattle()).chenxi.hand).toEqual([]);
       await boss.evaluate((dialog: HTMLDialogElement) => dialog.close());
       await start(true);
