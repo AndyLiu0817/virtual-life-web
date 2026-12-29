@@ -97,7 +97,23 @@ async function screenshot(page: Page, orientation: string, name: string) {
   });
 }
 
+async function waitForBattlePlayback(page: Page) {
+  await expect
+    .poll(async () => {
+      if (await page.locator("dialog.chenxi-script[open]").count())
+        return "story";
+      const open = battle(page);
+      if (!(await open.count())) return "closed";
+      return (await open.getAttribute("data-playing")) === null
+        ? "ready"
+        : "playing";
+    })
+    .not.toBe("playing");
+}
+
 async function attack(page: Page, useCards = false) {
+  await waitForBattlePlayback(page);
+  if (await page.locator("dialog.chenxi-script[open]").count()) return;
   const controls = battle(page);
   if (useCards) {
     const cards = controls.locator("[data-hunter-card]");
@@ -123,11 +139,14 @@ async function attack(page: Page, useCards = false) {
       await controls.locator('[data-hunter-action="play"]').click();
     } else await controls.locator('[data-hunter-action="pass"]').click();
   } else await controls.locator('[data-hunter-action="pass"]').click();
+  await waitForBattlePlayback(page);
+  if (await page.locator("dialog.chenxi-script[open]").count()) return;
   const basic = controls.locator('[data-hunter-action="basic"]');
   if (await basic.count()) {
     const skill = controls.locator('[data-hunter-action="skill"]');
     if (await skill.isEnabled()) await skill.click();
     else await basic.click();
+    await waitForBattlePlayback(page);
   }
 }
 
@@ -474,6 +493,7 @@ for (const [orientation, viewport] of Object.entries({
         2,
       );
       for (let round = 0; round < 15; round++) {
+        await waitForBattlePlayback(page);
         if (await script(page, "transform").count())
           await skip(page, "transform");
         if ((await saved(page)).chenxi.boss.phase === "cleared") break;

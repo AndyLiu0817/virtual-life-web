@@ -742,7 +742,7 @@ export function preloadBattleEffects() {
 }
 
 function actorEffect(target: HTMLElement, name: string, behind = false) {
-  const stage = target.closest<HTMLElement>(".battle-stage");
+  const stage = target.closest<HTMLElement>(".battle-stage, .hunter-arena");
   if (!stage) return;
   const root = document.createElement("div");
   root.className = "battle-asset-fx";
