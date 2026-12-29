@@ -8,6 +8,7 @@ import {
   moveToHouse,
   ownedBeasts,
   setLead,
+  swapIntoParty,
 } from "../game/beast-party";
 import type { StoredBeast } from "../game/beast-party-schema";
 import "./beast-party.css";
@@ -80,6 +81,7 @@ function beastCard(
           : ""
       }
     </div>
+    ${actions}
     <dl aria-label="四維">${beastStatKeys
       .map(
         (key) =>
@@ -104,7 +106,6 @@ function beastCard(
         .join("")}</ul>
     </section>
     <p class="beast-card-gear"><strong>目前裝備</strong>　${gear ? `${gear.name} Lv${gear.level}` : "未裝備"}</p>
-    ${actions}
   </article>`;
 }
 
@@ -146,6 +147,24 @@ async function chooseBeastGear(
     [...choices, { label: "返回" }],
   );
   return choices[selected]?.key;
+}
+
+async function choosePartyReplacement(app: HTMLElement, save: Save) {
+  const party = getParty(save.chenxi);
+  const selected = await cityChoice(
+    app,
+    "選擇要替換的隊員",
+    "隊伍已滿。選一名隊員移至靈獸之家，讓這隻靈獸加入戰鬥隊伍。",
+    [
+      ...party.map((member, index) => ({
+        label: `${beastLabel(save, member)} Lv${member.level}${index === 0 ? "・主力" : ""}`,
+      })),
+      { label: "返回" },
+    ],
+  );
+  return selected >= 0 && selected < party.length
+    ? party[selected].id
+    : undefined;
 }
 
 export async function showBeastMenu(
@@ -214,8 +233,24 @@ export async function showBeastMenu(
               ? `${lead ? "" : action("lead", "設為主力", locked)}${action("gear", "裝備")}
           ${action("house", "移至靈獸之家", locked || party.length <= 1)}
           ${party.length <= 1 ? "<small>隊伍至少要有 1 隻</small>" : ""}`
-              : `${lot ? "" : action("join", party.length >= maxParty ? "隊伍已滿" : "加入隊伍", party.length >= maxParty || !isPlayerBeast(beast.species))}
-          ${action("gear", "裝備")}`;
+              : `${
+                  lot
+                    ? ""
+                    : action(
+                        "join",
+                        party.length >= maxParty && locked
+                          ? "隊伍已滿"
+                          : "加入隊伍",
+                        !isPlayerBeast(beast.species) ||
+                          (party.length >= maxParty && locked),
+                      )
+                }
+          ${action("gear", "裝備")}
+          ${
+            !lot && party.length >= maxParty && !locked
+              ? "<small>隊伍已滿，加入時可替換一名隊員</small>"
+              : ""
+          }`;
           return beastCard(
             save,
             beast,
@@ -274,10 +309,21 @@ export async function showBeastMenu(
         updated = moveToHouse(save, id);
         status.textContent = `已將 ${name} 移至靈獸之家`;
         break;
-      case "join":
-        updated = joinParty(save, id);
-        status.textContent = `${name} 已加入隊伍`;
+      case "join": {
+        const party = getParty(save.chenxi);
+        if (party.length >= maxParty) {
+          const outgoingId = await choosePartyReplacement(app, save);
+          if (!outgoingId) return;
+          const outgoing = party.find((member) => member.id === outgoingId);
+          updated = swapIntoParty(getSave(), id, outgoingId);
+          if (updated !== getSave() && outgoing)
+            status.textContent = `${name} 已加入隊伍，${beastLabel(save, outgoing)} 已移至靈獸之家`;
+        } else {
+          updated = joinParty(save, id);
+          status.textContent = `${name} 已加入隊伍`;
+        }
         break;
+      }
       case "gear": {
         const selected = await chooseBeastGear(app, save, beast);
         if (selected === undefined) return;

@@ -151,6 +151,37 @@ test("擲骰走一步後鏡頭仍看得到棋子", async ({ page }) => {
 });
 
 for (const [name, save] of Object.entries(boards)) {
+  test(`${name} 橫向資訊欄與棋盤高度`, async ({ page }) => {
+    await loadBatch4ab(page, save);
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const hud = (await page.locator(".board-controls").boundingBox())!;
+      const map = (await page.locator(".board-map").boundingBox())!;
+      // The map starts below both HUD margins.
+      expect(hud.y + hud.height).toBeLessThanOrEqual(map.y);
+      expect(map.y / viewport.height).toBeLessThanOrEqual(0.2);
+      expect(map.height / viewport.height).toBeGreaterThanOrEqual(0.78);
+      expect(map.y + map.height).toBe(viewport.height);
+      if (save.stage === "chenxi") {
+        const progress = (await page
+          .locator(".chenxi-progress")
+          .boundingBox())!;
+        const battle = (await page
+          .locator(".chenxi-hud-battle")
+          .boundingBox())!;
+        expect(progress.x + progress.width).toBeLessThanOrEqual(battle.x);
+        expect(progress.y + progress.height / 2).toBeCloseTo(
+          battle.y + battle.height / 2,
+          0,
+        );
+      }
+    }
+  });
+
   test(`${name} 1280×800 橫向座標與基準一致`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => {

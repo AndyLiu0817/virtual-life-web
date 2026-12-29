@@ -99,7 +99,7 @@ export const boardHudMarkup = (
       <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
     </div>
     <span class="hud-major" hidden></span>
-    ${city ? '<p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div>' : ""}
+    ${city ? '<div class="chenxi-hud-details"><p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div></div>' : ""}
   </div>
   <div class="hud-bottom">
     ${hudFrame("mobile")}

@@ -14,6 +14,13 @@ export const cardDrawWeights = {
 };
 export const startCardWeights = { D: 50, C: 35, B: 15 };
 export const shopCardWeights = { D: 40, C: 30, B: 20, A: 10 };
+export const mapCardPrices: Partial<Record<CardGrade, number>> = {
+  D: 2000,
+  C: 3000,
+  B: 6000,
+  A: 12000,
+};
+
 export const cardPrices: Partial<Record<CardGrade, number>> = {
   D: 1000,
   C: 1500,
