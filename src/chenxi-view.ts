@@ -32,7 +32,10 @@ import {
 } from "./game/map-card-state";
 import { isTrap, type TrapPlay } from "./game/map-card-traps";
 import { rivalToll } from "./game/chenxi";
-import { jobArt, preloadJobArt, preloadJobMotion } from "./chenxi-job-art";
+import { jobArt } from "./chenxi-job-art";
+import { ensureJobPawnReady } from "./chenxi-idle-preload";
+import { holdsJob } from "./game/chenxi-perks";
+import { chenxiTurnLimit } from "./game/chenxi-ngplus";
 import {
   offerCapture,
   offerGuardianChallenge,
@@ -137,6 +140,10 @@ import {
 } from "./game/deities";
 import { changeText } from "./event-view";
 import { showCareers } from "./chenxi-careers";
+import { promotionHeading } from "./game/career-lap";
+import { canPeekRivalHand, canPreviewNextTile } from "./game/job-map-skills";
+import { chenxiTileLabels } from "./data/junior";
+import { directions } from "./game/board";
 import type { Save } from "./game/saves";
 import "./chenxi-view.css";
 import { chenxiTileHandlers } from "./chenxi-tiles/registry";
@@ -272,6 +279,17 @@ export function bindChenxiTurns(
 
   app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () =>
     void showCareers(app, getSave(), "tree");
+  app.querySelector<HTMLButtonElement>("#peek-hand")!.onclick = () => {
+    const save = getSave();
+    if (!canPeekRivalHand(save)) return;
+    const names = save.chenxi.shadow.mapHand.map(
+      (id) => mapCards[id as keyof typeof mapCards]?.name ?? id,
+    );
+    void prompt(
+      "徵信偵探・對手手牌",
+      names.length ? names.join("、") : "影現在沒有地圖卡。",
+    );
+  };
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
   app.querySelector<HTMLButtonElement>("#chenxi-quests")!.onclick = () =>
@@ -316,51 +334,30 @@ export function bindChenxiTurns(
       pay.repaid
         ? `抵債 ${money(pay.repaid)}，入帳 ${money(pay.received)}。`
         : "",
-      majorBonus ? "科系加成：升職機率提高" : "",
+      majorBonus ? "科系加成：績效門檻降低" : "",
     ]
       .filter(Boolean)
       .join("・");
     const choice = await prompt(
       `${title(before)}・薪水 ${money(pay.gross)}`,
-      detail,
-      ["轉職", "不轉職、看升遷"],
+      [
+        detail,
+        "升遷會在經過起點時，依本圈薪水、勝場、街區與現金結算。表現穩定大約回去一次升一級。",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      ["轉職", "繼續工作"],
     );
     if (choice === 0) {
       const job = await showCareers(app, pay.save, "chooseJob");
       if (job) {
         const next = changeJob(getSave(), job);
         const changed = withEconomy(next, next.chenxi.economy);
-        await Promise.all([
-          preloadJobArt(changed.chenxi.job, changed.gender, "pawn"),
-          preloadJobArt(changed.chenxi.job, changed.gender, "portrait"),
-          preloadJobMotion(changed.chenxi.job, changed.gender),
-        ]);
+        await ensureJobPawnReady(changed.chenxi.job, changed.gender);
         commit(changed);
         await jobNotice(changed, `轉職成功・${title(changed)}`);
-        return;
       }
     }
-    const result = promotion(getSave(), salary(before), Math.random, {
-      majorBonus,
-    });
-    commit(result.save);
-    const labels = {
-      up: "升職",
-      down: "降職",
-      same: "職級維持",
-      bonus: "績優獎金",
-    };
-    const heading = `${labels[result.result]}・${title(result.save)}`;
-    if (result.result === "up" || result.result === "down") {
-      await jobNotice(result.save, heading);
-      return;
-    }
-    await prompt(
-      heading,
-      "bonus" in result && result.bonus
-        ? `獎金 ${money(result.bonus.gross)}，入帳 ${money(result.bonus.received)}。`
-        : "",
-    );
   }
 
   async function station(tile: number) {
@@ -501,6 +498,7 @@ export function bindChenxiTurns(
 
   async function walk(steps: number, reverse = false) {
     let growth: BeastLevelUp[] = [];
+    let startPromotion: ReturnType<typeof chenxiStep>["promotion"] = null;
     controls.follow(true);
     while (steps > 0) {
       if (!reverse) await controls.chooseRoute(steps);
@@ -538,9 +536,25 @@ export function bindChenxiTurns(
       if (move.reward) await prompt(`領取股利 ${money(move.reward)}`);
       if (move.spouseBonus)
         await prompt(`經過起點・配偶給予四維各 ＋${move.spouseBonus}`);
+      if ("promotion" in move && move.promotion)
+        startPromotion = move.promotion;
     }
     controls.follow(false);
     await showPartyGrowth(app, getSave(), growth, "start");
+    if (startPromotion) {
+      const { result, save, summary, bonus } = startPromotion;
+      const heading = promotionHeading(result, save);
+      const detail = [
+        summary,
+        bonus
+          ? `獎金 ${money(bonus.gross)}，入帳 ${money(bonus.received)}。`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (result === "up" || result === "down") await jobNotice(save, heading);
+      else await prompt(heading, detail);
+    }
   }
 
   let nextWild: { species: BeastId; level: number } | null = null;
@@ -743,7 +757,7 @@ export function bindChenxiTurns(
 
   async function checkProgress() {
     const save = getSave();
-    const remaining = chenxiBoard.turns - save.turn;
+    const remaining = chenxiTurnLimit(save) - save.turn;
     const conditions = progress(save);
     const announced = announceBoss(save);
     if (announced !== save) {
@@ -901,7 +915,7 @@ export function bindChenxiTurns(
     const turn = save.turn + 1;
     if (
       !second &&
-      save.chenxi.job === "職業運動員" &&
+      holdsJob(save, "職業運動員") &&
       turn % 5 === 0 &&
       save.chenxi.lastRerollTurn !== turn &&
       (await prompt("職業運動員・重擲", `已擲出 ${steps} 點。`, [
@@ -927,6 +941,19 @@ export function bindChenxiTurns(
     void run(async () => {
       const { shadow, mapCards: state } = getSave().chenxi;
       if (shadow.active) controls.placeRival?.(shadow.tile);
+      if (getSave().chenxi.hospitalTurns > 0) {
+        const save = getSave();
+        const left = save.chenxi.hospitalTurns - 1;
+        commit({
+          ...save,
+          chenxi: { ...save.chenxi, hospitalTurns: left },
+        });
+        await prompt(
+          "住院休養・這回合暫停",
+          left ? `還要再休養 ${left} 回合。` : "明天就可以出院了。",
+        );
+        return;
+      }
       if (getSave().chenxi.lifeEffects.skipTurn) {
         const save = getSave();
         commit({
@@ -948,6 +975,10 @@ export function bindChenxiTurns(
       const id = state.armed?.id;
       const steps = await rollMovement(id);
       setCardState({ armed: null });
+      if (canPreviewNextTile(getSave())) {
+        const next = directions(chenxiBoard, getSave())[0];
+        notice.textContent = `預知者・下一格是${chenxiTileLabels[chenxiBoard.tiles[next].kind]}`;
+      }
       await walk(mapCardSteps(getSave(), steps, id), id === "backtrack");
       // Persist the pending roll before any landing dialog can commit changes.
       if (id === "extraturn") {
@@ -1454,7 +1485,10 @@ export function bindChenxiTurns(
             if (target === undefined && !["10", "5", "0"].includes(kind))
               return;
             if (target === undefined) {
-              update({ ...save, turn: chenxiBoard.turns - Number(kind) - 1 });
+              update({
+                ...save,
+                turn: chenxiTurnLimit(save) - Number(kind) - 1,
+              });
               return;
             }
             update({

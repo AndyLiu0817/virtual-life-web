@@ -277,7 +277,7 @@ for (const viewport of viewports) {
         await capture(page, `job-choice-${gender}`);
         await page.keyboard.press("Escape");
         await choice(page, "返回升遷").click();
-        await choice(page, "確定").click();
+        await expect(page.locator("#roll")).toBeEnabled();
         const fist = chenxiBoard.tiles.findIndex(
           ({ kind }) => kind === "battle",
         );
@@ -600,6 +600,8 @@ for (const viewport of viewports) {
       test(`一般戰鬥回復、閃避、必殺、命中與勝利 ${reduced ? "減少動態" : "一般動態"}`, async ({
         page,
       }) => {
+        if (viewport.width === 1280)
+          await page.setViewportSize({ width: 1280, height: 720 });
         await page.goto("/");
         await expect(
           page.getByRole("button", { name: "從頭開始", exact: true }),
@@ -613,9 +615,12 @@ for (const viewport of viewports) {
           hand: string[],
           enemyHp: number,
           hp: number | null,
+          job = "社會新鮮人",
+          enemy = "黑幫手下丙",
         ) => {
           await page.evaluate(
-            async ({ save, hand, enemyHp, hp }) => {
+            async ({ save, hand, enemyHp, hp, job, enemy }) => {
+              save.chenxi.job = job;
               const rules = "/src/game/battle.ts";
               const view = "/src/battle-view.ts";
               const fx = "/src/battle-fx.ts";
@@ -627,7 +632,7 @@ for (const viewport of viewports) {
               const battle = new Battle(
                 save,
                 {
-                  name: "黑幫手下丙",
+                  name: enemy,
                   level: 1,
                   hp: enemyHp,
                   attack: 6,
@@ -641,7 +646,7 @@ for (const viewport of viewports) {
                 settleBattle(battle, () => 0.5),
               );
             },
-            { save: city("girl"), hand, enemyHp, hp },
+            { save: city("girl"), hand, enemyHp, hp, job, enemy },
           );
         };
         const play = async (...ids: string[]) => {
@@ -720,7 +725,31 @@ for (const viewport of viewports) {
         );
         await play("power", "berserk", "critical");
         await expect(battle(page).locator(".battle-special-cue")).toBeVisible();
-        if (!reduced) await snapshot("special", 2);
+        const center = battle(page).locator(".battle-center-special");
+        await expect(center).toHaveAttribute("data-job", "社會新鮮人");
+        await expect(center.locator("strong")).toHaveText("必殺・拚命三郎");
+        await expect(center.locator("svg")).toHaveCount(reduced ? 0 : 1);
+        await expect(center).toHaveCSS("pointer-events", "none");
+        expect(await center.boundingBox()).toEqual(
+          await battle(page).locator(".battle-arena").boundingBox(),
+        );
+        if (!reduced) {
+          const offset = await center.evaluate((layer) => {
+            const seal = layer.querySelector(".special-seal")!;
+            for (const animation of seal.getAnimations()) {
+              animation.pause();
+              animation.currentTime = 820;
+            }
+            const ring = seal.querySelector("circle")!.getBoundingClientRect();
+            const arena = layer.getBoundingClientRect();
+            return Math.hypot(
+              ring.left + ring.width / 2 - arena.left - arena.width / 2,
+              ring.top + ring.height / 2 - arena.top - arena.height / 2,
+            );
+          });
+          expect(offset).toBeLessThan(1);
+          await snapshot("special", 2);
+        }
         await page.clock.runFor(reduced ? 290 : 1000);
         if (reduced) await snapshot("special", 1);
         await snapshot("element-hit", reduced ? 1 : 6);
@@ -728,11 +757,36 @@ for (const viewport of viewports) {
         await expect(battle(page).locator(".battle-outcome")).toHaveText(
           "戰鬥勝利",
         );
+        await expect(center).toHaveCount(0);
         await snapshot("victory", reduced ? 2 : 16);
         await page.clock.runFor(220);
         await expect(battle(page).locator(".battle-result")).toBeVisible();
         await expect(effect(page, "victory")).toHaveCount(0);
         await close();
+
+        if (!reduced) {
+          for (const [job, crest, name, enemy] of [
+            ["廚師", "wok", "爆炒烈焰", "黑幫手下丙"],
+            ["保全", "riot-shield", "鎮暴盾擊", "影"],
+          ]) {
+            await start(
+              ["firstaid", "dodge", "power", "berserk", "critical"],
+              3000,
+              null,
+              job,
+              enemy,
+            );
+            await play("power", "berserk", "critical");
+            await expect(center).toHaveAttribute("data-crest", crest);
+            await expect(center.locator("strong")).toHaveText("必殺・" + name);
+            await page.clock.runFor(4000);
+            await expect(center).toHaveCount(0);
+            await expect(
+              battle(page).locator('[data-playback="speed"]'),
+            ).toBeEnabled();
+            await close();
+          }
+        }
       });
     }
   });

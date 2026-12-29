@@ -536,6 +536,10 @@ for (const viewport of [
       await capture(page, "pass-start");
       await buttonBounds(page, button(level, "確定"));
       await button(level, "確定").click();
+      await button(
+        page.getByRole("dialog", { name: /升職|降職|職級維持|績優/ }),
+        "確定",
+      ).click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
       const status = dialog(page, "靈獸");
@@ -816,6 +820,10 @@ for (const viewport of [
       await checkLevelUpLayout(page, size);
       await capture(page, "review-pass-start");
       await button(level, "確定").click();
+      await button(
+        page.getByRole("dialog", { name: /升職|降職|職級維持|績優/ }),
+        "確定",
+      ).click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
 

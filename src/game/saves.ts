@@ -1,3 +1,4 @@
+import { careerLapDefaults } from "../data/career-tuning";
 import { cityMinigameIds } from "../data/chenxi-city-minigames";
 import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
 import { stockDefaults, stocksSchema } from "./chenxi-stock-schema";
@@ -31,6 +32,8 @@ import { entranceSubjects, majorIds } from "../data/majors";
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
 import { questSchema, questDefaults } from "./chenxi-quest-schema";
+import { ngPlusSchema } from "./chenxi-plus-schema";
+import { chenxiTurnLimit } from "./chenxi-ngplus";
 
 import { migrateBattleDeck } from "./battle-deck";
 import { isCardId } from "../data/battle-cards";
@@ -233,6 +236,8 @@ const saveFields = z.object({
         })
         .prefault({}),
       lastGame: z.enum(cityMinigameIds).optional(),
+      gameStreak: count.default(0),
+      ngPlus: ngPlusSchema,
       beast: partyBeastSchema
         .nullable()
         .default(null)
@@ -268,6 +273,15 @@ const saveFields = z.object({
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),
+      hospitalTurns: count.default(0),
+      careerLap: z
+        .object({
+          salary: count.default(0),
+          battleWins: count.default(0),
+          battleLosses: count.default(0),
+          cashAtLap: count.default(0),
+        })
+        .prefault(careerLapDefaults),
       boss: bossSchema.prefault({}),
       result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),
@@ -367,14 +381,14 @@ const saveSchema = saveWithSnapshots
       if (
         !boss.battle &&
         boss.phase !== "cleared" &&
-        save.turn >= chenxiBoard.turns
+        save.turn >= chenxiTurnLimit(save)
       )
         boss.phase = "failed";
       else if (boss.phase === "locked" && conditionsAnnounced)
         boss.phase = "ready";
       return {
         ...save,
-        turn: Math.min(save.turn, chenxiBoard.turns),
+        turn: Math.min(save.turn, chenxiTurnLimit(save)),
         boardTile: chenxiBoard.tiles[save.boardTile]
           ? save.boardTile
           : chenxiBoard.start,

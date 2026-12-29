@@ -25,7 +25,7 @@ import {
   resonanceMultiplier,
 } from "./battle";
 import {
-  damageCards,
+  cardActions,
   dealHand,
   evaluateSelection,
   hasPlayableCard,
@@ -33,6 +33,7 @@ import {
 } from "./battle-hand";
 import type { BossBattleSnapshot } from "./boss-schema";
 import { equippedBeastStats } from "./chenxi-gear";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 import { questTuning } from "../data/chenxi-quests";
 
@@ -83,7 +84,14 @@ export function bondBonus(save: Save) {
 }
 
 export const bossDamageBonus = (save: Save) =>
-  save.chenxi.job === "鎮罪使" ? bossTuning.jobDamage : 0;
+  holdsJob(save, "鎮罪使") ? bossTuning.jobDamage : 0;
+
+type BossAttack = {
+  side: "ally" | "opponent";
+  skill: string;
+  element?: Element;
+  hits: { damage: number; enemyHp: number }[];
+};
 
 export class BossBattle {
   readonly state: BossBattleSnapshot;
@@ -93,6 +101,8 @@ export class BossBattle {
   readonly special;
   readonly enemyMax: BossBattleSnapshot["hp"]["enemy"];
   readonly log: string[] = [];
+  readonly attacks: BossAttack[] = [];
+  private cardMove?: BossAttack;
   private dealt?: HandCard[];
   private readonly seedKey: string;
 
@@ -143,7 +153,19 @@ export class BossBattle {
     this.enemyMax.body = this.enemyMax.lieleng + this.enemyMax.zhangmu;
     this.seedKey = `${hashBossSeed(stableSaveKey(save))}:${boss.attempts}`;
     this.state = snapshot
-      ? structuredClone(snapshot)
+      ? (() => {
+          const cloned = structuredClone(snapshot);
+          return {
+            ...cloned,
+            shieldHp: cloned.shieldHp ?? 0,
+            shieldMax: cloned.shieldMax ?? 0,
+            shieldRound: cloned.shieldRound ?? 0,
+            shieldFailed: cloned.shieldFailed ?? false,
+            charge: cloned.charge ?? "none",
+            bodyRounds: cloned.bodyRounds ?? 0,
+            interruptReady: cloned.interruptReady ?? false,
+          };
+        })()
       : {
           beast: { species, level },
           enemyOrder: [...enemyOrder],
@@ -156,7 +178,27 @@ export class BossBattle {
           effects: {},
           pending: null,
           transformSeen: false,
+          shieldHp: bossTuning.phaseShield.hp,
+          shieldMax: bossTuning.phaseShield.hp,
+          shieldRound: 1,
+          shieldFailed: false,
+          charge: "none",
+          bodyRounds: 0,
+          interruptReady: false,
         };
+  }
+
+  get shieldActive() {
+    return this.active !== "body" && this.state.shieldHp > 0;
+  }
+
+  get shieldRoundsLeft() {
+    if (!this.shieldActive) return 0;
+    return Math.max(
+      0,
+      bossTuning.phaseShield.rounds -
+        (this.state.round - this.state.shieldRound),
+    );
   }
 
   get fillerCounts(): NonNullable<BossBattleSnapshot["fillerCounts"]> {
@@ -246,6 +288,11 @@ export class BossBattle {
       );
   }
 
+  private beginCardMove(skill: string, element: Element) {
+    this.cardMove = { side: "ally", skill, element, hits: [] };
+    this.attacks.push(this.cardMove);
+  }
+
   private strike(
     target: typeof this.active,
     label: string,
@@ -280,7 +327,19 @@ export class BossBattle {
       Math.max(1, Math.round(raw * (1 - this.sum("enemyGuard")))),
     );
     this.state.hp.enemy[target] -= dealt;
+    if (this.shieldActive) {
+      this.state.shieldHp = Math.max(0, this.state.shieldHp - dealt);
+      if (!this.state.shieldHp) this.log.push("護盾擊破");
+    }
     this.log.push(`${label} −${dealt}`);
+    const hit = { damage: dealt, enemyHp: this.enemyHp };
+    if (this.cardMove) this.cardMove.hits.push(hit);
+    else
+      this.attacks.push({
+        side: "ally",
+        skill: label.replace(/・共鳴 ×[\d.]+$/, ""),
+        hits: [hit],
+      });
     const drain = this.sum("drain");
     const worldtree = this.sum("worldtreeDrain");
     this.heal((dealt * (drain + (1 + drain) * worldtree)) / this.ally.hp);
@@ -362,9 +421,15 @@ export class BossBattle {
     );
   }
 
-  private useCard(id: CardId, target: typeof this.active, factor?: number) {
+  private useCard(
+    id: CardId,
+    target: typeof this.active,
+    factor?: number,
+    special = false,
+  ) {
     const remainingBattle = Number.MAX_SAFE_INTEGER - this.state.round;
     const card = battleCards[id];
+    this.log.push(card.name);
     if (isBasicAttack(id)) {
       this.strike(
         target,
@@ -376,7 +441,6 @@ export class BossBattle {
       );
       return;
     }
-    this.log.push(card.name);
     if (isResonance(id)) {
       this.skill(target, true, factor, false);
       return;
@@ -414,6 +478,7 @@ export class BossBattle {
       case "seal":
         this.state.sealedActions =
           this.save.chenxi.weaknesses >= 2 ? bossTuning.sealActions : 1;
+        this.interruptCharge();
         break;
       case "scan":
         this.set(id, "break", cards.scan, cards.scanTurns);
@@ -425,7 +490,7 @@ export class BossBattle {
         this.set(id, "break", 0.3, 3);
         break;
       case "blaze":
-        this.strike(target, "爆燃", 3);
+        if (!special) this.strike(target, "爆燃", 3);
         this.set(id, "defense", -0.3, remainingBattle);
         break;
       case "spring":
@@ -463,13 +528,14 @@ export class BossBattle {
       case "paralyze":
         this.state.sealedActions = Math.max(1, this.state.sealedActions);
         this.set(id, "slow", 0.3, 3);
+        this.interruptCharge();
         break;
       case "thunderrush":
         this.set(id, "boost", 0.3, remainingBattle);
         this.set(id, "priority", 1);
         break;
       case "judgment":
-        this.strike(target, "天雷審判", 4);
+        if (!special) this.strike(target, "天雷審判", 4);
         this.set(id, "break", battleTuning.maxBreak, 3);
         break;
       case "wall":
@@ -478,13 +544,19 @@ export class BossBattle {
     }
   }
 
-  private useSpecial(target: typeof this.active, factor?: number) {
+  private useSpecial(
+    target: typeof this.active,
+    element: Element,
+    factor?: number,
+  ) {
     const { name, hits = 1, effects } = this.special;
     const health = this.state.hp.ours / this.ally.hp;
     const hitPower = specialHitPower(this.special, health < skillEffects.lowHp);
+    this.beginCardMove(name, element);
     let dealt = 0;
     for (let hit = 0; hit < hits && this.state.hp.enemy[target]; hit++)
       dealt += this.strike(target, name, hitPower);
+    this.cardMove = undefined;
     for (const { kind, amount = 1, turns, below } of effects) {
       if (turns !== undefined) this.set(name, kind, amount, turns);
       else if (kind === "heal")
@@ -512,6 +584,7 @@ export class BossBattle {
       bossCardRestrictions,
     );
     if (!("cards" in selection) && selection.kind !== "empty") return false;
+    this.armCharge();
     const target = this.active;
     const ids = "cards" in selection ? selection.cards.map(({ id }) => id) : [];
     const factor = ids.some(isResonance)
@@ -520,30 +593,42 @@ export class BossBattle {
     if ("cards" in selection) {
       for (const id of ids)
         this.collection.splice(this.collection.indexOf(id), 1);
-      const played = ids.filter(
-        (id) =>
-          id !== "charge" &&
-          (selection.kind !== "special" || battleCards[id].element === "雷"),
-      );
-      for (const id of played.filter((id) => !damageCards.has(id)))
-        this.useCard(id, target, factor);
+      const special = selection.kind === "special";
+      const { effects, attacks, chainStrike } = cardActions(ids, special);
+      for (const id of effects) this.useCard(id, target, factor, special);
       if (target === "zhangmu" && this.enemyUsesSkill(target))
         this.set(target, "enemyGuard", bossTuning.zhangmuGuard);
-      for (const id of played.filter((id) => damageCards.has(id)))
+      for (const id of attacks) {
+        if (!this.state.hp.enemy[target]) break;
+        if (!isResonance(id)) {
+          const { name, element } = battleCards[id];
+          this.beginCardMove(name, element);
+        }
         this.useCard(id, target, factor);
-      if (selection.kind === "special") this.useSpecial(target, factor);
-      if (selection.kind === "chain" && selection.element) {
+        this.cardMove = undefined;
+      }
+      if (special && selection.element && this.state.hp.enemy[target])
+        this.useSpecial(target, selection.element, factor);
+      if (
+        selection.kind === "chain" &&
+        selection.element &&
+        this.state.hp.enemy[target] &&
+        chainStrike
+      ) {
         const bonus =
           selection.element === "木" && this.save.chenxi.weaknesses >= 1
             ? bossTuning.woodChain
             : 1;
+        const name = `靈能連鎖・${selection.element}`;
+        this.beginCardMove(name, selection.element);
         this.strike(
           target,
-          `靈能連鎖・${selection.element}`,
+          name,
           battleTuning.chainPower,
           selection.element,
           bonus,
         );
+        this.cardMove = undefined;
       }
     } else if (this.needsAutomaticCards) {
       this.strike(
@@ -587,15 +672,35 @@ export class BossBattle {
       battleTuning.maxGuard,
       this.sum("guard") + (useSkill ? this.sum("elementGuard") : 0),
     );
+    const charged =
+      this.state.charge === "ready" && !this.state.interruptReady
+        ? bossTuning.phaseCharge.power
+        : 1;
+    const failedShield = this.state.shieldFailed
+      ? 1 + bossTuning.phaseShield.failAttack
+      : 1;
     const dealt = Math.min(
       this.state.hp.ours,
-      Math.max(1, Math.round(raw * this.factor("taken") * (1 - guard))),
+      Math.max(
+        1,
+        Math.round(
+          raw * this.factor("taken") * (1 - guard) * charged * failedShield,
+        ),
+      ),
     );
+    if (charged > 1) this.log.push("蓄力重擊");
     const protectedHp = dealt === this.state.hp.ours && this.sum("survive") > 0;
     this.state.hp.ours -= protectedHp ? dealt - 1 : dealt;
     this.log.push(
       `${enemy.name}・${move.name} −${protectedHp ? dealt - 1 : dealt}`,
     );
+    this.attacks.push({
+      side: "opponent",
+      skill: move.name,
+      hits: [
+        { damage: protectedHp ? dealt - 1 : dealt, enemyHp: this.enemyHp },
+      ],
+    });
     if (protectedHp) {
       delete this.state.effects["special:survive"];
       this.set(
@@ -628,6 +733,7 @@ export class BossBattle {
       (action === "skill" && this.state.cooldown)
     )
       return false;
+    this.armCharge();
     const target = this.active;
     const useSkill = this.enemyUsesSkill(target);
     if (useSkill && target === "zhangmu")
@@ -666,6 +772,64 @@ export class BossBattle {
     return true;
   }
 
+  private interruptCharge() {
+    if (this.state.charge !== "ready" && this.state.charge !== "telegraph")
+      return;
+    if (this.state.charge === "telegraph") return;
+    this.state.interruptReady = true;
+    this.log.push("蓄力被打斷");
+  }
+
+  private startShield() {
+    this.state.shieldHp = bossTuning.phaseShield.hp;
+    this.state.shieldMax = bossTuning.phaseShield.hp;
+    this.state.shieldRound = this.state.round;
+    this.state.shieldFailed = false;
+    this.log.push(`護盾升起・${bossTuning.phaseShield.rounds} 回合內擊破`);
+  }
+
+  private advancePhaseObjective() {
+    this.state.charge = "none";
+    this.state.interruptReady = false;
+    if (this.active === "body") {
+      this.state.shieldHp = 0;
+      this.state.bodyRounds = 0;
+      this.log.push("第二階段・留意蓄力回合");
+      return;
+    }
+    this.startShield();
+  }
+
+  private resolvePhaseObjective() {
+    if (this.shieldActive) {
+      const elapsed = this.state.round - this.state.shieldRound;
+      if (elapsed >= bossTuning.phaseShield.rounds) {
+        this.state.shieldFailed = true;
+        this.state.shieldHp = 0;
+        const heal = Math.ceil(
+          this.state.hp.enemy[this.active] * bossTuning.phaseShield.failHeal,
+        );
+        this.state.hp.enemy[this.active] = Math.min(
+          this.enemyMax[this.active],
+          this.state.hp.enemy[this.active] + heal,
+        );
+        this.log.push(`護盾未破・回復 ${heal} 並強化攻擊`);
+      }
+    }
+    if (this.active !== "body") return;
+    this.state.bodyRounds++;
+    if (this.state.bodyRounds % bossTuning.phaseCharge.every === 0)
+      this.state.charge = "none";
+    else if ((this.state.bodyRounds + 1) % bossTuning.phaseCharge.every === 0) {
+      this.state.charge = "telegraph";
+      this.log.push("下回合追獵者將蓄力重擊，請用封印卡打斷");
+    } else this.state.charge = "none";
+  }
+
+  armCharge() {
+    if (this.state.charge === "telegraph") this.state.charge = "ready";
+  }
+
   private finishRound(target: typeof this.active, usedSkill: boolean) {
     this.heal(this.sum("endHeal"));
     this.state.cooldown = usedSkill
@@ -678,7 +842,10 @@ export class BossBattle {
     if (!this.state.hp.enemy[target]) {
       this.state.enemyActions = 0;
       this.state.sealedActions = 0;
-    }
+      if (this.enemyHp) this.advancePhaseObjective();
+    } else this.resolvePhaseObjective();
+    this.state.interruptReady = false;
+    if (this.state.charge === "ready") this.state.charge = "none";
     for (const [key, effect] of Object.entries(this.state.effects))
       if (
         effect.through < this.state.round ||

@@ -5,7 +5,7 @@ import {
 } from "./battle-playback";
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
-import { battleFx } from "./battle-fx";
+import { battleFx, playCenterSpecial, playElementHit } from "./battle-fx";
 import { battleSpeed, battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
 import {
@@ -20,7 +20,7 @@ import {
   bossCardRestrictions,
   bossTuning,
 } from "./data/boss-tuning";
-import { elementColors, type Element } from "./data/beasts";
+import { elementColors } from "./data/beasts";
 import { cardFace, cardRim } from "./battle-card-face";
 import { evaluateSelection } from "./game/battle-hand";
 import type { BeastAction, BossBattle } from "./game/boss-battle";
@@ -197,6 +197,7 @@ export async function playBossBattle(
 
       function render(focus?: string, active = battle.active) {
         clearSkill();
+        battle.armCharge();
         const body = active === "body";
         const { cooldown, hp, round, pending } = battle.state;
         const { ally } = battle;
@@ -235,6 +236,20 @@ export async function playBossBattle(
             <div class="hunter-heading"><h2>追獵者</h2><strong>${body ? "第二階段" : "第一階段"}</strong><span>第 ${round} 回合</span></div>
             <div class="hunter-meter hunter-enemy-hp"><progress aria-label="追獵者總血量" value="${battle.enemyHp}" max="${battle.enemyMax.body * 2}"></progress><span>${battle.enemyHp}／${battle.enemyMax.body * 2}</span></div>
             <div class="hunter-weaknesses"><strong>弱點（${revealed}／3）</strong>${bossTuning.weaknesses.map((name, index) => `<span data-revealed="${index < revealed}">${index < revealed ? `<b aria-hidden="true">${bossTuning.weakIcons[index]}</b>${name}` : "？"}</span>`).join("")}</div>
+            ${
+              battle.shieldActive
+                ? `<p class="hunter-objective" data-objective="shield">階段目標・${battle.shieldRoundsLeft} 回合內擊破護盾 ${battle.state.shieldHp}／${battle.state.shieldMax}</p>`
+                : battle.state.shieldFailed && !body
+                  ? `<p class="hunter-objective" data-objective="shield-fail">護盾未破・敵方攻擊提升</p>`
+                  : ""
+            }
+            ${
+              battle.state.charge === "telegraph"
+                ? `<p class="hunter-objective" data-objective="charge-telegraph">下回合追獵者將蓄力重擊，請準備封印卡打斷</p>`
+                : battle.state.charge === "ready"
+                  ? `<p class="hunter-objective" data-objective="charge-ready">蓄力中・本回合打出封印或麻痺可打斷</p>`
+                  : ""
+            }
           </header>
           <section class="hunter-arena" aria-label="戰鬥擂台">
             ${image(bossArenaArt(), "hunter-arena-art")}
@@ -297,37 +312,18 @@ export async function playBossBattle(
         if (focus) dialog.querySelector<HTMLElement>(focus)?.focus();
       }
 
-      async function advance(change: () => void, glow?: Element) {
+      async function advance(change: () => void) {
         if (suspended) return;
         pause();
         suspended = true;
         try {
           const active = battle.active;
-          const enemy = hunter[active];
-          const allyMoves = [battle.ally.basic.name, battle.ally.skill.name];
-          const enemyMoves = [enemy.basic.name, enemy.skill.name];
-          const firstLog = battle.log.length;
+          const firstAttack = battle.attacks.length;
+          const before = battle.enemyHp;
           change();
-          const damageLog = battle.log
-            .slice(firstLog)
-            .filter((line) => / −\d+$/.test(line));
-          const prefix = `${enemy.name}・`;
-          const skills = damageLog.flatMap<{
-            side: "ally" | "opponent";
-            skill: string;
-          }>((line) => {
-            const label = line.slice(0, line.lastIndexOf(" −"));
-            if (label.startsWith(prefix)) {
-              const skill = label.slice(prefix.length);
-              return enemyMoves.some((move) => move === skill)
-                ? [{ side: "opponent", skill }]
-                : [];
-            }
-            const skill = label.replace(/・共鳴 ×[\d.]+$/, "");
-            return allyMoves.includes(skill) ? [{ side: "ally", skill }] : [];
-          });
-          const incoming = damageLog.some((line) => line.startsWith(prefix));
-          const outgoing = damageLog.some((line) => !line.startsWith(prefix));
+          const skills = battle.attacks.slice(firstAttack);
+          const incoming = skills.some(({ side }) => side === "opponent");
+          const outgoing = skills.some(({ side }) => side === "ally");
           impact =
             incoming && outgoing
               ? "both"
@@ -341,6 +337,106 @@ export async function playBossBattle(
             shownRound = battle.state.round;
           }
           persist();
+          const focus = battle.state.pending
+            ? '[data-hunter-action="basic"]'
+            : "[data-hunter-card]";
+          const transforming =
+            battle.active === "body" && !battle.state.transformSeen;
+          if (
+            skills.length &&
+            !(transforming && reduced.matches) &&
+            (!battle.outcome || skills.some((s) => s.element))
+          ) {
+            impact = undefined;
+            const motion = new AbortController();
+            playback = motion;
+            const wait = (ms: number) => battlePause(ms, speed, motion.signal);
+            render(undefined, active);
+            dialog.setAttribute("data-playing", "");
+            const bar = dialog.querySelector<HTMLProgressElement>(
+              ".hunter-enemy-hp progress",
+            )!;
+            const updateHp = (displayedHp: number) => {
+              bar.value = displayedHp;
+              bar.nextElementSibling!.textContent = `${displayedHp}／${bar.max}`;
+            };
+            updateHp(before);
+            const log = dialog.querySelector<HTMLElement>(".hunter-log")!;
+            log.replaceChildren();
+            for (const { side, skill, element, hits } of skills) {
+              if (motion.signal.aborted || !dialog.open) break;
+              const caster = dialog.querySelector<HTMLElement>(
+                `.hunter-${side}`,
+              )!;
+              const target = dialog.querySelector<HTMLElement>(
+                side === "ally" ? ".hunter-opponent" : ".hunter-ally",
+              )!;
+              const special = skill === battle.special.name;
+              if (special) {
+                playEffect("turn");
+                await playCenterSpecial(
+                  dialog.querySelector(".hunter-arena")!,
+                  battle,
+                  speed,
+                  motion.signal,
+                );
+                if (motion.signal.aborted || !dialog.open) break;
+              }
+              showSkillFrame(caster, "charge");
+              if (element) {
+                caster.style.setProperty("--element", elementColors[element]);
+                caster.dataset.glow = "";
+                log.textContent = skill;
+              }
+              const effect =
+                special || element || skill === "一般攻擊"
+                  ? undefined
+                  : battleFx.begin({
+                      skill,
+                      side,
+                      caster,
+                      target,
+                      level: side === "ally" ? battle.state.beast.level : 1,
+                    });
+              fx = effect;
+              if (!special) await wait(skillCharge);
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
+              clearSkillFrames();
+              showSkillFrame(caster, "attack");
+              showSkillFrame(target, "hit");
+              effect?.strike();
+              const hitLabel = special
+                ? document.createElement("span")
+                : undefined;
+              if (hitLabel) {
+                hitLabel.className = "battle-hit hunter-special-hit";
+                target.append(hitLabel);
+              }
+              for (const hit of hits) {
+                if (motion.signal.aborted) break;
+                updateHp(hit.enemyHp);
+                const text = `−${hit.damage}`;
+                if (hitLabel) hitLabel.textContent = text;
+                else log.textContent = `${skill} ${text}`;
+                const hitFx = element
+                  ? playElementHit(target, element)
+                  : undefined;
+                await wait(skillStrike / hits.length);
+                hitFx?.stop();
+              }
+              hitLabel?.remove();
+              log.replaceChildren();
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
+              clearSkillFrames();
+              await wait(skillRecovery);
+              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
+              clearSkill();
+            }
+            clearSkill();
+            playback = undefined;
+            dialog.removeAttribute("data-playing");
+            if (!dialog.open) return;
+          }
           if (battle.outcome) {
             if (battle.outcome === "win") {
               clearBoss();
@@ -354,60 +450,6 @@ export async function playBossBattle(
             }
             resolve();
             return;
-          }
-          const focus = battle.state.pending
-            ? '[data-hunter-action="basic"]'
-            : "[data-hunter-card]";
-          const transforming =
-            battle.active === "body" && !battle.state.transformSeen;
-          if ((skills.length || glow) && !(transforming && reduced.matches)) {
-            impact = undefined;
-            const motion = new AbortController();
-            playback = motion;
-            const wait = (ms: number) => battlePause(ms, speed, motion.signal);
-            render(undefined, active);
-            dialog.setAttribute("data-playing", "");
-            if (glow) {
-              const caster = dialog.querySelector<HTMLElement>(".hunter-ally")!;
-              caster.style.setProperty("--element", elementColors[glow]);
-              caster.dataset.glow = "";
-              await wait(reduced.matches ? 0 : 300);
-              delete caster.dataset.glow;
-            }
-            for (const { side, skill } of skills) {
-              if (motion.signal.aborted || !dialog.open) break;
-              const caster = dialog.querySelector<HTMLElement>(
-                `.hunter-${side}`,
-              )!;
-              const target = dialog.querySelector<HTMLElement>(
-                side === "ally" ? ".hunter-opponent" : ".hunter-ally",
-              )!;
-              showSkillFrame(caster, "charge");
-              const effect = battleFx.begin({
-                skill,
-                side,
-                caster,
-                target,
-                level: side === "ally" ? battle.state.beast.level : 1,
-              });
-              fx = effect;
-              await wait(skillCharge);
-              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
-              clearSkillFrames();
-              showSkillFrame(caster, "attack");
-              showSkillFrame(target, "hit");
-              effect.strike();
-              await wait(skillStrike);
-              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
-              clearSkillFrames();
-              await wait(skillRecovery);
-              if (motion.signal.aborted || fx !== effect || !dialog.open) break;
-              clearSkill();
-            }
-            clearSkill();
-            playback = undefined;
-            dialog.removeAttribute("data-playing");
-            if (!dialog.open) return;
           }
           if (transforming) {
             render();
@@ -485,20 +527,10 @@ export async function playBossBattle(
           render(`[data-hunter-card="${index}"]`);
         } else if (hunterAction === "play" || hunterAction === "pass") {
           const indices = hunterAction === "play" ? [...selected] : [];
-          const selection = evaluateSelection(
-            battle.hand,
-            indices,
-            bossCardRestrictions,
-          );
-          void advance(
-            () => {
-              battle.submitCards(indices);
-              selected.clear();
-            },
-            selection.kind === "special" || selection.kind === "chain"
-              ? selection.element
-              : undefined,
-          );
+          void advance(() => {
+            battle.submitCards(indices);
+            selected.clear();
+          });
         } else if (hunterAction)
           void advance(() => {
             battle.act(hunterAction as BeastAction);

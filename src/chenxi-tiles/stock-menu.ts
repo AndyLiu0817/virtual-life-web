@@ -9,6 +9,7 @@ import {
   sellStock,
   type StockEntry,
 } from "../game/chenxi-stocks";
+import { stockJob } from "../game/chenxi-perks";
 import type { Save } from "../game/saves";
 import { cityDialog, money } from "./dialog";
 import { removeFailedStockIcon, stockIcon } from "./stock-icon";
@@ -60,7 +61,7 @@ export async function showStocks(
 
   function render() {
     const save = getSave();
-    const rate = feeRate(save.chenxi.job);
+    const rate = feeRate(stockJob(save));
     cash.textContent = `現金 ${money(save.cash)}`;
     fee.textContent =
       rate === 0

@@ -45,8 +45,8 @@ export const confirmReplayChenxi = (app: HTMLElement) =>
   resultDialog(
     app,
     "重玩晨曦市",
-    `<p class="hunter-result-copy">${replayChenxiCopy.replace(/([，。、；：！？])/g, "$1<wbr>")}</p>`,
-    ["確認", "取消"],
+    `<p class="hunter-result-copy">${`${replayChenxiCopy}也可選二週目，繼承部分四維與一個前世職業特長，並可加上限定職業或限定回合。`.replace(/([，。、；：！？])/g, "$1<wbr>")}</p>`,
+    ["確認", "二週目", "取消"],
     undefined,
     true,
   );

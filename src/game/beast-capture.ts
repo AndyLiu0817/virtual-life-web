@@ -1,9 +1,11 @@
 import { bossTuning } from "../data/boss-tuning";
 import type { BeastId } from "../data/beasts";
+import { careerTuning } from "../data/career-tuning";
 import { partyTuning } from "../data/beast-party";
 import { battleTuning } from "../data/battle-tuning";
 import { grantBeast } from "./beast-party";
 import type { PartyBeast } from "./beast-party-schema";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 export const isWildCapturable = (species: string) =>
@@ -12,9 +14,10 @@ export const isWildCapturable = (species: string) =>
 export const captureRate = (save: Save) =>
   Math.round(
     (partyTuning.captureRate +
-      (save.chenxi.job === partyTuning.researcherJob
+      (holdsJob(save, partyTuning.researcherJob)
         ? partyTuning.researcherBonus
-        : 0)) *
+        : 0) +
+      (save.chenxi.job === "馭獸師" ? careerTuning.beastMasterCapture : 0)) *
       100,
   ) / 100;
 

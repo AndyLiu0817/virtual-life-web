@@ -6,6 +6,9 @@ import { openAudioDialog } from "../../audio";
 import { showPartyGrowth } from "../../beast-evolution";
 import { changeText, eventPresentation, sceneArt } from "../../event-view";
 import { applyEventJobBonus } from "../../game/chenxi-events";
+import { careerTuning } from "../../data/career-tuning";
+import { drawFortune } from "../../game/chenxi-fortune";
+import { drawJobEvent, resolveJobEvent } from "../../game/chenxi-job-events";
 import {
   applyLifeEvent,
   drawLifeEvent,
@@ -15,21 +18,30 @@ import {
 import { drawEventDeity, resolveChoiceEvent } from "../../game/events";
 import type { ValueChange } from "../../game/deities";
 import type { ChenxiTileHandler } from "../registry";
+import { jobArt } from "../../chenxi-job-art";
+import type { Save } from "../../game/saves";
 
 type Presentation = Awaited<ReturnType<typeof eventPresentation>>;
 type EventSound = "event_good" | "event_bad" | "deity" | "dialog_open";
+
+function storyArt(save: Save, scene: string, npc: string) {
+  return `${sceneArt(scene, npc)}<img class="event-hero" src="${jobArt(save.chenxi.job, save.gender, "stand").url}" alt="">`;
+}
 
 async function showEvent(
   app: HTMLElement,
   presentation: Presentation,
   lines: (string | DocumentFragment)[],
   sound: EventSound,
+  cast = false,
 ) {
   const dialog = app.querySelector<HTMLDialogElement>(
     ".event-dialog:not(.activity-dialog)",
   )!;
   const stage = dialog.querySelector<HTMLElement>(".event-stage")!;
   stage.dataset.tone = presentation.tone;
+  if (cast) stage.dataset.cast = "story";
+  else delete stage.dataset.cast;
   stage.innerHTML = presentation.art;
   dialog.querySelector(".event-label")!.textContent = presentation.label;
   dialog.querySelector("#event-title")!.textContent = presentation.title;
@@ -47,6 +59,11 @@ async function showEvent(
     openAudioDialog(dialog, sound);
   });
   stage.replaceChildren();
+  delete stage.dataset.cast;
+}
+
+function saveHint(save: { zodiac: string; bloodType: string }) {
+  return `${save.zodiac}座・${save.bloodType} 型影響籤運`;
 }
 
 function bonusLines(jobBonus?: ValueChange) {
@@ -117,7 +134,8 @@ export default {
       ...before,
       experience: before.experience + chenxiEvent.experience,
     };
-    if (random() < chenxiEvent.deityChance) {
+    const roll = random();
+    if (roll < chenxiEvent.deityChance) {
       const { save, outcome, jobBonus } = applyEventJobBonus(
         drawEventDeity(initial, random),
       );
@@ -129,6 +147,77 @@ export default {
         outcome.kind === "deity" ? "deity" : "dialog_open",
       );
       return;
+    }
+    if (roll < chenxiEvent.deityChance + careerTuning.fortuneChance) {
+      const fortune = drawFortune(initial, random);
+      commit(fortune.save);
+      await showEvent(
+        app,
+        {
+          tone: "scene",
+          art: storyArt(before, fortune.story.scene, fortune.story.npc),
+          label: "命運抽籤",
+          title: fortune.story.title,
+          text: `${fortune.story.text}（${saveHint(before)}）`,
+          result: "",
+        },
+        [changeText(fortune.change)],
+        fortune.good ? "event_good" : "event_bad",
+        true,
+      );
+      return;
+    }
+    if (
+      roll <
+      chenxiEvent.deityChance +
+        careerTuning.fortuneChance +
+        careerTuning.jobEventChance
+    ) {
+      const event = drawJobEvent(before, random);
+      if (event) {
+        const index = await promptForEventChoice(
+          app.querySelector<HTMLDialogElement>(".activity-dialog")!,
+          before,
+          event.choices.map((choice) => ({
+            name: choice.name,
+            result: {
+              text: choice.text,
+              changes: {
+                ...(choice.cash ? { cash: choice.cash } : {}),
+                ...choice.stats,
+              },
+            },
+          })) as unknown as import("../../data/choice-events").EventChoices,
+          {
+            tone: "scene",
+            art: storyArt(before, event.scene, event.npc),
+            title: event.title,
+            text: event.text,
+          },
+        );
+        const selected = resolveJobEvent(before, event, index);
+        if (!selected) return;
+        const save = {
+          ...selected.save,
+          experience: initial.experience,
+        };
+        commit(save);
+        await showEvent(
+          app,
+          {
+            tone: "scene",
+            art: storyArt(save, event.scene, event.npc),
+            label: `${before.chenxi.job}・職業事件`,
+            title: event.title,
+            text: selected.text,
+            result: "",
+          },
+          selected.changes.map((change) => changeText(change)),
+          "dialog_open",
+          true,
+        );
+        return;
+      }
     }
     let draw = drawLifeEvent(before, "player", random, true);
     let choiceCashEffect = -1;

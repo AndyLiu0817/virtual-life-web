@@ -14,7 +14,7 @@ import { cardSummary } from "../../battle-view";
 import { beastGear, heroGear, shopItems } from "../../data/chenxi-economy";
 import {
   availableToSell,
-  buyPrice,
+  buyPriceFor,
   buyProduct,
   gachaElements,
   battleGachaRates,
@@ -170,7 +170,7 @@ export default {
         (products
           .map((product, index) => {
             const original = originalPrice(product)!;
-            const price = buyPrice(save.chenxi.job, product)!;
+            const price = buyPriceFor(save, product)!;
             const reason = selling
               ? ""
               : purchaseRestriction(save, product, visit);

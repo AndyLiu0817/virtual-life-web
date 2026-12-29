@@ -27,7 +27,7 @@ function summary(save: Save) {
   return `<div class="career-summary">
  <img width="60" height="60" alt="" src="${jobArt(job, save.gender, "portrait").url}">
  <div><strong>${job} Lv.${jobLevel}</strong> ・ ${tiers[current.tier]}<br>${current.titles[jobLevel - 1]} ・ ${education}
- ${save.major ? `・${majors[save.major].name}（${majorMatchesJob(save.major, job) ? "升職機率提高" : "現職無加成"}）` : ""}</div>
+ ${save.major ? `・${majors[save.major].name}（${majorMatchesJob(save.major, job) ? "績效門檻降低" : "現職無加成"}）` : ""}</div>
  <div class="career-stats">${Object.entries(STAT_LABELS)
    .map(
      ([key, label]) => `<span>${label}<b>${save.stats[key as Stat]}</b></span>`,

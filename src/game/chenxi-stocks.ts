@@ -7,6 +7,7 @@ import {
   stocks,
   type StockId,
 } from "../data/chenxi-stocks";
+import { stockJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 type StockState = Save["chenxi"]["stocks"];
@@ -74,7 +75,7 @@ function tradeStock(save: Save, id: StockId, change: number, trader: Trader) {
 
   const account =
     trader === "player"
-      ? { cash: save.cash, job: save.chenxi.job }
+      ? { cash: save.cash, job: stockJob(save) }
       : save.chenxi.shadow;
   const value = stockTradeValue(
     stock.price,
@@ -122,11 +123,7 @@ function affordableShares(stock: StockEntry, budget: number, job: string) {
 
 export const maxBuy = (save: Save, id: StockId) =>
   save.chenxi.story.awakened
-    ? affordableShares(
-        save.chenxi.stocks.market[id],
-        save.cash,
-        save.chenxi.job,
-      )
+    ? affordableShares(save.chenxi.stocks.market[id], save.cash, stockJob(save))
     : 0;
 
 export function stocksByPlayerValue(save: Save) {

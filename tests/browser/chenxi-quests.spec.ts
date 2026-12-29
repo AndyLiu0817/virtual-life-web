@@ -30,7 +30,7 @@ async function load(page: Page, save: Save) {
     ({ slot, save }) => {
       if (!localStorage.getItem(slot))
         localStorage.setItem(slot, JSON.stringify(save));
-      Math.random = () => 0.3;
+      Math.random = () => 0.8;
     },
     { slot, save },
   );

@@ -19,6 +19,7 @@ import {
   defeatByBoss,
   failBossIfExhausted,
   resolveLegendary,
+  grantNgPlusCosmetics,
   restartChenxi,
   saveBossBattle,
   withBoss,
@@ -152,7 +153,12 @@ export function bindBoss({
     );
     const rating = chenxiRating(getSave());
     await showBossRating(app, rating);
-    commit(withOutcome(recordChenxiRating(getSave(), rating), "cleared"));
+    commit(
+      grantNgPlusCosmetics(
+        withOutcome(recordChenxiRating(getSave(), rating), "cleared"),
+        Object.keys(updateCollection([getSave()]).jobs).length,
+      ),
+    );
     home();
   }
 

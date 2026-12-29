@@ -9,6 +9,13 @@ import type { BossBattle } from "./boss-battle";
 import { bossDefaults, resultDefaults } from "./boss-schema";
 import { canRollChenxi, enterChenxi } from "./chenxi";
 import { progressMet } from "./chenxi-progress";
+import { holdsJob } from "./chenxi-perks";
+import {
+  applyNgPlus,
+  chenxiTurnLimit,
+  ngPlusCosmetics,
+  type ChenxiReplayOptions,
+} from "./chenxi-ngplus";
 import type { Save } from "./saves";
 
 export function withBoss(
@@ -39,8 +46,8 @@ export function bossAtTurnStart(save: Save) {
         (phase === "ready" ||
           (phase === "retreated" &&
             nextTurn !== null &&
-            nextTurn <= chenxiBoard.turns &&
-            save.turn >= Math.min(nextTurn, chenxiBoard.turns - 1)))))
+            nextTurn <= chenxiTurnLimit(save) &&
+            save.turn >= Math.min(nextTurn, chenxiTurnLimit(save) - 1)))))
   );
 }
 
@@ -67,10 +74,9 @@ export function saveBossBattle(save: Save, battle: BossBattle) {
 }
 
 export function defeatByBoss(save: Save) {
-  const penalty =
-    save.chenxi.job === "社工"
-      ? 0
-      : Math.floor(save.cash * battleTuning.defeatCash);
+  const penalty = holdsJob(save, "社工")
+    ? 0
+    : Math.floor(save.cash * battleTuning.defeatCash);
   return withBoss(
     { ...save, cash: save.cash - penalty },
     {
@@ -159,7 +165,10 @@ export function withOutcome(
 export const canReplayChenxi = (save: Save | null) =>
   save?.stage === "chenxi" && save.chenxi.result.outcome !== null;
 
-export function restartChenxi(save: Save): Save {
+export function restartChenxi(
+  save: Save,
+  options: ChenxiReplayOptions = {},
+): Save {
   const { campaign, stageSnapshots } = save;
   const fallback = () =>
     enterChenxi({
@@ -168,25 +177,43 @@ export function restartChenxi(save: Save): Save {
       chenxi: { ...save.chenxi, mapHand: [] },
     });
   const start = save.chenxiStart ?? fallback().chenxiStart!;
-  const next: Save = {
-    ...structuredClone(start),
-    chenxiStart: start,
-    tutorial: save.tutorial,
-    stageSnapshots,
-    campaign,
-    chenxi: {
-      ...structuredClone(start.chenxi),
-      introSeen: true,
-      mapCards: mapCardsDefaults(),
-      shadow: shadowDefaults(),
-      beastSeq: Math.max(start.chenxi.beastSeq, save.chenxi.beastSeq),
-      boss: bossDefaults(),
-      result: resultDefaults(),
+  const next: Save = applyNgPlus(
+    {
+      ...structuredClone(start),
+      chenxiStart: start,
+      tutorial: save.tutorial,
+      stageSnapshots,
+      campaign,
+      chenxi: {
+        ...structuredClone(start.chenxi),
+        introSeen: true,
+        mapCards: mapCardsDefaults(),
+        shadow: shadowDefaults(),
+        beastSeq: Math.max(start.chenxi.beastSeq, save.chenxi.beastSeq),
+        boss: bossDefaults(),
+        result: resultDefaults(),
+        gameStreak: 0,
+        ngPlus: null,
+      },
     },
-  };
+    save,
+    options,
+  );
   if (campaign.legendary !== "captured") return next;
   const previous = ownedBeasts(save).find(
     ({ beast }) => beast.species === "xishu",
   );
   return restoreLegendary(next, previous?.beast);
+}
+
+export function grantNgPlusCosmetics(save: Save, collectionJobs = 0): Save {
+  const gained = ngPlusCosmetics(save, collectionJobs);
+  if (!gained.length) return save;
+  return {
+    ...save,
+    campaign: {
+      ...save.campaign,
+      cosmetics: [...new Set([...(save.campaign.cosmetics ?? []), ...gained])],
+    },
+  };
 }

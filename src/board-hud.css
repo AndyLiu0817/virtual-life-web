@@ -843,6 +843,7 @@
       .hud-major,
       .chenxi-progress,
       .chenxi-quests,
+      .hud-ngplus,
       #battle-hand
     ) {
     display: none;
