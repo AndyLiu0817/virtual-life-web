@@ -47,6 +47,7 @@ const collectionSchema = z.object({
   endings: z.array(z.string()),
   bestChenxiGrade: z.string().optional(),
   achievements: z.array(z.string()),
+  cosmetics: z.array(z.string()).default([]),
   stats: z.object({ wins: count, captures: count, choiceEvents: count }),
 });
 
@@ -60,6 +61,7 @@ export const emptyCollection = (): CollectionRecord => ({
   jobs: {},
   endings: [],
   achievements: [],
+  cosmetics: [],
   stats: { wins: 0, captures: 0, choiceEvents: 0 },
 });
 
@@ -110,6 +112,7 @@ export function mergeCollection(
         ? incoming.bestChenxiGrade
         : previous.bestChenxiGrade,
     achievements: union(previous.achievements, incoming.achievements),
+    cosmetics: union(previous.cosmetics ?? [], incoming.cosmetics ?? []),
     stats: {
       wins: Math.max(previous.stats.wins, incoming.stats.wins),
       captures: Math.max(previous.stats.captures, incoming.stats.captures),
@@ -398,6 +401,7 @@ export function collectSaves(
       // The campaign keeps this rating across replays after a cleared ending.
       result.endings.push("ending-chenxi-clear");
     }
+    result.cosmetics = [...(save.campaign.cosmetics ?? [])];
     record = mergeCollection(record, result);
     for (const checkpoint of [
       save,

@@ -36,6 +36,13 @@ export const bossBattleSchema = z.object({
     .optional()
     .catch(undefined),
   transformSeen: z.boolean().default(false),
+  shieldHp: count.default(0),
+  shieldMax: count.default(0),
+  shieldRound: count.default(0),
+  shieldFailed: z.boolean().default(false),
+  charge: z.enum(["none", "telegraph", "ready"]).default("none"),
+  bodyRounds: count.default(0),
+  interruptReady: z.boolean().default(false),
 });
 export type BossBattleSnapshot = z.infer<typeof bossBattleSchema>;
 
@@ -71,6 +78,7 @@ export const campaignSchema = z.object({
       darkSeed: z.boolean().optional(),
     })
     .default({}),
+  cosmetics: z.array(z.string()).default([]),
 });
 export type ChenxiRating = z.infer<typeof rating>;
 export const bossDefaults = () => bossSchema.parse({});

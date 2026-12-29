@@ -1,3 +1,4 @@
+import { careerLapDefaults } from "../data/career-tuning";
 import { lifeEventTuning } from "../data/chenxi-life-events";
 import { majorTuning } from "../data/majors";
 import { closedDistrict, districtCharge } from "./map-card-state";
@@ -45,10 +46,14 @@ import { stationToll, withDistricts } from "./chenxi-stations";
 import { heroMaxHp } from "./chenxi-gear";
 
 import { chenxiLove } from "../data/chenxi-story";
+import { evaluateStartPromotion } from "./career-lap";
+import { spiritMedicHeal } from "./job-map-skills";
 import { spouseSalary } from "./chenxi-love";
 import { STAT_LABELS, type Stat } from "./opening";
 import { storyDefaults } from "./chenxi-story-schema";
 import { shadowDefaults } from "./chenxi-shadow-schema";
+import { holdsJob, stockJob } from "./chenxi-perks";
+import { chenxiTurnLimit, jobLockAllows } from "./chenxi-ngplus";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -91,10 +96,14 @@ export function enterChenxi(save: Save): Save {
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,
+      hospitalTurns: 0,
+      careerLap: { ...careerLapDefaults(), cashAtLap: save.cash },
       boss: bossDefaults(),
       result: resultDefaults(),
       economy: economyDefaults(),
       stocks: stockDefaults(),
+      gameStreak: 0,
+      ngPlus: null,
     },
   };
   const {
@@ -119,6 +128,7 @@ export function highestJobLevel(save: Save, name: string) {
 }
 
 export function jobRestriction(save: Save, job: ChenxiJob) {
+  if (!jobLockAllows(save, job)) return "本週目限定職業";
   if (job.tier >= 4) return "之後開放";
   if (save.ending === "universityExamFail" && job.examLocked)
     return "聯考未錄取，此為知識型職業";
@@ -150,7 +160,10 @@ export function changeJob(save: Save, job: ChenxiJob): Save {
 
 export function salary(save: Save) {
   const { job, jobLevel } = save.chenxi;
-  return jobSalary(jobByName(job), jobLevel);
+  const base = jobSalary(jobByName(job), jobLevel);
+  return job !== "助理" && holdsJob(save, "助理")
+    ? Math.round(base * 1.1)
+    : base;
 }
 
 export function jobSalary(job: ChenxiJob, level: JobLevel) {
@@ -159,12 +172,16 @@ export function jobSalary(job: ChenxiJob, level: JobLevel) {
   );
 }
 
-export function paySalary(save: Save, bonus?: number) {
+export function paySalary(
+  save: Save,
+  bonus?: number,
+  trackLap = bonus === undefined,
+) {
   const { chenxi } = save;
   const doubled = bonus === undefined && chenxi.lifeEffects.doubleSalary;
   const gross =
     bonus ?? salary(save) * (doubled ? lifeEventTuning.salaryMultiplier : 1);
-  const multiplier = chenxi.job === "會計師" ? 1.2 : 1;
+  const multiplier = holdsJob(save, "會計師") ? 1.2 : 1;
   const withheld = Math.min(gross, Math.ceil(chenxi.debt / multiplier));
   const repaid = Math.min(chenxi.debt, Math.floor(withheld * multiplier));
   return {
@@ -180,6 +197,12 @@ export function paySalary(save: Save, bonus?: number) {
         lifeEffects: doubled
           ? { ...chenxi.lifeEffects, doubleSalary: false }
           : chenxi.lifeEffects,
+        careerLap: trackLap
+          ? {
+              ...(chenxi.careerLap ?? careerLapDefaults()),
+              salary: (chenxi.careerLap?.salary ?? 0) + gross,
+            }
+          : (chenxi.careerLap ?? careerLapDefaults()),
       },
     },
   };
@@ -230,10 +253,15 @@ export function propertyCost(save: Save, tile: number) {
     (property && (property.owner !== "player" || property.level === 3))
   )
     return null;
-  const job = save.chenxi.job;
   return (
     district.price *
-    (property ? (job === "工程師" ? 0.8 : job === "工程助理" ? 0.9 : 1) : 1)
+    (property
+      ? holdsJob(save, "工程師")
+        ? 0.8
+        : holdsJob(save, "工程助理")
+          ? 0.9
+          : 1
+      : 1)
   );
 }
 
@@ -270,8 +298,20 @@ export function toll(
   const monopoly = districtAt(tile)?.tiles.every(
     (id) => save.chenxi.districts[id]?.owner === property.owner,
   );
-  ownerJob ??= property.owner === "player" ? save.chenxi.job : undefined;
-  payerJob ??= property.owner !== "player" ? save.chenxi.job : undefined;
+  ownerJob ??=
+    property.owner === "player"
+      ? holdsJob(save, "律師")
+        ? "律師"
+        : holdsJob(save, "倉管")
+          ? "倉管"
+          : save.chenxi.job
+      : undefined;
+  payerJob ??=
+    property.owner !== "player"
+      ? holdsJob(save, "房仲")
+        ? "房仲"
+        : save.chenxi.job
+      : undefined;
   const ownerBonus = ownerJob === "律師" ? 1.5 : ownerJob === "倉管" ? 1.1 : 1;
   const districtToll = Math.round(
     property.invested *
@@ -294,7 +334,7 @@ export function sellStockForToll(save: Save, amount: number): Save {
     let shares = Math.min(tradeUnit, player);
     while (
       shares < player &&
-      stockTradeValue(price, shares, save.chenxi.job, "sell") < shortfall
+      stockTradeValue(price, shares, stockJob(save), "sell") < shortfall
     )
       shares = Math.min(shares + tradeUnit, player);
     save = sellStock(save, id, shares);
@@ -377,7 +417,7 @@ export function settleRivalToll(
           {
             id,
             shares,
-            proceeds: stockTradeValue(price, shares, save.chenxi.job, "sell"),
+            proceeds: stockTradeValue(price, shares, stockJob(save), "sell"),
           },
         ]
       : [];
@@ -425,7 +465,7 @@ export const onRivalPaid = (_owner: string, _amount: number): void => {};
 export function chenxiStep(save: Save, steps: number, random = Math.random) {
   const move = walkStep(chenxiBoard, save, steps);
   const reward =
-    move.save.boardTile === chenxiBoard.start && save.chenxi.job === "創業家"
+    move.save.boardTile === chenxiBoard.start && holdsJob(save, "創業家")
       ? salary(save) / 2
       : 0;
   const atStart = move.save.boardTile === chenxiBoard.start;
@@ -443,7 +483,17 @@ export function chenxiStep(save: Save, steps: number, random = Math.random) {
   }
   const card = atStart ? drawMapCard(random, true) : null;
   if (card) updated = grantCard(updated, { kind: "map", id: card });
-  return { ...move, reward, spouseBonus, beastLevelUps, card, save: updated };
+  const promotion = atStart ? evaluateStartPromotion(updated) : null;
+  if (promotion) updated = promotion.save;
+  return {
+    ...move,
+    reward,
+    spouseBonus,
+    beastLevelUps,
+    card,
+    promotion,
+    save: updated,
+  };
 }
 
 export {
@@ -476,16 +526,22 @@ export const progress = (save: Save) => [
   { label: "街區", value: ownedDistricts(save), target: 3 },
   { label: "父親線索", value: save.chenxi.clues, target: 3 },
 ];
-export const canRollChenxi = (save: Save) => save.turn < chenxiBoard.turns;
+export const canRollChenxi = (save: Save) => save.turn < chenxiTurnLimit(save);
 export function finishChenxiTurn(save: Save): Save {
   if (!canRollChenxi(save)) return save;
+  const medicHeal = spiritMedicHeal(save)
+    ? Math.min(
+        heroMaxHp(save),
+        (save.chenxi.hp ?? heroMaxHp(save)) + Math.ceil(heroMaxHp(save) * 0.1),
+      )
+    : null;
   return {
     ...save,
     turn: save.turn + 1,
     cash: save.cash + spouseSalary(save),
     chenxi: {
       ...save.chenxi,
-      hp: turnHp(save),
+      hp: medicHeal ?? turnHp(save),
       mapCards: { ...save.chenxi.mapCards, armed: null, extraRoll: false },
     },
     deity:

@@ -1,5 +1,6 @@
 import { isBeastId } from "../data/beasts";
 import { districtAt } from "../data/chenxi-board";
+import { careerTuning } from "../data/career-tuning";
 import { chenxiStation, playerTollMultiplier } from "../data/chenxi-economy";
 import {
   getParty,
@@ -23,7 +24,13 @@ export function stationToll(save: Save, tile: number) {
   const station = stationedBeast(save, tile);
   if (!station) return 0;
   const multiplier = station.owner === "player" ? playerTollMultiplier : 1;
-  return station.level * chenxiStation.tollPerLevel * multiplier;
+  const guard =
+    station.owner === "player" && save.chenxi.job === "靈域守"
+      ? careerTuning.spiritGuardStation
+      : 1;
+  return Math.round(
+    station.level * chenxiStation.tollPerLevel * multiplier * guard,
+  );
 }
 
 export const stationValue = ({ level }: Pick<StoredBeast, "level">) =>

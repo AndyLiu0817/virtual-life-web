@@ -301,7 +301,7 @@ it("全輔助手牌換入一張可攻擊的牌，包含一般攻擊，且不借�
   expect(evaluateSelection(pool, select("basic_fire").slice(0, 2)).kind).toBe(
     "chain",
   );
-  expect(evaluateSelection(pool, select("basic_thunder")).kind).toBe("invalid");
+  expect(evaluateSelection(pool, select("basic_thunder")).kind).toBe("special");
   expect(
     evaluateSelection(pool, select("basic_thunder").slice(0, 2)).kind,
   ).toBe("effects");
@@ -319,7 +319,8 @@ it.each(basicAttackIds)("一般攻擊 %s 以 0.5 威力及卡片屬性命中", (
     matchup(battleCards[id].element, enemy.element),
   );
   expect(battle.enemyHp).toBe(enemy.hp - dealt);
-  expect(battle.log[0]).toMatch(new RegExp(`^一般攻擊 −${dealt}`));
+  expect(battle.log[0]).toBe("一般攻擊");
+  expect(battle.log[1]).toMatch(new RegExp(`^一般攻擊 −${dealt}`));
   expect(battle.collection).toEqual([]);
 });
 
@@ -384,7 +385,7 @@ it("共鳴倍率包含全部同屬性、相剋、保底及傳說靈獸", () => {
   expect(resonanceMultiplier(resonanceIds, "傳說")).toBe(1);
 });
 
-it("共鳴助攻與首回合助攻共用倍率，必殺壓過的共鳴仍計入倍率", () => {
+it("共鳴助攻與首回合助攻共用倍率，必殺保留每張共鳴助攻", () => {
   const save = bossFixture(4, "shuoxin");
   const one = (ids: string[]) => {
     const battle = new Battle(save, enemy, half);
@@ -408,13 +409,13 @@ it("共鳴助攻與首回合助攻共用倍率，必殺壓過的共鳴仍計入�
     chain.log.filter((line) => line.includes(`共鳴 ×1.5 −${expected}`)),
   ).toHaveLength(3);
   const special = one(["resonance_fire", "resonance_fire", "power"]);
-  expect(special.log).not.toContain("炎能共鳴");
+  expect(special.log).toContain("炎能共鳴");
   expect(special.log.filter((line) => line.includes("共鳴 ×1.5"))).toHaveLength(
-    1,
+    3,
   );
 });
 
-it("馭獸師必殺的增攻只套在主角，助攻仍使用壓過的共鳴倍率", () => {
+it("馭獸師必殺的增攻只套在主角，助攻仍使用共鳴倍率", () => {
   const save = bossFixture(4, "shuoxin");
   save.chenxi.job = "馭獸師";
   save.chenxi.jobLevel = 2;
@@ -438,9 +439,9 @@ it("馭獸師必殺的增攻只套在主角，助攻仍使用壓過的共鳴倍�
   );
   expect(
     battle.log.filter((line) => line.includes(`共鳴 ×1.5 −${dealt}`)),
-  ).toHaveLength(2);
-  expect(battle.log).not.toContain("炎能共鳴");
-  expect(battle.currentAttack).toBeCloseTo(battle.hero.attack * 1.2);
+  ).toHaveLength(4);
+  expect(battle.log).toContain("炎能共鳴");
+  expect(battle.currentAttack).toBeCloseTo(battle.hero.attack * 2 * 1.2);
 });
 
 it("追獵者戰的共鳴倍率可傳到下一階段，補牌張數也隨舊版快照讀取後保存", () => {

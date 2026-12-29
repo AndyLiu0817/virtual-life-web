@@ -4,9 +4,11 @@ import {
   preloadJobArt,
   preloadJobMotion,
   type JobWalkFrames,
+  walkFrameWidths,
 } from "./chenxi-job-art";
 import { houseArt, preloadHouses } from "./chenxi-house-art";
 import { decodeImage } from "./image-decode";
+import { ensureJobPawnReady, jobPawnReady } from "./chenxi-idle-preload";
 import "./chenxi-job-motion.css";
 import { beastStats, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
@@ -171,6 +173,8 @@ export function boardView(
   const pawnWidth = (layout.pawnHeight * 116) / 197;
   const walkHeight = layout.pawnHeight * 1.08;
   const walkWidth = (walkHeight * 104) / 192;
+  const walkAspect = (href: string | undefined) =>
+    (href && walkFrameWidths.get(href)) || 104;
   const pawnLabel = gender === "boy" ? "男主角棋子" : "女主角棋子";
   const { tiles } = board;
   const labels =
@@ -545,7 +549,10 @@ export function boardView(
         if (href) image.setAttribute("href", href);
         else image.removeAttribute("href");
         const staticPawn = url && !walk;
-        const width = staticPawn ? pawnWidth : walkWidth;
+        // 較寬的走路畫布（例如打工族、保全 144×192）依原圖比例決定寬度，高度不變、水平置中。
+        const width = staticPawn
+          ? pawnWidth
+          : (walkHeight * walkAspect(href)) / 192;
         const height = staticPawn ? layout.pawnHeight : walkHeight;
         image.setAttribute("x", String(-width / 2));
         image.setAttribute("y", String(-height));
@@ -559,62 +566,67 @@ export function boardView(
     if (!city || job === currentJob) return;
     currentJob = job;
     const change = ++jobChange;
-    const art = jobArt(job, gender, "pawn");
-    const url = art.fallback ? undefined : art.url;
-    playerJobUrl = url;
-    motionMode = url && isFloatJob(job) ? "float" : "still";
-    player.layer.dataset.jobMotion = motionMode;
-    player.group.querySelector(".pawn-float-fx")?.remove();
-    player.layer.style.setProperty(
-      "--float-lift",
-      `${layout.pawnHeight * 0.025}px`,
-    );
-    player.layer.style.setProperty("--orbit-x", `${pawnWidth * 0.65}px`);
-    player.layer.style.setProperty(
-      "--orbit-y",
-      `${layout.pawnHeight * 0.18}px`,
-    );
-    updateJobPoses(url);
-    if (!url) return;
-    void decodeImage(url).then((image) => {
-      if (change !== jobChange || image) return;
-      playerJobUrl = undefined;
-      motionMode = "still";
+    const apply = () => {
+      if (change !== jobChange) return;
+      const art = jobArt(job, gender, "pawn");
+      const url = art.fallback ? undefined : art.url;
+      playerJobUrl = url;
+      motionMode = url && isFloatJob(job) ? "float" : "still";
       player.layer.dataset.jobMotion = motionMode;
       player.group.querySelector(".pawn-float-fx")?.remove();
-      updateJobPoses();
-    });
-    void preloadJobMotion(job, gender).then((motion) => {
-      if (change !== jobChange || !playerJobUrl || !player.layer.isConnected)
-        return;
-      if (motion.walk) motionMode = "walk";
-      player.layer.dataset.jobMotion = motionMode;
-      updateJobPoses(url, motion.walk, motion.back);
-      if (motionMode !== "float") return;
-
-      const h = layout.pawnHeight;
-      const ring = motion.fx?.find(({ name }) => name === "glow-ring");
-      const width = pawnWidth * 1.3;
-      const ringMarkup = ring
-        ? `<image class="pawn-float-ring" href="${ring.url}" x="${-width / 2}" y="${-width * 0.41}" width="${width}" height="${width * 0.63}"/>`
-        : `<ellipse class="pawn-float-ring" rx="${width / 2}" ry="${width * 0.19}" fill="url(#pawn-float-glow)"/>`;
-      const objects = (motion.fx ?? []).filter(
-        ({ name }) => name !== "glow-ring",
+      player.layer.style.setProperty(
+        "--float-lift",
+        `${layout.pawnHeight * 0.025}px`,
       );
-      const orbitMarkup = objects.map(({ url }, index) => {
-        const size = h * (0.14 + index * 0.02);
-        const angle = (index * 2 * Math.PI) / objects.length;
-        const x = Math.cos(angle) * pawnWidth * 0.65;
-        const y = Math.sin(angle) * h * 0.18;
-        return `<g transform="translate(0 ${-h * 0.52})"><g class="pawn-float-orbit" style="--orbit-time:${6000 + index * 1400}ms;--orbit-delay:-${((6000 + index * 1400) * index) / objects.length}ms;--rest-x:${x}px;--rest-y:${y}px"><image class="pawn-float-object" href="${url}" width="${size}" height="${size}" x="${-size / 2}" y="${-size / 2}"/></g></g>`;
+      player.layer.style.setProperty("--orbit-x", `${pawnWidth * 0.65}px`);
+      player.layer.style.setProperty(
+        "--orbit-y",
+        `${layout.pawnHeight * 0.18}px`,
+      );
+      updateJobPoses(url);
+      if (!url) return;
+      void decodeImage(url).then((image) => {
+        if (change !== jobChange || image) return;
+        playerJobUrl = undefined;
+        motionMode = "still";
+        player.layer.dataset.jobMotion = motionMode;
+        player.group.querySelector(".pawn-float-fx")?.remove();
+        updateJobPoses();
       });
-      player.group
-        .querySelector(".pawn-art")!
-        .insertAdjacentHTML(
-          "beforebegin",
-          `<g class="pawn-float-fx" aria-hidden="true">${ringMarkup}${orbitMarkup.join("")}</g>`,
+      void preloadJobMotion(job, gender).then((motion) => {
+        if (change !== jobChange || !playerJobUrl || !player.layer.isConnected)
+          return;
+        if (motion.walk) motionMode = "walk";
+        player.layer.dataset.jobMotion = motionMode;
+        updateJobPoses(url, motion.walk, motion.back);
+        if (motionMode !== "float") return;
+
+        const h = layout.pawnHeight;
+        const ring = motion.fx?.find(({ name }) => name === "glow-ring");
+        const width = pawnWidth * 1.3;
+        const ringMarkup = ring
+          ? `<image class="pawn-float-ring" href="${ring.url}" x="${-width / 2}" y="${-width * 0.41}" width="${width}" height="${width * 0.63}"/>`
+          : `<ellipse class="pawn-float-ring" rx="${width / 2}" ry="${width * 0.19}" fill="url(#pawn-float-glow)"/>`;
+        const objects = (motion.fx ?? []).filter(
+          ({ name }) => name !== "glow-ring",
         );
-    });
+        const orbitMarkup = objects.map(({ url }, index) => {
+          const size = h * (0.14 + index * 0.02);
+          const angle = (index * 2 * Math.PI) / objects.length;
+          const x = Math.cos(angle) * pawnWidth * 0.65;
+          const y = Math.sin(angle) * h * 0.18;
+          return `<g transform="translate(0 ${-h * 0.52})"><g class="pawn-float-orbit" style="--orbit-time:${6000 + index * 1400}ms;--orbit-delay:-${((6000 + index * 1400) * index) / objects.length}ms;--rest-x:${x}px;--rest-y:${y}px"><image class="pawn-float-object" href="${url}" width="${size}" height="${size}" x="${-size / 2}" y="${-size / 2}"/></g></g>`;
+        });
+        player.group
+          .querySelector(".pawn-art")!
+          .insertAdjacentHTML(
+            "beforebegin",
+            `<g class="pawn-float-fx" aria-hidden="true">${ringMarkup}${orbitMarkup.join("")}</g>`,
+          );
+      });
+    };
+    if (jobPawnReady(job, gender)) apply();
+    else void ensureJobPawnReady(job, gender).then(apply);
   }
 
   function rivalPosition(id: number) {

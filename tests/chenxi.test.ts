@@ -295,7 +295,7 @@ describe("晨曦市棋盤", () => {
 });
 
 describe("晨曦市職業與街區", () => {
-  it("按收入、職級與職業加成發薪，升遷機率與上下限正確", () => {
+  it("按收入、職級與職業加成發薪，影仍沿用原本升遷機率", () => {
     expect(salary(city)).toBe(6000);
     expect(salary(employed("打工族"))).toBe(6000);
     expect(salary(employed("保全"))).toBe(12000);

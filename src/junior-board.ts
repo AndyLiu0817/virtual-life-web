@@ -34,6 +34,7 @@ import type {
 } from "./data/school-board";
 import { chenxiBoard } from "./data/chenxi-board";
 import { bindChenxiTurns } from "./chenxi-view";
+import { scheduleChenxiIdlePreload } from "./chenxi-idle-preload";
 import { playLoveTile } from "./love-view";
 import { chenxiTileLabels, tileLabels } from "./data/junior";
 import routeArrow from "../art/route-arrow.webp";
@@ -237,6 +238,7 @@ function showBoard(
     view.setPlayerJob(save.chenxi.job);
     view.setDistricts(save.chenxi.districts);
     view.setBeastLots(save.chenxi.economy.lots);
+    scheduleChenxiIdlePreload(save.gender);
   }
   const mapStatus = createMapStatusFx(rivalShieldEdge?.sync);
   let facing = 1;
@@ -321,7 +323,7 @@ function showBoard(
   const quizDialog = find<HTMLDialogElement>(".assessment-dialog");
   const navigation = Array.from(
     app.querySelectorAll<HTMLButtonElement>(
-      ".board-controls .actions button:not(#map-hand), [aria-controls=hud-menu], #battle-hand, #chenxi-beast, #chenxi-items, #chenxi-stocks, #chenxi-shadow-dossier",
+      ".board-controls .actions button:not(#map-hand), [aria-controls=hud-menu], #battle-hand, #chenxi-beast, #chenxi-items, #chenxi-stocks, #chenxi-shadow-dossier, #peek-hand",
     ),
   );
   syncOverview(true);

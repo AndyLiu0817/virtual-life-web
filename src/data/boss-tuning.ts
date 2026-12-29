@@ -37,6 +37,16 @@ export const bossTuning = {
     wall: 2,
   },
   legendary: { captureRate: 0.3, level: 15, growth: 0.05, color: "#e8d9a0" },
+  phaseShield: {
+    hp: 42,
+    rounds: 3,
+    failHeal: 0.12,
+    failAttack: 0.25,
+  },
+  phaseCharge: {
+    every: 4,
+    power: 2,
+  },
   weaknesses: ["木屬性連擊", "封印卡", "變身後防禦"],
   weakIcons: ["葉", "封", "盾"],
   arena: {

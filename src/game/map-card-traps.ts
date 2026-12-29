@@ -19,6 +19,7 @@ import {
   sideCash,
   type CardSide,
 } from "./map-card-state";
+import { trapEffectRate } from "./job-map-skills";
 import type { Save } from "./saves";
 
 export type TrapId = {
@@ -109,10 +110,14 @@ export function trapRestriction(save: Save, id: TrapId, by: CardSide) {
   }
 }
 
-export function reverseTrapPath(save: Save, tile: number) {
+export function reverseTrapPath(
+  save: Save,
+  tile: number,
+  total = tuning.lostSteps,
+) {
   const path = [tile];
   let walker = { ...save, boardTile: tile };
-  for (let steps = tuning.lostSteps; steps > 0; steps--) {
+  for (let steps = total; steps > 0; steps--) {
     walker = reverseChenxiStep(walker, steps).save;
     path.push(walker.boardTile);
   }
@@ -207,7 +212,10 @@ function continueTrap(
       ],
     };
   }
-  const amount = play.id === "audit" ? auditAmount(save, side) : 0;
+  const amount =
+    play.id === "audit"
+      ? Math.ceil(auditAmount(save, side) * trapEffectRate(save, side))
+      : 0;
   const insurance =
     !afterInsurance &&
     amount > 0 &&
@@ -332,13 +340,18 @@ function applyTrap(
   // A mirrored rent increase keeps its original effect even if its new beneficiary owns no land.
   if (play.id !== "rentup" && trapRestriction(save, play.id, by))
     return fizzle();
+  const half = trapEffectRate(save, side) < 1;
   switch (play.id) {
     case "freeze":
       if (freezeImmune(save, side)) return fizzle("對方剛解凍，免疫凍結");
+      if (half && random() < 0.5)
+        return fizzle("消防員把凍結擋下一半，效果落空。");
       save = setCardStatus(save, side, { frozen: true });
       break;
     case "snatch":
     case "burn": {
+      if (half && random() < 0.5)
+        return fizzle("消防員把陷阱擋下一半，效果落空。");
       const targetHand = cardHand(save, side);
       const index = Math.floor(random() * targetHand.length);
       const id = targetHand[index];
@@ -363,7 +376,11 @@ function applyTrap(
       save = setMapCards(save, {
         closed: {
           ...closed,
-          [tile]: Math.max(closed[tile] ?? 0, save.turn + tuning.closureTurns),
+          [tile]: Math.max(
+            closed[tile] ?? 0,
+            save.turn +
+              Math.ceil(tuning.closureTurns * trapEffectRate(save, side)),
+          ),
         },
       });
       break;
@@ -374,13 +391,18 @@ function applyTrap(
       });
       break;
     case "lost": {
+      const steps = Math.max(
+        1,
+        Math.ceil(tuning.lostSteps * trapEffectRate(save, side)),
+      );
       const path = reverseTrapPath(
         save,
         side === "player" ? save.boardTile : save.chenxi.shadow.tile,
+        steps,
       );
       const tile = path.at(-1)!;
       event.path = path;
-      event.notice = `「迷路」讓${who}倒退了 ${tuning.lostSteps} 格。`;
+      event.notice = `「迷路」讓${who}倒退了 ${steps} 格。`;
       save = setCardStatus(save, side, { lost: true });
       if (side === "player")
         save = { ...save, boardTile: tile, previousTile: null, nextTile: null };
@@ -399,6 +421,8 @@ function applyTrap(
       break;
     case "poach": {
       if (random() < tuning.poachFailure) return fizzle("「挖角」失敗了。");
+      if (half && random() < 0.5)
+        return fizzle("消防員把挖角擋下一半，效果落空。");
       const { chenxi } = save;
       if (side === "player")
         save = {
@@ -419,13 +443,19 @@ function applyTrap(
       break;
     }
     case "beastaway": {
+      if (half && random() < 0.5)
+        return fizzle("消防員把陷阱擋下一半，效果落空。");
       const tile = Number(play.target);
       save = releaseStation(save, tile);
       event.notice = "靈獸離開了";
       break;
     }
     case "bearrumor":
-      save = movePrice(save, play.target as StockId, -tuning.bearSwing);
+      save = movePrice(
+        save,
+        play.target as StockId,
+        -tuning.bearSwing * trapEffectRate(save, side),
+      );
       break;
   }
   return { save, events: [...events, event] };

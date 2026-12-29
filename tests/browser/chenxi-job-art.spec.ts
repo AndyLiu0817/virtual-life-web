@@ -213,7 +213,12 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
             const walkHeight = height * 1.08;
             expect(pose.href).toBe(walkFrame(id, gender, pose.pose!));
             expect(pose.height).toBeCloseTo(walkHeight, 5);
-            expect(pose.x).toBeCloseTo((-walkHeight * 104) / 192 / 2, 5);
+            // 打工族、保全改用 144×192 畫布，寬度依原圖比例換算。
+            const canvasWidth = ["parttime", "guard"].includes(id) ? 144 : 104;
+            expect(pose.x).toBeCloseTo(
+              (-walkHeight * canvasWidth) / 192 / 2,
+              5,
+            );
             expect(Math.abs(pose.soleY + walkHeight * 0.02)).toBeLessThan(1);
             continue;
           }
@@ -240,7 +245,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         await page.locator("#roll").click();
         await expect(page.locator(".board-pawn")).toHaveAttribute(
           "data-tile",
-          "1",
+          name === "時空行者" || name === "靈尊" ? "2" : "1",
         );
         await expect(pawn(page)).toBeVisible();
         await expect(pawn(page)).toHaveAttribute(
@@ -248,7 +253,10 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           `${root}-pawn.webp?no-inline`,
         );
         await prompt(page)
-          .getByRole("button", { name: "放棄", exact: true })
+          .getByRole("button", {
+            name: name === "時空行者" || name === "靈尊" ? "繼續工作" : "放棄",
+            exact: true,
+          })
           .click();
         await expect(page.locator("#roll")).toBeEnabled();
         await capture(page, `board-${id}-${gender}`);

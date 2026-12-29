@@ -212,6 +212,7 @@ export function bindMainline({
       const completed = completeShadowBuyout(getSave(), result.pending, use);
       commit(completed.save);
       buyout = completed.buyout;
+      if (completed.counter) result.counter = completed.counter;
       if (notice && completed.notice)
         notice.textContent += ` ${completed.notice}`;
       if (use) {
@@ -223,6 +224,7 @@ export function bindMainline({
         );
       }
     }
+    if (result.counter) await prompt("保全反擊", result.counter);
     if (buyout) {
       const { name, price } = buyout;
       await prompt(

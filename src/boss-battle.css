@@ -74,6 +74,17 @@
   margin-right: 4px;
 }
 
+.hunter-objective {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #e0b15a;
+  border-radius: 6px;
+  background: #3a2c22;
+  color: #ffe6aa;
+  font-size: clamp(0.78rem, 2.8vw, 0.95rem);
+  line-height: 1.4;
+}
+
 .hunter-meter {
   position: relative;
   display: grid;

@@ -2,6 +2,7 @@ import { beastGear, gearBoostJob, heroGear } from "../data/chenxi-economy";
 import { maxHp } from "../data/battle-tuning";
 import { beastStats, type BeastId } from "../data/beasts";
 import { findBeast, releaseBeastGear } from "./beast-party";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 export type HeroGear = keyof typeof heroGear;
@@ -14,7 +15,7 @@ export const cityEconomy = (save: CityGearSave) =>
   save.stage === "chenxi" ? save.chenxi.economy : undefined;
 
 export const gearBonus = (save: CityGearSave, bonus: number) =>
-  bonus + (save.chenxi.job === "修護技工" ? gearBoostJob.修護技工 : 0);
+  bonus + (holdsJob(save, "修護技工") ? gearBoostJob.修護技工 : 0);
 
 export function heroGearBonus(save: CityGearSave, type: HeroGear) {
   const level = cityEconomy(save)?.gear.equipped[type];

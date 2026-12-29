@@ -324,6 +324,10 @@ for (const viewport of sizes) {
         .getByRole("dialog", { name: "靈獸升級" })
         .getByRole("button", { name: "確定", exact: true })
         .click();
+      await page
+        .getByRole("dialog", { name: /升職|降職|職級維持|績優/ })
+        .getByRole("button", { name: "確定", exact: true })
+        .click();
       await expect
         .poll(async () => (await readSave(page)).turn)
         .toBe(save.turn + 2);
@@ -361,11 +365,7 @@ for (const viewport of sizes) {
       await expect.poll(async () => (await readSave(page)).boardTile).toBe(37);
       await confirm(/巷弄暗門/);
       const salary = page.getByRole("dialog", { name: /薪水/ });
-      await salary.getByRole("button", { name: "不轉職、看升遷" }).click();
-      const promotion = page.getByRole("dialog", { name: /升職/ });
-      await promotion
-        .getByRole("button", { name: "確定", exact: true })
-        .click();
+      await salary.getByRole("button", { name: "繼續工作" }).click();
       await expect
         .poll(async () => {
           const current = await readSave(page);
