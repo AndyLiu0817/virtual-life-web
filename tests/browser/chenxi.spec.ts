@@ -1,6 +1,6 @@
 import { experiencedCity } from "./tutorial-fixtures";
 import { expect, test, type Page } from "@playwright/test";
-import { confirmStarterCards } from "./polish-fixtures";
+import { confirmStarterCards, dismissQuestBoard } from "./polish-fixtures";
 import manifest from "../../docs/battle-art/manifest.json" with { type: "json" };
 import { cardIds } from "../../src/data/battle-cards";
 import { createSave, type Save } from "../../src/game/saves";
@@ -212,6 +212,7 @@ for (const [direction, viewport] of [
       );
       await capture("11-story-dream1");
       await page.getByRole("button", { name: "跳過", exact: true }).click();
+      await dismissQuestBoard(page);
       await expect
         .poll(async () => (await saved(page, debugSlot)).turn)
         .toBe(before.turn + 1);
@@ -232,7 +233,7 @@ for (const [direction, viewport] of [
       await menu(page, "下一回提醒剩 10 回");
       await expect(prompt(page)).toContainText("剩下 10 回");
       await expect(prompt(page)).toContainText(
-        "職級還差 1、街區還差 2、父親線索還差 3",
+        "職級還差 1、街區還差 2、父親線索還差 3、總資產尚未超過影、委託還差 1",
       );
       await capture("10-ten-turn-warning");
       await confirm(page);

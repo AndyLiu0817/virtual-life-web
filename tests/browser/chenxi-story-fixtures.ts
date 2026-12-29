@@ -34,8 +34,11 @@ export const ready: Save = {
   },
 };
 export const script = (page: Page) => page.locator(".chenxi-script[open]");
-export const skip = (page: Page) =>
-  script(page).getByRole("button", { name: "跳過", exact: true }).click();
+export async function skip(page: Page) {
+  await script(page).getByRole("button", { name: "跳過", exact: true }).click();
+  const { dismissQuestBoard } = await import("./polish-fixtures");
+  await dismissQuestBoard(page);
+}
 
 export async function load(page: Page, save: Save) {
   if (page.url() === "about:blank") {

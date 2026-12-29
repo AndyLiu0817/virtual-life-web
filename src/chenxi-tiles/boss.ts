@@ -26,6 +26,7 @@ import {
 } from "../game/boss-flow";
 import { chenxiRating, recordChenxiRating } from "../game/campaign";
 import { shadowRevealBranch } from "../game/chenxi-mainline";
+import { fatherChainComplete } from "../game/chenxi-quests";
 import { scriptVars, type ScriptVars } from "../game/chenxi-story";
 import type { Save } from "../game/saves";
 import { hunterCgVariants, type HunterCg } from "./hunter-art";
@@ -225,6 +226,9 @@ export function bindBoss({
           bossScene(
             "intro",
             "introCommon",
+            ...(fatherChainComplete(getSave())
+              ? (["introChain"] as const)
+              : []),
             accepted ? "introAccepted" : "introRefused",
           ),
           "story",

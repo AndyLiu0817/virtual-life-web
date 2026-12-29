@@ -30,6 +30,7 @@ import { entranceSubjects, majorIds } from "../data/majors";
 
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
+import { questSchema, questDefaults } from "./chenxi-quest-schema";
 
 import { migrateBattleDeck } from "./battle-deck";
 import { isCardId } from "../data/battle-cards";
@@ -271,6 +272,7 @@ const saveFields = z.object({
       result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),
       stocks: stocksSchema.default(() => stockDefaults()),
+      quests: questSchema.default(() => questDefaults()),
     })
     .prefault({})
     .transform((chenxi) => ({

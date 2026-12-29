@@ -109,6 +109,17 @@ export async function noHorizontalOverflow(dialog: Locator) {
     .toBeLessThanOrEqual(1);
 }
 
+export async function dismissQuestBoard(page: Page) {
+  const board = page.locator("dialog.chenxi-quest-board[open]");
+  const appeared = await board
+    .waitFor({ state: "visible", timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  if (!appeared) return;
+  await board.getByRole("button", { name: /^(先不接|關閉)$/ }).click();
+  await expect(board).toBeHidden();
+}
+
 export async function polishCapture(page: Page, name: string) {
   const out = process.env.POLISH_SCREENSHOTS;
   if (!out) return;

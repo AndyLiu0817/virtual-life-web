@@ -41,6 +41,11 @@ export async function showItems(
       `主角 HP ${save.chenxi.hp ?? max}／${max}`;
     actions = [];
     list.innerHTML = `
+      ${
+        save.chenxi.quests?.fatherCharm
+          ? `<section><h3>父親的護符</h3><article><strong>父親的護符</strong><p>魔王戰開場時，主力靈獸 HP 提高。無法使用或出售。</p></article></section>`
+          : ""
+      }
       <section><h3>回復道具</h3>${mapItemIds
         .map((id) => {
           const reason = itemRestriction(save, id);

@@ -9,6 +9,7 @@ import { settleCommute, type Tier } from "../../game/chenxi-commute";
 import { pickCityMinigame } from "../../game/chenxi-city-minigames/core";
 import { playCommute } from "../commute-view";
 import type { ChenxiTileContext, ChenxiTileHandler } from "../registry";
+import { recordMinigameTier } from "../../game/chenxi-quests";
 
 export const chenxiMinigames = cityMinigameIds;
 
@@ -28,7 +29,11 @@ export async function playCityGame(
       tier,
       random,
     );
-    commit({ ...save, chenxi: { ...save.chenxi, lastGame: id } });
+    const recorded = recordMinigameTier(save, tier);
+    commit({
+      ...recorded,
+      chenxi: { ...recorded.chenxi, lastGame: id },
+    });
     const rewards = [];
     if (cash) rewards.push(`現金 ＋${chenxiMoney(cash)}`);
     if (fitness) rewards.push(`體能 ＋${fitness}`);

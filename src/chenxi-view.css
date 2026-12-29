@@ -1,8 +1,14 @@
-.chenxi-progress {
+.chenxi-progress,
+.chenxi-quests {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
   text-align: center;
+}
+
+.chenxi-quests {
+  font-size: 0.74rem;
 }
 
 .chenxi-job-prompt-portrait:not([src]) {

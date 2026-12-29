@@ -47,6 +47,10 @@ export const qualifiedBossFixture = (
       ...save.chenxi,
       jobLevel: 2,
       clues: 3,
+      quests: {
+        ...save.chenxi.quests,
+        completed: ["occupy-west"],
+      },
       districts: Object.fromEntries(
         districtTileIds
           .slice(0, 3)

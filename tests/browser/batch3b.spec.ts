@@ -15,7 +15,11 @@ import {
   roll,
   saved,
 } from "./chenxi-beasts-party-fixtures";
-import { jumpPolishTile, noHorizontalOverflow } from "./polish-fixtures";
+import {
+  dismissQuestBoard,
+  jumpPolishTile,
+  noHorizontalOverflow,
+} from "./polish-fixtures";
 
 test.describe.configure({ mode: "parallel" });
 
@@ -320,6 +324,7 @@ for (const viewport of [
         await take(page, `event-${no}`, view);
         if (no !== 29) return;
         await button(view, "確定").click();
+        await dismissQuestBoard(page);
         await roll(page).click();
         await expect(opened(page)).toContainText("睡過頭的早晨・這回合暫停");
         await take(page, "skip-turn", opened(page));

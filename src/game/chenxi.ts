@@ -42,6 +42,8 @@ import { spouseSalary } from "./chenxi-love";
 import { STAT_LABELS, type Stat } from "./opening";
 import { storyDefaults } from "./chenxi-story-schema";
 import { shadowDefaults } from "./chenxi-shadow-schema";
+import { questDefaults } from "./chenxi-quest-schema";
+import { progress as chenxiProgress } from "./chenxi-progress";
 
 export type JobLevel = Save["chenxi"]["jobLevel"];
 type Property = Save["chenxi"]["districts"][string];
@@ -88,6 +90,7 @@ export function enterChenxi(save: Save): Save {
       result: resultDefaults(),
       economy: economyDefaults(),
       stocks: stockDefaults(),
+      quests: questDefaults(),
     },
   };
   const {
@@ -457,18 +460,7 @@ export const ownedBeastLots = (save: Save) =>
   districtTileIds.filter(
     (id) => save.chenxi.economy?.lots[id]?.owner === "player",
   ).length;
-export const progress = (save: Save) => [
-  {
-    label: "職級",
-    value: Math.max(
-      save.chenxi.jobLevel,
-      ...Object.values(save.chenxi.history).map((level) => level ?? 0),
-    ),
-    target: 2,
-  },
-  { label: "街區", value: ownedDistricts(save), target: 3 },
-  { label: "父親線索", value: save.chenxi.clues, target: 3 },
-];
+export const progress = chenxiProgress;
 export const canRollChenxi = (save: Save) => save.turn < chenxiBoard.turns;
 export function finishChenxiTurn(save: Save): Save {
   if (!canRollChenxi(save)) return save;
