@@ -1,6 +1,7 @@
 import { districtTileIds, districts } from "../data/chenxi-board";
 import { questTuning } from "../data/chenxi-quests";
 import { stockIds } from "../data/chenxi-stocks";
+import { stationValue } from "./chenxi-stations";
 import type { Save } from "./saves";
 
 const ownedDistricts = (save: Save) =>
@@ -29,11 +30,17 @@ export function boardAssets(save: Save, side: "player" | "shadow") {
   const invested = Object.values(save.chenxi.districts)
     .filter(({ owner }) => owner === side)
     .reduce((sum, { invested }) => sum + invested, 0);
+  const lots = Object.values(save.chenxi.economy.lots)
+    .filter(({ owner }) => owner === side)
+    .reduce((sum, lot) => sum + stationValue(lot) + lot.invested, 0);
+  const signboards = Object.values(save.chenxi.economy.signboards ?? {})
+    .filter(({ owner }) => owner === side)
+    .reduce((sum, { invested }) => sum + invested, 0);
   const stocks = stockIds.reduce((sum, id) => {
     const market = save.chenxi.stocks.market[id];
     return sum + market[side] * market.price;
   }, 0);
-  return cash + invested + stocks;
+  return cash + invested + lots + signboards + stocks;
 }
 
 export const chenxiClearConditions: readonly ClearConditionDef[] = [

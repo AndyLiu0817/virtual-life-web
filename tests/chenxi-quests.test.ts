@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { districtTileIds } from "../src/data/chenxi-board";
+import { chenxiStation } from "../src/data/chenxi-economy";
 import { fatherChainIds, questTuning } from "../src/data/chenxi-quests";
 import { enterChenxi } from "../src/game/chenxi";
 import {
@@ -165,6 +166,42 @@ it("父親任務鏈完成後給護符，過關條件含總資產與委託", () =
   expect(progressGap(conditions[3])).toMatch(/總資產/);
   expect(boardAssets(save, "player")).toBeGreaterThan(
     boardAssets(save, "shadow"),
+  );
+});
+
+it("總資產計入駐守靈獸投資與招牌店", () => {
+  const before = boardAssets(city, "player");
+  const invested: Save = {
+    ...city,
+    chenxi: {
+      ...city.chenxi,
+      districts: {
+        ...city.chenxi.districts,
+        1: { owner: "player", level: 1, invested: 20000 },
+      },
+      economy: {
+        ...city.chenxi.economy,
+        lots: {
+          ...city.chenxi.economy.lots,
+          1: {
+            id: "lot-1",
+            species: "qinglv",
+            level: 5,
+            xp: 0,
+            owner: "player",
+            invested: 8000,
+          },
+        },
+        signboards: {
+          ...city.chenxi.economy.signboards,
+          晨光西町: { owner: "player", invested: 20000 },
+        },
+      },
+    },
+  };
+  expect(city.chenxi.districts[1]).toBeUndefined();
+  expect(boardAssets(invested, "player")).toBe(
+    before + 20000 + 5 * chenxiStation.valuePerLevel + 8000 + 20000,
   );
 });
 
