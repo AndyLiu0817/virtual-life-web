@@ -209,12 +209,17 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           const walkPose =
             walks && pose.pose !== "stand" && pose.pose !== "win";
           if (walkPose) {
-            // 走路影格的高度為棋子的 1.08 倍，寬度依 104:192 縮放。
+            // 走路影格的高度為棋子的 1.08 倍，寬度依原圖比例縮放。
             const walkHeight = height * 1.08;
             expect(pose.href).toBe(walkFrame(id, gender, pose.pose!));
             expect(pose.height).toBeCloseTo(walkHeight, 5);
-            // 打工族、保全改用 144×192 畫布，寬度依原圖比例換算。
-            const canvasWidth = ["parttime", "guard"].includes(id) ? 144 : 104;
+            // 走路畫布寬度依原圖比例換算，高度固定 192。偶像女正面等影格也是 144×192。
+            const canvasWidth = await page.evaluate(async (href) => {
+              const image = new Image();
+              image.src = href;
+              await image.decode();
+              return (image.naturalWidth * 192) / image.naturalHeight;
+            }, pose.href!);
             expect(pose.x).toBeCloseTo(
               (-walkHeight * canvasWidth) / 192 / 2,
               5,
