@@ -1,4 +1,8 @@
-import { battleEffectSpeed } from "./battle-playback";
+import { battleEffectSpeed, battlePause } from "./battle-playback";
+import type { BattleSpeed } from "./data/battle-tuning";
+import { accents, jobSpecialFx, trails } from "./data/job-special-fx";
+import { jobCombat, type Special } from "./data/specials";
+import { jobArt } from "./chenxi-job-art";
 import manifest from "../art/fx/ringdash/manifest.json";
 import {
   beastRank,
@@ -1139,4 +1143,95 @@ export function playCritical(target: HTMLElement) {
     motion.expire(720);
   }
   return motion;
+}
+
+// Draw in arena-centred coordinates. Rotation on the outer groups keeps
+// the local Y axis of each particle pointing away from the crest.
+function specialSeal(art: (typeof jobSpecialFx)[string], tier: number) {
+  const accent = art.moves[tier - 1];
+  const [motion, glyph] = accents[accent];
+  const count = 6 + tier * 3;
+  const spokes = Array.from(
+    { length: count },
+    (_, i) => `
+    <g transform="rotate(${(360 * i) / count})">
+      <path d="M-3 -148 0 -${i % 2 ? 164 : 198} 3 -148Z"/>
+      <path fill="var(--light)" transform="translate(0 -130) scale(.69)" d="${glyph}"/>
+    </g>`,
+  ).join("");
+  const fragments = Array.from(
+    { length: count },
+    (_, i) => `
+    <g transform="rotate(${(360 * (i + 0.5)) / count})">
+      <path transform="translate(0 -${113 + ((i * 37) % 65)}) scale(${0.7 + (i % 3) * 0.25})" d="${glyph}"/>
+    </g>`,
+  ).join("");
+  return `<svg viewBox="-210 -210 420 420" fill="currentColor" fill-rule="evenodd" data-accent="${accent}">
+    <g class="special-seal">
+      <g fill="none" stroke="currentColor" stroke-width="2">
+        <circle r="149"/><circle r="113"/><circle r="106" stroke-dasharray="22 6 2 6"/>
+        ${tier > 1 ? '<path d="M0 -110 95 55H-95Z M0 110 95 -55H-95Z"/>' : ""}
+        ${tier === 3 ? '<circle r="164" stroke="var(--light)" stroke-dasharray="48 12 4 12"/>' : ""}
+      </g>${spokes}
+    </g>
+    <path class="special-trail" d="${trails[accent]}" pathLength="1" fill="none" stroke="var(--light)" stroke-width="5" stroke-linejoin="round"/>
+    <g class="special-crest" style="--entrance:special-${motion}" stroke-linejoin="round" stroke-linecap="round">
+      <path stroke="#150d2d" stroke-width="10" d="${art.body}"/>
+      <path stroke="var(--light)" stroke-width="3" d="${art.body}"/>
+      <path fill="none" stroke="white" stroke-width="6" d="${art.detail}"/>
+    </g>
+    <g class="special-fragments" fill="var(--light)">${fragments}</g>
+    <circle class="special-pulse" r="136" fill="none" stroke="var(--light)" stroke-width="6"/>
+  </svg>`;
+}
+
+export async function playCenterSpecial(
+  arena: HTMLElement,
+  {
+    save,
+    special,
+  }: {
+    save: { chenxi: { job: string }; gender: "boy" | "girl" };
+    special: Special;
+  },
+  speed: BattleSpeed,
+  signal: AbortSignal,
+) {
+  if (signal.aborted) return;
+  const job = save.chenxi.job;
+  const art = jobSpecialFx[job];
+  if (!art) return;
+  const tier =
+    1 + jobCombat[job].specials.findIndex((move) => move.name === special.name);
+  if (!tier) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reduced ? 290 : 1200;
+  const layer = document.createElement("div");
+  layer.className = "battle-center-special";
+  Object.assign(layer.dataset, { job, tier, crest: art.id });
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.setProperty("--tone", art.tone);
+  layer.style.setProperty("--light", art.light);
+  layer.style.setProperty("--cast-time", `${duration / speed}ms`);
+  layer.innerHTML = `${reduced ? "" : specialSeal(art, tier)}
+    <div class="special-banner"><img alt=""><div><b></b><strong></strong><small></small></div></div>`;
+  layer.querySelector("img")!.src = jobArt(job, save.gender, "portrait").url;
+  layer.querySelector("b")!.textContent = `${job}　${"◆".repeat(tier)}`;
+  layer.querySelector("strong")!.textContent = `必殺・${special.name}`;
+  layer.querySelector("small")!.textContent = special.description;
+  arena.append(layer);
+  // Return at contact. The last 200 ms overlap the hit pose and damage number.
+  const shake = reduced
+    ? undefined
+    : arena.animate(
+        ["0px", "-3px 2px", "3px -2px", "-1px 1px", "0px"].map((translate) => ({
+          translate,
+        })),
+        { delay: 930 / speed, duration: 150 / speed },
+      );
+  void battlePause(duration, speed, signal).then(() => {
+    shake?.cancel();
+    layer.remove();
+  });
+  await battlePause(reduced ? duration : 1000, speed, signal);
 }

@@ -5,7 +5,7 @@ import {
 } from "./battle-playback";
 import { openAudioDialog, playEffect, setDialogMusic } from "./audio";
 import { actionFrames, type Pose } from "./battle-animation";
-import { battleFx, playElementHit } from "./battle-fx";
+import { battleFx, playCenterSpecial, playElementHit } from "./battle-fx";
 import { battleSpeed, battleTimerEnabled } from "./battle-settings";
 import { bossArt } from "./boss-art";
 import {
@@ -356,6 +356,17 @@ export async function playBossBattle(
               const target = dialog.querySelector<HTMLElement>(
                 side === "ally" ? ".hunter-opponent" : ".hunter-ally",
               )!;
+              const special = skill === battle.special.name;
+              if (special) {
+                playEffect("turn");
+                await playCenterSpecial(
+                  dialog.querySelector(".hunter-arena")!,
+                  battle,
+                  speed,
+                  motion.signal,
+                );
+                if (motion.signal.aborted || !dialog.open) break;
+              }
               showSkillFrame(caster, "charge");
               if (element) {
                 caster.style.setProperty("--element", elementColors[element]);
@@ -363,7 +374,7 @@ export async function playBossBattle(
                 log.textContent = skill;
               }
               const effect =
-                element || skill === "一般攻擊"
+                special || element || skill === "一般攻擊"
                   ? undefined
                   : battleFx.begin({
                       skill,
@@ -373,22 +384,32 @@ export async function playBossBattle(
                       level: side === "ally" ? battle.state.beast.level : 1,
                     });
               fx = effect;
-              await wait(skillCharge);
+              if (!special) await wait(skillCharge);
               if (motion.signal.aborted || fx !== effect || !dialog.open) break;
               clearSkillFrames();
               showSkillFrame(caster, "attack");
               showSkillFrame(target, "hit");
               effect?.strike();
+              const hitLabel = special
+                ? document.createElement("span")
+                : undefined;
+              if (hitLabel) {
+                hitLabel.className = "battle-hit hunter-special-hit";
+                target.append(hitLabel);
+              }
               for (const hit of hits) {
                 if (motion.signal.aborted) break;
                 updateHp(hit.enemyHp);
-                log.textContent = `${skill} −${hit.damage}`;
+                const text = `−${hit.damage}`;
+                if (hitLabel) hitLabel.textContent = text;
+                else log.textContent = `${skill} ${text}`;
                 const hitFx = element
                   ? playElementHit(target, element)
                   : undefined;
                 await wait(skillStrike / hits.length);
                 hitFx?.stop();
               }
+              hitLabel?.remove();
               log.replaceChildren();
               if (motion.signal.aborted || fx !== effect || !dialog.open) break;
               clearSkillFrames();

@@ -63,6 +63,7 @@ import {
   playElementHit,
   playHeal,
   playSpecialEffect,
+  playCenterSpecial,
   playVictory,
 } from "./battle-fx";
 
@@ -623,12 +624,8 @@ function renderBattle(
           actors.hero.style.setProperty("--element", color(element));
           actors.hero.dataset.glow = "";
         }
-        const specialFx =
-          special && element && !reduced
-            ? trackEffect(
-                playSpecialEffect(actors.hero, actors.opponent, element),
-              )
-            : undefined;
+        if (special && glow && !reduced)
+          trackEffect(playSpecialEffect(actors.hero, actors.opponent, glow));
         if (
           step.skill &&
           actor !== "hero" &&
@@ -647,7 +644,14 @@ function renderBattle(
             subtitle: actor === "ally" ? `${ally!.name} 助攻` : owner,
           });
         }
-        await pause(specialFx ? 1000 : 290);
+        if (special && glow)
+          await playCenterSpecial(
+            dialog.querySelector(".battle-arena")!,
+            battle,
+            speed,
+            motion.signal,
+          );
+        else await pause(290);
         if (motion.signal.aborted || !dialog.open) break;
         pose(actor, "attack");
         if (!hits.length) {
