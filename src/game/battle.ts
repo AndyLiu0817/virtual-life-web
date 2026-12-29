@@ -25,13 +25,16 @@ import {
   type Element,
 } from "../data/beasts";
 import { jobByName } from "../data/chenxi-jobs";
+import { admitHospital, noteLapBattle } from "./career-lap";
+import { weaverDamageBonus } from "./job-map-skills";
 import { specialHitPower, type EffectKind } from "../data/specials";
 import { signboardCardMultiplier } from "./chenxi-signboards";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 import {
   bestSelection,
-  damageCards,
+  cardActions,
   hasPlayableCard,
   dealHand,
   evaluateSelection,
@@ -241,6 +244,7 @@ export class Battle {
   readonly items;
   readonly ally;
   readonly log: string[] = [];
+  readonly cardElements = new Map<number, Element>();
   readonly healthLog = new Map<number, BattleHealth>();
   readonly modifiers = new Map<string, Modifier>();
   hp;
@@ -290,9 +294,9 @@ export class Battle {
       this.enemyMaxHp,
     );
     this.ownerHp = this.ownerMaxHp;
-    if (save.chenxi.job === "特勤警察")
+    if (holdsJob(save, "特勤警察"))
       this.heal(this.hero.hp * tuning.policeRecovery);
-    if (save.chenxi.job === "心理師")
+    if (holdsJob(save, "心理師"))
       this.setModifier("心理師", "weaken", tuning.psychologistWeaken, Infinity);
     if (this.hp === 0) this.outcome = "loss";
   }
@@ -434,7 +438,10 @@ export class Battle {
       factor *= signboardCardMultiplier(this.save, element ?? boostElement);
     }
     const dealt = this.hitEnemy(
-      damage(attack, power, defense, this.random, relation, factor),
+      Math.round(
+        damage(attack, power, defense, this.random, relation, factor) *
+          (1 + weaverDamageBonus(this.save, !!this.enemy.owner)),
+      ),
       label,
       this.effectiveness(relation),
     );
@@ -494,11 +501,11 @@ export class Battle {
     }
   }
 
-  private useCard(id: CardId) {
+  private useCard(id: CardId, special = false) {
     const lastPlayed = this.appliedCards.get(id);
     const firstUse = lastPlayed === undefined;
     if (persistentCards.has(id)) {
-      if (lastPlayed === this.round) return;
+      if (lastPlayed === this.round && id !== "blaze") return;
       if (
         !firstUse &&
         !["scan", "worldtree", "earthward", "thunderrush", "blaze"].includes(id)
@@ -507,11 +514,12 @@ export class Battle {
       this.appliedCards.set(id, this.round);
     }
     const card = battleCards[id];
+    if (!this.automatic) this.cardElements.set(this.log.length, card.element);
+    this.log.push(card.name);
     if (isBasicAttack(id)) {
       this.strike(card.name, this.hero.attack, tuning.basicPower, card.element);
       return;
     }
-    this.log.push(card.name);
     if (isResonance(id)) {
       this.assist();
       return;
@@ -586,16 +594,17 @@ export class Battle {
         this.setModifier(id, "break", 0.3, 3);
         break;
       case "blaze":
-        this.strike(
-          "爆燃",
-          this.hero.attack,
-          3,
-          undefined,
-          true,
-          false,
-          1,
-          card.element,
-        );
+        if (!special)
+          this.strike(
+            "爆燃",
+            this.hero.attack,
+            3,
+            undefined,
+            true,
+            false,
+            1,
+            card.element,
+          );
         if (firstUse) this.defenseFactor *= 0.7;
         break;
       case "spring":
@@ -636,16 +645,17 @@ export class Battle {
         if (firstUse) this.attackFactor *= 1.3;
         break;
       case "judgment":
-        this.strike(
-          "天雷審判",
-          this.hero.attack,
-          4,
-          undefined,
-          true,
-          false,
-          1,
-          card.element,
-        );
+        if (!special)
+          this.strike(
+            "天雷審判",
+            this.hero.attack,
+            4,
+            undefined,
+            true,
+            false,
+            1,
+            card.element,
+          );
         this.setModifier(id, "break", tuning.maxBreak, 3);
         break;
       case "wall":
@@ -739,9 +749,9 @@ export class Battle {
     const first =
       action.kind === "item" ||
       this.priority ||
-      (!special && ids.includes("initiative")) ||
+      ids.includes("initiative") ||
       ids.includes("thunderrush") ||
-      (!special && ids.includes("galestep")) ||
+      ids.includes("galestep") ||
       prioritySpecial ||
       this.sum("priority") > 0 ||
       this.hero.speed >= enemySpeed;
@@ -751,26 +761,26 @@ export class Battle {
         this.strike("一般攻擊", this.hero.attack, tuning.basicPower);
       } else if (selection && "cards" in selection) {
         this.spendCards(cards);
-        const effects = ids.filter(
-          (id) =>
-            id !== "charge" && (!special || battleCards[id].element === "雷"),
-        );
-        for (const id of effects.filter((id) => !damageCards.has(id)))
+        const { effects, attacks, chainStrike } = cardActions(ids, special);
+        for (const id of effects) this.useCard(id, special);
+        for (const id of attacks) {
+          if (!this.targetHp) break;
           this.useCard(id);
-        for (const id of effects.filter((id) => damageCards.has(id)))
-          this.useCard(id);
-        if (special) this.useSpecial();
+        }
+        if (special && this.targetHp) this.useSpecial();
         const { element } = selection;
-        if (selection.kind === "chain" && element) {
+        if (selection.kind === "chain" && element && this.targetHp) {
           this.chain = element;
           this.chained = true;
-          this.log.push(`靈能連鎖・${element}`);
-          this.strike(
-            `靈能連鎖・${element}`,
-            this.hero.attack,
-            tuning.chainPower,
-            element,
-          );
+          if (chainStrike) {
+            this.log.push(`靈能連鎖・${element}`);
+            this.strike(
+              `靈能連鎖・${element}`,
+              this.hero.attack,
+              tuning.chainPower,
+              element,
+            );
+          }
         }
       } else if (action.kind === "item") {
         this.items![action.id]--;
@@ -798,6 +808,10 @@ export class Battle {
   }
 }
 
+function admitHospitalIfLost(save: Save, outcome: Outcome) {
+  return outcome === "loss" ? admitHospital(save) : save;
+}
+
 export function settleBattle(battle: Battle, random = Math.random) {
   const { save, enemy, outcome, automatic } = battle;
   if (!outcome) throw new Error("戰鬥尚未結束");
@@ -819,7 +833,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   const drops: CardDraw[] = [];
   let penalty = 0;
   const bonus =
-    outcome !== "escape" && chenxi.job === "業務"
+    outcome !== "escape" && holdsJob(save, "業務")
       ? tuning.salesBonus * chenxi.jobLevel
       : 0;
   if (outcome === "win") {
@@ -833,7 +847,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     xp = Math.round(
       scaled(thug ? tuning.thugXp : tuning.wildXp, enemy.level) *
         rate *
-        (chenxi.job === "攝影師" ? tuning.photoXp : 1),
+        (holdsJob(save, "攝影師") ? tuning.photoXp : 1),
     );
     companionXp =
       party.length > 1 && xp > 0
@@ -870,20 +884,25 @@ export function settleBattle(battle: Battle, random = Math.random) {
   } else if (outcome === "loss") {
     chenxi.battles.losses++;
     chenxi.hp = Math.ceil(battle.hero.hp * tuning.defeatHp);
-    if (chenxi.job !== "社工")
+    if (!holdsJob(save, "社工"))
       penalty = Math.floor(save.cash * tuning.defeatCash);
   }
   const beastLevelUp =
     levelUps.find((growth) => growth.beast.id === party[0]?.id) ?? null;
+  const settled = withParty(
+    {
+      ...save,
+      cash: Math.max(0, save.cash + cash + bonus - penalty),
+      chenxi,
+    },
+    party,
+  );
+  const tracked =
+    outcome === "escape"
+      ? settled
+      : admitHospitalIfLost(noteLapBattle(settled, outcome === "win"), outcome);
   return {
-    save: withParty(
-      {
-        ...save,
-        cash: Math.max(0, save.cash + cash + bonus - penalty),
-        chenxi,
-      },
-      party,
-    ),
+    save: tracked,
     cash,
     xp,
     drops,

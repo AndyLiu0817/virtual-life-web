@@ -68,7 +68,7 @@ for (const viewport of [
 ]) {
   test.describe(`圖鑑 ${viewport.width}×${viewport.height}`, () => {
     test.use({ viewport, reducedMotion: "reduce" });
-    test("標題其他選單、五個分頁、卡片小分頁與鎖定提示", async ({ page }) => {
+    test("標題其他選單、六個分頁、卡片小分頁與鎖定提示", async ({ page }) => {
       await page.goto("/");
       const dialog = await titleCollection(page);
       const grid = dialog.locator(".collection-grid");
@@ -111,6 +111,9 @@ for (const viewport of [
       await checkControls(dialog);
       await button(dialog, "成就").click();
       await expect(count).toHaveText("已收集 0／24");
+      await checkControls(dialog);
+      await button(dialog, "外觀").click();
+      await expect(count).toHaveText("已收集 0／4");
       await checkControls(dialog);
       await button(dialog, "關閉").click();
       await expect(dialog).toHaveCount(0);

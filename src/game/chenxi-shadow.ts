@@ -42,6 +42,7 @@ import {
   signboardCost,
   stationInvestCost,
 } from "../data/chenxi-lots";
+import { securityCountersBuyout } from "./job-map-skills";
 import { withEconomy } from "./chenxi-gear";
 import { tollDividend } from "./chenxi-stocks";
 import { nextClue } from "./chenxi-story";
@@ -110,6 +111,7 @@ type ShadowLanding = {
   pending?: ShadowBuyout;
   lifeEvent?: LifeEventResult;
   defenses?: ("waiver" | "insurance")[];
+  counter?: string;
 };
 
 export function completeShadowBuyout(
@@ -130,6 +132,11 @@ export function completeShadowBuyout(
   );
   if (blocked) return { save: consumeCard(save, "player", card) };
   if (!purchase.price || purchase.price !== price) return { save };
+  if (securityCountersBuyout(save))
+    return {
+      save,
+      counter: `保全反擊，守住了${name}。`,
+    };
   save = withDistricts(save, {
     ...chenxi.districts,
     [tile]: purchase.property,

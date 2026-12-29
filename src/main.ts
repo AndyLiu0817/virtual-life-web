@@ -10,6 +10,8 @@ import { majorRequirements } from "./game/majors";
 import { fallbackJob } from "./data/chenxi-jobs";
 import { jobArt } from "./chenxi-job-art";
 import { confirmReplayChenxi } from "./boss-result-view";
+import { configureNgPlus } from "./chenxi-plus-view";
+import type { ChenxiReplayOptions } from "./game/chenxi-ngplus";
 import { preloadStoryCgs } from "./chenxi-tiles/clue-art";
 import { preloadHunterCgs } from "./chenxi-tiles/hunter-art";
 import { canReplayChenxi, restartChenxi } from "./game/boss-flow";
@@ -862,13 +864,23 @@ function selectSlot(mode: SlotMode, pending?: Save) {
   );
   async function replay({ save, index, storage }: (typeof available)[number]) {
     if (!save) return;
-    if ((await confirmReplayChenxi(app)) !== 0) {
+    const replayChoice = await confirmReplayChenxi(app);
+    if (replayChoice !== 0 && replayChoice !== 1) {
       title();
       return;
     }
+    let options: ChenxiReplayOptions = {};
+    if (replayChoice === 1) {
+      const chosen = await configureNgPlus(app, save);
+      if (!chosen) {
+        title();
+        return;
+      }
+      options = chosen;
+    }
     try {
       const next = {
-        ...restartChenxi(save),
+        ...restartChenxi(save, options),
         updatedAt: new Date().toISOString(),
       };
       writeSlot(storage, index, next);

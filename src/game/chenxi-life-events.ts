@@ -27,6 +27,7 @@ import {
   type CardDraw,
 } from "./card-draw";
 import { chenxiStep, onDistrictUpgraded, type JobLevel } from "./chenxi";
+import { securityCountersBuyout } from "./job-map-skills";
 import { withDistricts, stationedBeast } from "./chenxi-stations";
 import { movePrice } from "./chenxi-stocks";
 import { activeDeity, changeValue, pick, randomStat } from "./deities";
@@ -252,6 +253,14 @@ export function applyLifeEvent(
     const cleared = new Set(result.save.chenxi.clearedGuardians);
     for (const { tile, owner } of transfers) {
       const property = districts[tile];
+      if (
+        property?.owner === "player" &&
+        owner === "shadow" &&
+        securityCountersBuyout(result.save)
+      ) {
+        add("player", `保全反擊，守住${districtLabel(tile)}`);
+        continue;
+      }
       if (property)
         add(
           property.owner === "player" ? "player" : "shadow",

@@ -8,7 +8,7 @@ import {
 import type { Element } from "../data/beasts";
 
 export type HandCard = { id: CardId; borrowed: boolean };
-type MainElement = Exclude<Element, "雷" | "傳說">;
+type MainElement = Exclude<Element, "傳說">;
 type CardRestrictions = Readonly<Partial<Record<CardId, string>>>;
 
 export const normalCardRestrictions: CardRestrictions = {
@@ -101,9 +101,6 @@ export function evaluateSelection(
     return { kind: "invalid", reason: "不能重複選同一張卡" };
 
   const cards: HandCard[] = [];
-  let element: MainElement | undefined;
-  let mainCount = 0;
-  let supportCount = 0;
   let wild = false;
   for (const index of indices) {
     const card = hand[index];
@@ -114,30 +111,42 @@ export function evaluateSelection(
     if (id === "escape" && indices.length > 1)
       return { kind: "invalid", reason: "逃脫只能單獨出牌" };
     cards.push(card);
-    const attribute = battleCards[id].element;
     if (id === "charge") {
       if (wild) return { kind: "invalid", reason: "萬用卡最多 1 張" };
       wild = true;
-    } else if (attribute === "雷") supportCount++;
-    else {
-      if (element && element !== attribute)
-        return { kind: "invalid", reason: `已選${element}屬性，不能混搭` };
-      element = attribute;
-      mainCount++;
     }
   }
+  if (wild && cards.length === 1)
+    return { kind: "wild-alone", reason: wildCardHint };
 
-  if (wild) {
-    if (cards.length === 1) return { kind: "wild-alone", reason: wildCardHint };
-    if (element) mainCount++;
-    else supportCount++;
-  }
-  if (supportCount > 2) return { kind: "invalid", reason: "雷輔助最多 2 張" };
+  const elements = cards.map(({ id }) => battleCards[id].element);
+  if (elements.length === 3 && elements.every((e) => e === elements[0]))
+    return { kind: "special", element: elements[0], cards };
+
+  // A wildcard can complete a chain, but cannot change its printed element for a special.
+  const main = elements.filter((e) => e !== "雷");
+  const pair = main.find((e, i) => wild || main.indexOf(e) !== i);
   return {
-    kind: mainCount === 3 ? "special" : mainCount === 2 ? "chain" : "effects",
-    element,
+    kind: pair ? "chain" : "effects",
+    element: pair ?? main[0],
     cards,
   };
+}
+
+// Apply buffs before strikes. Mixed damage/effect cards retain their secondary
+// effect on a special, while resonance is an independent beast action.
+export function cardActions(ids: CardId[], special: boolean) {
+  const effects: CardId[] = [];
+  const attacks: CardId[] = [];
+  for (const id of ids) {
+    if (id === "charge") continue;
+    if (!damageCards.has(id)) effects.push(id);
+    else if (!special || isResonance(id)) attacks.push(id);
+    else if (id === "blaze" || id === "judgment") effects.push(id);
+  }
+  // A pair of attacking cards already supplies its own sequence of hits.
+  const chainStrike = attacks.filter((id) => !isResonance(id)).length < 2;
+  return { effects, attacks, chainStrike };
 }
 
 // Keep ties in hand order so the timer and automatic battle make the same move.

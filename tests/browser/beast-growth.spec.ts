@@ -535,6 +535,10 @@ for (const viewport of [
       await capture(page, "pass-start");
       await buttonBounds(page, button(level, "確定"));
       await button(level, "確定").click();
+      await button(
+        page.getByRole("dialog", { name: /升職|降職|職級維持|績優/ }),
+        "確定",
+      ).click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
       const status = dialog(page, "靈獸");
@@ -817,6 +821,10 @@ for (const viewport of [
       await button(level, "確定").click();
       await expect(dialog(page, "靈獸升級")).toContainText("溟珠 升到 Lv8");
       await button(dialog(page, "靈獸升級"), "確定").click();
+      await button(
+        page.getByRole("dialog", { name: /升職|降職|職級維持|績優/ }),
+        "確定",
+      ).click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
 

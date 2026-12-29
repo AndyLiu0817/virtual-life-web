@@ -340,6 +340,10 @@ for (const viewport of [
       await fits(page, growth);
       await screenshot(page, "growth-summary");
       await button(growth, "確定").click();
+      await button(
+        page.getByRole("dialog", { name: /升職|降職|職級維持|績優/ }),
+        "確定",
+      ).click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
       expect(

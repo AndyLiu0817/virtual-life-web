@@ -12,6 +12,8 @@ import { jobArt } from "./chenxi-job-art";
 import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
+import { chenxiTurnLimit } from "./game/chenxi-ngplus";
+import { ngPlusHudNote } from "./chenxi-plus-view";
 import { progress as chenxiProgress } from "./game/chenxi";
 import { isBoardStage } from "./data/school-board";
 import { playEffect } from "./audio";
@@ -99,7 +101,7 @@ export const boardHudMarkup = (
       <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
     </div>
     <span class="hud-major" hidden></span>
-    ${city ? '<div class="chenxi-hud-details"><p class="chenxi-progress"></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div></div>' : ""}
+    ${city ? '<div class="chenxi-hud-details"><p class="chenxi-progress"></p><p class="hud-ngplus" hidden></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div></div>' : ""}
   </div>
   <div class="hud-bottom">
     ${hudFrame("mobile")}
@@ -128,7 +130,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p><span id="map-player-status" hidden></span>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="peek-hand" type="button" hidden>查看對手手牌</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -392,17 +394,34 @@ export function boardHud(
         : school === "high"
           ? `${title} ${Math.min(3, Math.floor(save.turn / 8) + 1)} 年級`
           : title;
+    const cityTurns = city ? chenxiTurnLimit(save) : turns;
     turn.textContent = city
-      ? `第 ${Math.min(save.turn + 1, turns)} ／ ${turns} 回`
+      ? `第 ${Math.min(save.turn + 1, cityTurns)} ／ ${cityTurns} 回`
       : university
         ? `${year}・第 ${Math.min(save.turn + 1, turns)}／${turns} 回合`
         : `${Math.min(save.turn + 1, turns)} ／ ${turns}`;
     if (city) {
+      const note = root.querySelector<HTMLElement>(".hud-ngplus");
+      if (note) {
+        const text = [
+          ngPlusHudNote(save),
+          save.chenxi.gameStreak ? `小遊戲連勝 ${save.chenxi.gameStreak}` : "",
+        ]
+          .filter(Boolean)
+          .join("・");
+        note.hidden = !text;
+        note.textContent = text;
+      }
       const { shadow, districts, economy } = save.chenxi;
       const rival = root.querySelector<HTMLElement>(".hud-rival")!;
       rival.hidden = !shadow.active;
       root.querySelector<HTMLButtonElement>("#chenxi-stocks")!.hidden =
         !save.chenxi.story.awakened;
+      const peek = root.querySelector<HTMLButtonElement>("#peek-hand");
+      if (peek)
+        peek.hidden = !(
+          save.chenxi.job === "徵信偵探" && save.chenxi.story.awakened
+        );
       if (shadow.active) {
         const count = (properties: Record<string, { owner: string }>) =>
           Object.values(properties).filter(({ owner }) => owner === "shadow")

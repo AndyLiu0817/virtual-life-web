@@ -223,8 +223,7 @@ for (const viewport of [
           title: "職業與轉職",
           kind: "job",
           finish: async () => {
-            await button(prompt(page), "不轉職、看升遷").click();
-            await button(prompt(page), "確定").click();
+            await button(prompt(page), "繼續工作").click();
           },
         },
         {

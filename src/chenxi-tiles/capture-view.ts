@@ -5,6 +5,7 @@ import { beastStats, elementColors, type BeastId } from "../data/beasts";
 import { chenxiMoney } from "../data/chenxi-story";
 import { bossTuning } from "../data/boss-tuning";
 import { encounterCaptureRate, rollCapture } from "../game/beast-capture";
+import { holdsJob } from "../game/chenxi-perks";
 import { getParty } from "../game/beast-party";
 import type {
   captureShadowGuardian,
@@ -62,7 +63,7 @@ export async function offerCapture(
   dialog.innerHTML = `<h2>發現可以收服的靈獸</h2>
     ${portrait}
     <div class="beast-capture-copy" aria-live="polite"><p>收服機率 ${Math.round(encounterCaptureRate(save, species) * 100)}%</p>
-    ${species !== "xishu" && save.chenxi.job === partyTuning.researcherJob ? "<p>研究員加成 +10%</p>" : ""}
+    ${species !== "xishu" && holdsJob(save, partyTuning.researcherJob) ? "<p>研究員加成 +10%</p>" : ""}
     <p>隊伍 ${count}/${maxParty}</p>
     ${count >= maxParty ? "<p>隊伍已滿，收服後會送到靈獸之家</p>" : ""}</div>
     <div class="beast-capture-actions"><button type="button" data-attempt autofocus>嘗試收服</button><button type="button" data-release>放過牠</button></div>`;

@@ -198,6 +198,41 @@ function unlock() {
   }
 }
 
+const commonSfx = [
+  "dice_roll",
+  "pawn_step",
+  "ui_click",
+  "dialog_open",
+  "dialog_close",
+  "gain",
+  "loss",
+  "turn",
+  "shop",
+  "card_draw",
+  "game_start",
+  "mg_hit",
+  "mg_miss",
+  "mg_clear",
+  "mg_fail",
+  "event_good",
+  "event_bad",
+] as const;
+
+export async function preloadCommonSfx() {
+  await Promise.all(
+    commonSfx.map(async (id) => {
+      try {
+        const load = effectFiles[`../audio/sfx/sfx_${id}.mp3`];
+        if (!load) return;
+        await fetch(await load());
+        if (context) await effectBuffer(id);
+      } catch {
+        // Idle audio warmup must not interrupt play.
+      }
+    }),
+  );
+}
+
 export function playEffect(id: Effect) {
   const audio = context;
   if (

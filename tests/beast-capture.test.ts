@@ -15,7 +15,7 @@ const city = () => withLead(enterChenxi(createSave(beastProfile)), testBeast());
 it.each([
   ["社會新鮮人", 0.3],
   ["研究員", 0.4],
-  ["馭獸師", 0.3],
+  ["馭獸師", 0.4],
 ] as const)("%s 的收服機率為 %s，判定採嚴格小於", (job, rate) => {
   const save = city();
   save.chenxi.job = job;
