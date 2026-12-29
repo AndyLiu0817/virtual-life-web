@@ -25,12 +25,12 @@ import {
   type Element,
 } from "../data/beasts";
 import { jobByName } from "../data/chenxi-jobs";
-import type { EffectKind } from "../data/specials";
+import { specialHitPower, type EffectKind } from "../data/specials";
 import type { Save } from "./saves";
 
 import {
   bestSelection,
-  damageCards,
+  cardActions,
   hasPlayableCard,
   dealHand,
   evaluateSelection,
@@ -240,6 +240,7 @@ export class Battle {
   readonly items;
   readonly ally;
   readonly log: string[] = [];
+  readonly cardElements = new Map<number, Element>();
   readonly healthLog = new Map<number, BattleHealth>();
   readonly modifiers = new Map<string, Modifier>();
   hp;
@@ -459,20 +460,18 @@ export class Battle {
     const {
       name,
       description,
-      power,
-      lowHpPower,
       hits = 1,
       fixedCritical,
       effects,
     } = this.special;
-    const strength = lowHpPower && before < 0.5 ? lowHpPower : power;
+    const hitPower = specialHitPower(this.special, before < 0.5);
     this.log.push(`${name}・${description}`);
     let dealt = 0;
     for (let hit = 0; hit < hits && this.targetHp; hit++)
       dealt += this.strike(
         name,
         this.hero.attack,
-        strength / hits,
+        hitPower,
         undefined,
         true,
         fixedCritical,
@@ -489,11 +488,11 @@ export class Battle {
     }
   }
 
-  private useCard(id: CardId) {
+  private useCard(id: CardId, special = false) {
     const lastPlayed = this.appliedCards.get(id);
     const firstUse = lastPlayed === undefined;
     if (persistentCards.has(id)) {
-      if (lastPlayed === this.round) return;
+      if (lastPlayed === this.round && id !== "blaze") return;
       if (
         !firstUse &&
         !["scan", "worldtree", "earthward", "thunderrush", "blaze"].includes(id)
@@ -502,11 +501,12 @@ export class Battle {
       this.appliedCards.set(id, this.round);
     }
     const card = battleCards[id];
+    if (!this.automatic) this.cardElements.set(this.log.length, card.element);
+    this.log.push(card.name);
     if (isBasicAttack(id)) {
       this.strike(card.name, this.hero.attack, tuning.basicPower, card.element);
       return;
     }
-    this.log.push(card.name);
     if (isResonance(id)) {
       this.assist();
       return;
@@ -554,7 +554,7 @@ export class Battle {
         this.setModifier(id, "break", 0.3, 3);
         break;
       case "blaze":
-        this.strike("爆燃", this.hero.attack, 3);
+        if (!special) this.strike("爆燃", this.hero.attack, 3);
         if (firstUse) this.defenseFactor *= 0.7;
         break;
       case "spring":
@@ -595,7 +595,7 @@ export class Battle {
         if (firstUse) this.attackFactor *= 1.3;
         break;
       case "judgment":
-        this.strike("天雷審判", this.hero.attack, 4);
+        if (!special) this.strike("天雷審判", this.hero.attack, 4);
         this.setModifier(id, "break", tuning.maxBreak, 3);
         break;
       case "wall":
@@ -689,9 +689,9 @@ export class Battle {
     const first =
       action.kind === "item" ||
       this.priority ||
-      (!special && ids.includes("initiative")) ||
+      ids.includes("initiative") ||
       ids.includes("thunderrush") ||
-      (!special && ids.includes("galestep")) ||
+      ids.includes("galestep") ||
       prioritySpecial ||
       this.sum("priority") > 0 ||
       this.hero.speed >= enemySpeed;
@@ -701,26 +701,26 @@ export class Battle {
         this.strike("一般攻擊", this.hero.attack, tuning.basicPower);
       } else if (selection && "cards" in selection) {
         this.spendCards(cards);
-        const effects = ids.filter(
-          (id) =>
-            id !== "charge" && (!special || battleCards[id].element === "雷"),
-        );
-        for (const id of effects.filter((id) => !damageCards.has(id)))
+        const { effects, attacks, chainStrike } = cardActions(ids, special);
+        for (const id of effects) this.useCard(id, special);
+        for (const id of attacks) {
+          if (!this.targetHp) break;
           this.useCard(id);
-        for (const id of effects.filter((id) => damageCards.has(id)))
-          this.useCard(id);
-        if (special) this.useSpecial();
+        }
+        if (special && this.targetHp) this.useSpecial();
         const { element } = selection;
-        if (selection.kind === "chain" && element) {
+        if (selection.kind === "chain" && element && this.targetHp) {
           this.chain = element;
           this.chained = true;
-          this.log.push(`靈能連鎖・${element}`);
-          this.strike(
-            `靈能連鎖・${element}`,
-            this.hero.attack,
-            tuning.chainPower,
-            element,
-          );
+          if (chainStrike) {
+            this.log.push(`靈能連鎖・${element}`);
+            this.strike(
+              `靈能連鎖・${element}`,
+              this.hero.attack,
+              tuning.chainPower,
+              element,
+            );
+          }
         }
       } else if (action.kind === "item") {
         this.items![action.id]--;

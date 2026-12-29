@@ -91,7 +91,7 @@ for (const viewport of polishViewports) {
     await card(1).click();
     await polishCapture(page, "14-card-chain");
     expect(await textLines(combo)).toEqual(["靈能連鎖・火", "再 1 張可必殺"]);
-    await expect(card(4)).toBeDisabled();
+    await expect(card(4)).toBeEnabled();
 
     // A third support card still permits the chain, but fills the selection.
     await card(6).click();

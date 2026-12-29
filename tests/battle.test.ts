@@ -1,3 +1,4 @@
+import { roundAnimation } from "../src/battle-animation";
 import { shadowEnemy } from "../src/game/chenxi-shadow";
 import { starterBattleDeck } from "../src/game/battle-deck";
 import { describe, expect, it } from "vitest";
@@ -74,7 +75,7 @@ const battleWith = (
     half,
   );
   // The effect tests script a short, already depleted collection.
-  battle.collection.splice(hand.length);
+  battle.collection.splice(0, Infinity, ...hand);
   return battle;
 };
 const cards = (battle: Battle, ...indices: number[]) =>
@@ -338,26 +339,20 @@ describe("戰鬥卡", () => {
       ] as const
     ).map((id) => ({ id, borrowed: false }));
     const select = (...indices: number[]) => evaluateSelection(hand, indices);
-    expect(select(0, 1, 3)).toMatchObject({ kind: "special", element: "火" });
+    expect(select(0, 1, 3)).toMatchObject({ kind: "chain", element: "火" });
     expect(select(2, 3)).toMatchObject({ kind: "chain", element: "木" });
     expect(select(0, 1, 4)).toMatchObject({ kind: "chain", element: "火" });
     expect(select(4, 5)).toMatchObject({ kind: "effects", element: undefined });
     expect(select(3, 4)).toMatchObject({ kind: "effects", element: undefined });
+    expect(select(0, 2)).toMatchObject({ kind: "effects" });
+    expect(select(0, 1, 2)).toMatchObject({ kind: "chain" });
     expect(select(3)).toMatchObject({ kind: "wild-alone" });
-    for (const indices of [
-      [0, 2],
-      [0, 1, 3, 4],
-      [3, 4, 5],
-      [0, 0],
-      [8],
-      [6, 4],
-      [7],
-    ])
+    for (const indices of [[0, 1, 3, 4], [0, 0], [8], [6, 4], [7]])
       expect(select(...indices)).toMatchObject({ kind: "invalid" });
     expect(select(6)).toMatchObject({ kind: "effects", element: "土" });
   });
 
-  it("自動選牌優先必殺與連鎖，遵守萬用卡與雷上限，排除逃脫和換手", () => {
+  it("自動選牌優先必殺與連鎖，遵守萬用卡上限，排除逃脫和換手", () => {
     const makeHand = (...ids: CardId[]) =>
       ids.map((id) => ({ id, borrowed: false }));
     const hand = makeHand(
@@ -370,19 +365,19 @@ describe("戰鬥卡", () => {
       "scan",
       "dodge",
     );
-    expect(bestSelection(hand)).toEqual([2, 3, 7]);
-    expect(bestSelection(hand, { combo: "停用" })).toEqual([3, 5, 7]);
+    expect(bestSelection(hand)).toEqual([3, 5, 6]);
+    expect(bestSelection(hand, { combo: "停用" })).toEqual([3, 5, 6]);
     expect(evaluateSelection(hand, [2, 3, 4])).toEqual({
       kind: "invalid",
       reason: "萬用卡最多 1 張",
     });
-    expect(evaluateSelection(hand, [3, 5, 6])).toEqual({
-      kind: "invalid",
-      reason: "雷輔助最多 2 張",
+    expect(evaluateSelection(hand, [3, 5, 6])).toMatchObject({
+      kind: "special",
+      element: "雷",
     });
     expect(
       bestSelection(makeHand("escape", "charge", "combo", "scan", "seal")),
-    ).toEqual([1, 2]);
+    ).toEqual([1, 3, 4]);
     expect(bestSelection(makeHand("escape", "power", "combo"))).toEqual([2]);
     expect(bestSelection(makeHand("escape", "firstaid"))).toEqual([1]);
     expect(bestSelection(makeHand("escape", "swap", "charge"))).toEqual([]);
@@ -570,10 +565,10 @@ describe("必殺技", () => {
     }
   });
 
-  it("三張同屬性使用對應職級，不扣 HP、不結算卡面效果，也能重放", () => {
+  it("三張同屬性使用對應職級，不扣 HP、保留暴擊，也能重放", () => {
     for (const level of [1, 2, 3] as const) {
       const battle = battleWith(
-        ["power", "berserk", "charge", ...fuel, ...fuel],
+        [...fuel, ...fuel, ...fuel],
         { job: "保全", jobLevel: level, hp: 30 },
         { attack: 0, speed: 0, hp: 4000, element: "木" },
       );
@@ -583,17 +578,17 @@ describe("必殺技", () => {
       expect(battle.special.power).toBe([3, 5, 8][level - 1]);
       for (let round = 0; round < 3; round++) {
         const fire = battle.hand.flatMap(({ id }, index) =>
-          ["power", "berserk", "critical", "charge"].includes(id)
-            ? [index]
-            : [],
+          id === "critical" ? [index] : [],
         );
         expect(cards(battle, ...fire.slice(0, 3))).toBe(true);
       }
       const hit = damage(
         battle.hero.attack,
-        battle.special.power,
+        (battle.special.power * 2) / 3,
         target.defense,
         half,
+        1,
+        1.5,
       );
       expect(
         battle.log.filter((line) => line === `${battle.special.name} −${hit}`),
@@ -603,22 +598,47 @@ describe("必殺技", () => {
       expect(battle.chained).toBe(false);
     }
     const win = battleWith(
-      ["power", "berserk", "charge"],
+      ["power", "berserk", "critical"],
       { hp: 2 },
       { hp: 5 },
     );
-    playIds(win, "power", "berserk", "charge");
+    playIds(win, "power", "berserk", "critical");
     expect(win.hp).toBe(2);
     expect(win.hurt).toBe(false);
     expect(win.collection).toEqual([]);
   });
 
+  it.each([
+    [55, 8],
+    [54, 11],
+  ])("一般戰 HP %i 時，天命逆轉套用原倍率的三分之二", (hp, power) => {
+    const battle = battleWith(fuel, { job: "預知者", jobLevel: 3, hp });
+    special(battle);
+    expect(target.hp - battle.enemyHp).toBe(
+      damage(battle.hero.attack, (power * 2) / 3, target.defense, half, 1, 1.5),
+    );
+  });
+
   it("多段分開扣防，必定後手不跳過對方行動", () => {
     const multi = battleWith(fuel, { job: "廚師", jobLevel: 2 });
     special(multi);
+    const hit = damage(
+      multi.hero.attack,
+      (multi.special.power * 2) / 3 / 2,
+      target.defense,
+      half,
+    );
+    const criticalHit = damage(
+      multi.hero.attack,
+      (multi.special.power * 2) / 3 / 2,
+      target.defense,
+      half,
+      1,
+      1.5,
+    );
     expect(multi.log.filter((line) => /^旋風快刀 −/.test(line))).toEqual([
-      "旋風快刀 −166",
-      "旋風快刀 −166",
+      `旋風快刀 −${criticalHit}`,
+      `旋風快刀 −${hit}`,
     ]);
     const priority = battleWith(
       [...fuel, "combo", "combo"],
@@ -626,7 +646,9 @@ describe("必殺技", () => {
       { speed: 999 },
     );
     special(priority);
-    expect(priority.log[0]).toContain("時間遲滯");
+    expect(priority.log.find((line) => line.includes(" −"))).toContain(
+      "時間遲滯",
+    );
     expect(priority.log.at(-1)).toContain("黑幫手下甲");
     playIds(priority, "combo");
     expect(priority.log.at(-3)).toContain("連擊 −");
@@ -741,6 +763,117 @@ describe("戰後結算與地圖技", () => {
   });
 });
 
+function heroSteps(battle: Battle) {
+  return roundAnimation(
+    battle.log,
+    (i) => battle.healthLog.get(i),
+    battle.enemy.name,
+    battle.ally ? `${battle.ally.name}・${battle.ally.skill.name}` : undefined,
+    (i) => battle.cardElements.get(i),
+  ).flatMap((step) => ("actor" in step && step.actor === "hero" ? [step] : []));
+}
+
+describe("逐張出招", () => {
+  it.each([
+    { ids: ["basic_fire", "basic_fire"], elements: ["火", "火"] },
+    {
+      ids: ["basic_fire", "basic_water", "basic_earth"],
+      elements: ["火", "水", "土"],
+    },
+    {
+      ids: ["basic_fire", "basic_fire", "basic_thunder"],
+      elements: ["火", "火", "雷"],
+    },
+  ] as const)("同名牌依序起手和扣血 $elements", ({ ids, elements }) => {
+    const battle = battleWith([...ids]);
+    expect(playIds(battle, ...ids)).toBe(true);
+    const steps = heroSteps(battle);
+    expect(steps.map((s) => s.element)).toEqual(elements);
+    let hp = target.hp;
+    for (const step of steps) {
+      expect(step.move).toBe("一般攻擊");
+      expect(step.hits).toHaveLength(1);
+      hp -= damage(battle.hero.attack, 0.5, target.defense, half);
+      expect(step.hits[0].health?.enemyHp).toBe(hp);
+    }
+    expect(battle.enemyHp).toBe(hp);
+  });
+
+  it("兩張連擊各自起手，單張多段與多段必殺共用起手", () => {
+    const combo = battleWith(["combo", "combo"]);
+    playIds(combo, "combo", "combo");
+    expect(heroSteps(combo).map((step) => step.hits.length)).toEqual([2, 2]);
+    const multi = battleWith(fuel, { job: "廚師", jobLevel: 2 });
+    special(multi);
+    expect(heroSteps(multi).map((step) => step.hits.length)).toEqual([2]);
+  });
+
+  it.each([1, 2])("第 %i 張擊倒後不再出招", (count) => {
+    const ids: CardId[] = ["basic_fire", "basic_fire", "basic_water"];
+    const battle = battleWith(ids, {}, { hp: count, defense: 999 });
+    playIds(battle, ...ids);
+    expect(battle.outcome).toBe("win");
+    expect(heroSteps(battle)).toHaveLength(count);
+    expect(battle.log.filter((line) => line === "一般攻擊")).toHaveLength(
+      count,
+    );
+    expect(battle.healthLog.size).toBe(count);
+  });
+});
+
+describe("五屬性必殺保留卡牌效果", () => {
+  function cast(ids: CardId[], speed = 0) {
+    const battle = battleWith(
+      ids,
+      { job: "保全", jobLevel: 1, hp: 10 },
+      { speed, hp: 5000, attack: 1 },
+    );
+    expect(playIds(battle, ...ids)).toBe(true);
+    expect(heroSteps(battle).map((step) => step.move)).toEqual([
+      battle.special.name,
+    ]);
+    return battle;
+  }
+  it("火的增攻、暴擊與爆燃代價生效，不加打爆燃", () => {
+    const b = cast(["power", "critical", "blaze"]);
+    expect(b.currentAttack).toBe(b.hero.attack * 2);
+    expect(b.currentDefense).toBeCloseTo(b.hero.defense * 0.7);
+    expect(b.enemyHp).toBe(
+      5000 - damage(b.hero.attack, (b.special.power * 2) / 3, 10, half, 1, 3),
+    );
+  });
+  it("水的回血、潮盾與閃避生效", () => {
+    const b = cast(["spring", "tideguard", "fullmoon"]);
+    expect(b.hp).toBe(
+      10 + Math.ceil(b.hero.hp * 0.15) + Math.ceil(b.hero.hp * 0.6),
+    );
+    expect(b.currentDefense).toBeCloseTo(b.hero.defense * 1.5);
+    expect(b.log.at(-1)).toBe("閃避成功");
+  });
+  it.each(["initiative", "galestep"] as const)(
+    "木的 %s 搶先、減速，連擊不另出招",
+    (id) => {
+      const b = cast([id, "vines", "combo"], 999);
+      expect(b.log[0]).toBe(id === "initiative" ? "先手" : "疾風步");
+      expect(b.modifiers.get("vines:slow")?.amount).toBe(0.3);
+      if (id === "galestep") expect(b.log.at(-1)).toBe("閃避成功");
+    },
+  );
+  it("土的三種防禦效果疊加", () => {
+    const b = cast(["rockskin", "earthward", "wall"]);
+    expect(b.currentDefense).toBeCloseTo(b.hero.defense * 1.3 * 2.5 * 2);
+    expect(b.log.at(-1)).toBe("閃避成功");
+  });
+  it("雷的先攻、增攻、減速與審判破防套用至當次必殺", () => {
+    const b = cast(["thunderrush", "paralyze", "judgment"], 999);
+    expect(b.log[0]).toBe("雷鳴加速");
+    expect(b.modifiers.get("paralyze:slow")?.amount).toBe(0.3);
+    expect(b.enemyHp).toBe(
+      5000 - damage(b.hero.attack, (b.special.power * 2) / 3, 4, half, 1, 1.3),
+    );
+  });
+});
+
 describe("影的雙目標對決", () => {
   it("靈獸護駕，倒下後由影親自還擊，擊敗影才獲勝", () => {
     const enemy = shadowEnemy(city);
@@ -764,6 +897,22 @@ describe("影的雙目標對決", () => {
     cards(battle);
     expect(battle.ownerHp).toBe(0);
     expect(battle.outcome).toBe("win");
+  });
+
+  it("逐張攻擊在靈獸倒下後繼續命中影", () => {
+    const enemy = shadowEnemy(city);
+    const battle = battleWith(
+      ["basic_fire", "basic_water"],
+      {},
+      { ...enemy, hp: 1, speed: 1, owner: { ...enemy.owner!, hp: 100 } },
+    );
+    playIds(battle, "basic_fire", "basic_water");
+    expect(battle.enemyHp).toBe(0);
+    expect(battle.log).toContain("影的靈獸倒下了！接下來直面影本人！");
+    expect(battle.ownerHp).toBe(
+      100 - damage(battle.hero.attack, 0.5, enemy.owner!.defense, half),
+    );
+    expect(battle.outcome).toBeUndefined();
   });
 
   it("連擊第一段擊倒靈獸，第二段立即命中影，分段記錄血量", () => {

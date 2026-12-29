@@ -25,7 +25,7 @@ export async function showBattleCardBox(
   dialog.setAttribute("aria-labelledby", "battle-card-box-title");
   dialog.innerHTML = `
     <h2 id="battle-card-box-title">戰鬥卡匣</h2>
-    <p>不足 30 張的部分，戰鬥開始時會自動補上各屬性的一般攻擊。</p>
+    <p>開戰時依火、水、木、土、雷的順序補入一般攻擊卡，每種屬性最多 1 張，卡組上限 30 張。</p>
     <div class="battle-box-columns">
       <section aria-labelledby="battle-box-deck"><h3 id="battle-box-deck"></h3><ul data-box-list="hand"></ul></section>
       <section aria-labelledby="battle-box-stored"><h3 id="battle-box-stored"></h3><ul data-box-list="cardBox"></ul></section>

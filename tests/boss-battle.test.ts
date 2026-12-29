@@ -94,11 +94,38 @@ it("傷害沿用相剋與 ±10% 浮動，傳說中性", () => {
   }
 });
 
+it.each([
+  [1, 8],
+  [0.4, 11],
+])("魔王戰血量比例 %f 時，天命逆轉套用原倍率的三分之二", (health, power) => {
+  const save = bossFixture();
+  save.chenxi.job = "預知者";
+  save.chenxi.jobLevel = 3;
+  save.chenxi.hand = ["power", "berserk", "critical"];
+  const battle = new BossBattle(save, () => 0.5, 42);
+  battle.collection.splice(save.chenxi.hand.length);
+  battle.state.hp.ours = Math.floor(battle.ally.hp * health);
+  battle.state.hp.enemy.lieleng = 1000;
+  expect(use(battle, "power", "berserk", "critical")).toBe(true);
+  expect(1000 - battle.state.hp.enemy.lieleng).toBe(
+    damage(
+      battle.ally.attack,
+      (power * 2) / 3,
+      hunter.lieleng.defense,
+      () => 0.5,
+      1,
+      (1 + bossDamageBonus(save)) * 2 * 1.5 * 1.5,
+    ),
+  );
+});
+
 it("血條只顯示合計，手下恰好一半，必殺不溢出", () => {
   const battle = setup(
     ["power", "berserk", "critical", "firstaid", "allheal", "drain"],
     30,
   );
+  // 確保兩次必殺都能造成超過手下剩餘 HP 的傷害。
+  battle.ally.attack = 100;
   const max = battle.enemyHp;
   expect(hunter.lieleng.hp + hunter.zhangmu.hp).toBe(hunter.body.hp);
   expect(battle.enemyMax).toEqual({ lieleng: 84, zhangmu: 110, body: 194 });
@@ -145,7 +172,7 @@ it("屬性技冷卻一回，靈能共鳴不改冷卻且可正常使用", () => {
   expect(battle.state.cooldown).toBe(0);
 });
 
-it("木連鎖和木必殺只有前者受弱點加成，萬用卡可湊合", () => {
+it("木連鎖和木必殺只有前者受弱點加成，萬用卡可湊連鎖", () => {
   const chain = (weakness: number) => {
     const battle = setup(["initiative", "charge"], 8, "qinglv", weakness);
     battle.state.hp.enemy.lieleng = 1000;
@@ -154,10 +181,14 @@ it("木連鎖和木必殺只有前者受弱點加成，萬用卡可湊合", () =
     return 1000 - battle.state.hp.enemy.lieleng;
   };
   expect(chain(1)).toBeGreaterThan(chain(0));
-  const special = setup(["initiative", "combo", "charge"], 8, "qinglv", 1);
+  const special = setup(["initiative", "combo", "galestep"], 8, "qinglv", 1);
   special.state.hp.enemy.lieleng = 1000;
-  expect(use(special, "initiative", "combo", "charge")).toBe(true);
-  expect(special.log).toEqual([expect.stringMatching(/^拚命三郎/)]);
+  expect(use(special, "initiative", "combo", "galestep")).toBe(true);
+  expect(special.log).toEqual([
+    "先手",
+    "疾風步",
+    expect.stringMatching(/^拚命三郎/),
+  ]);
 });
 
 it("封印可維持兩次敵方行動；本體降防只在第三個弱點露出後生效", () => {
@@ -271,7 +302,7 @@ it("只發卡組和一般攻擊，續戰不返還已消耗的卡", () => {
   const original = bossFixture(14);
   original.chenxi.hand = ["power"];
   const battle = new BossBattle(original, () => 0.5, 14);
-  expect(battle.hand).toHaveLength(8);
+  expect(battle.hand).toHaveLength(6);
   expect(
     battle.hand.every(
       ({ id, borrowed }) => !borrowed && (id === "power" || isBasicAttack(id)),
@@ -285,10 +316,10 @@ it("只發卡組和一般攻擊，續戰不返還已消耗的卡", () => {
   const copy = new BossBattle(importSave(exportSave(save)), () => 0.5);
   expect(copy.state).toMatchObject(battle.state);
   expect(copy.hand).toEqual(battle.hand);
-  expect(copy.collection).toHaveLength(29);
+  expect(copy.collection).toHaveLength(5);
   const next = copy.hand.findIndex(({ id }) => isBasicAttack(id));
   expect(copy.submitCards([next])).toBe(true);
-  expect(copy.collection).toHaveLength(28);
+  expect(copy.collection).toHaveLength(4);
 });
 
 it.each([0, 1, 2, 3, 4, 5, 6])("玩家持有 %s 個街區及靈獸格的羈絆", (count) => {
@@ -425,4 +456,52 @@ it("三隻單型靈獸保持原招式與指定數值，曦樞可升級而不進�
   expect(beastStats("xishu", 30).hp).toBeGreaterThan(
     beastStats("xishu", bossTuning.legendary.level).hp,
   );
+});
+
+it.each([
+  {
+    ids: ["power", "critical", "blaze"],
+    effects: ["power:boost", "critical:boost", "blaze:defense"],
+  },
+  {
+    ids: ["fullmoon", "tideguard", "drain"],
+    effects: ["fullmoon:dodge", "tideguard:defense", "drain:drain"],
+  },
+  {
+    ids: ["initiative", "galestep", "combo"],
+    effects: ["initiative:priority", "galestep:priority", "galestep:dodge"],
+  },
+  {
+    ids: ["wall", "rockskin", "earthward"],
+    effects: ["wall:defense", "rockskin:defense", "earthward:dodge"],
+  },
+  {
+    ids: ["thunderrush", "paralyze", "judgment"],
+    effects: ["thunderrush:priority", "paralyze:slow", "judgment:break"],
+  },
+] as const)("魔王戰 $ids 只出一次必殺並套用效果", ({ ids, effects }) => {
+  const b = setup([...ids]);
+  b.state.hp.enemy.lieleng = 5000;
+  b.state.hp.ours = 1;
+  expect(use(b, ...ids)).toBe(true);
+  expect(b.attacks.map((move) => move.skill)).toEqual([b.special.name]);
+  for (const effect of effects)
+    expect(b.state.effects[effect]?.amount).toBeTruthy();
+  if (ids[0] === "fullmoon") expect(b.state.hp.ours).toBeGreaterThan(1);
+});
+
+it("魔王戰共鳴合擊與必殺各一次，打倒手下後不追打下一個目標", () => {
+  const special = setup(["power", "resonance_fire", "spark"]);
+  special.state.hp.enemy.lieleng = 5000;
+  use(special, "power", "resonance_fire", "spark");
+  expect(special.attacks.map((move) => move.skill)).toEqual([
+    special.ally.skill.name,
+    special.special.name,
+  ]);
+  const battle = setup(["spark", "blaze", "judgment"]);
+  battle.state.hp.enemy.lieleng = 1;
+  use(battle, "spark", "blaze", "judgment");
+  expect(battle.attacks.map((move) => move.skill)).toEqual(["星火"]);
+  expect(battle.active).toBe("zhangmu");
+  expect(battle.state.hp.enemy.zhangmu).toBe(battle.enemyMax.zhangmu);
 });

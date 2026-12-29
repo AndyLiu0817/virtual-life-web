@@ -1,4 +1,4 @@
-import { beasts } from "./data/beasts";
+import { beasts, type Element } from "./data/beasts";
 import type { BattleHealth } from "./game/battle";
 import art from "../art/battle-anim/process_info.json";
 import bounds from "./battle-frame-bounds.json";
@@ -97,6 +97,8 @@ type Attack = {
   hits: Impact[];
   reflected?: Impact;
   skill?: string;
+  move?: string;
+  element?: Element;
 };
 const beastSkills = new Set(
   Object.values(beasts).flatMap(({ basic, skill }) => [basic.name, skill.name]),
@@ -108,9 +110,10 @@ export function roundAnimation(
   healthAt: (index: number) => BattleHealth | undefined,
   enemy: string,
   assist?: string,
+  cardElementAt?: (index: number) => Element | undefined,
 ) {
   const steps: (Attack | Recovery)[] = [];
-  let previousLabel = "";
+  let multiHit: Attack | undefined;
   for (const [index, text] of log.entries()) {
     const health = healthAt(index);
     const match = /^(.*?) (−\d+)(?:・.*)?$/.exec(text);
@@ -129,27 +132,35 @@ export function roundAnimation(
           : label.replace(/・共鳴 ×[\d.]+$/, "") === assist
             ? "ally"
             : "hero";
-        // Consecutive damage lines for a combo or special share a windup.
-        // Card headers break the group, and every beast assist is its own attack.
+        if (actor === "hero" && multiHit?.move === label) {
+          multiHit.hits.push(impact);
+          continue;
+        }
+        const skill = actor === "hero" ? undefined : label.split("・")[1];
+        const attack: Attack = {
+          actor,
+          hits: [impact],
+          ...(actor === "hero"
+            ? { move: label, element: cardElementAt?.(index - 1) }
+            : {}),
+          ...(skill && beastSkills.has(skill) ? { skill } : {}),
+        };
+        steps.push(attack);
+        // Only a combo header or a special's name・description opens a multi-hit action.
+        const header = log[index - 1];
         if (
           actor === "hero" &&
-          last?.actor === actor &&
-          label === previousLabel
+          ((label === "連擊" && header === label) ||
+            header?.startsWith(label + "・"))
         ) {
-          last.hits.push(impact);
-        } else {
-          const skill = actor === "hero" ? undefined : label.split("・")[1];
-          steps.push({
-            actor,
-            hits: [impact],
-            ...(skill && beastSkills.has(skill) ? { skill } : {}),
-          });
+          multiHit = attack;
+          continue;
         }
       }
     } else if (health) {
       steps.push({ text, health });
     }
-    previousLabel = match?.[1] ?? "";
+    multiHit = undefined;
   }
   return steps;
 }

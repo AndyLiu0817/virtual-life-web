@@ -379,17 +379,19 @@ function renderBattle(
       });
       const blockedReason =
         indices.length && selection.kind !== "wild-alone"
-          ? cardReasons
-              .find(
-                (reason, index) =>
-                  reason && !normalCardRestrictions[hand[index].id],
-              )
-              ?.replace(/^已選(.)屬性，不能混搭$/, "$1屬性不可混搭")
+          ? cardReasons.find(
+              (reason, index) =>
+                reason && !normalCardRestrictions[hand[index].id],
+            )
           : undefined;
       const comboDetail = specialReady
         ? special.description
         : twoCardChain
-          ? "再 1 張可必殺"
+          ? selection.cards.every(
+              ({ id }) => battleCards[id].element === element,
+            )
+            ? "再 1 張可必殺"
+            : "已達成連鎖"
           : indices.length
             ? ""
             : "選 1～3 張卡";
@@ -423,7 +425,7 @@ function renderBattle(
           </div>
           <div class="battle-spotlight" aria-live="polite">
             ${appeared && !showResult ? `<h2 class="battle-outcome">${outcomes[outcome]}</h2>` : ""}
-            ${cues.length ? `<div class="battle-cue">${cues.map(({ className, text }) => `<span class="${className}">${text}</span>`).join("")}</div>` : ""}
+            ${!animating && cues.length ? `<div class="battle-cue">${cues.map(({ className, text }) => `<span class="${className}">${text}</span>`).join("")}</div>` : ""}
           </div>
           ${
             showResult && result && outcome
@@ -499,6 +501,7 @@ function renderBattle(
         (index) => battle.healthLog.get(start + index),
         battle.enemy.name,
         ally ? `${ally.name}・${ally.skill.name}` : undefined,
+        (index) => battle.cardElements.get(start + index),
       );
       if (!steps.length) {
         finishRound(focus);
@@ -559,7 +562,9 @@ function renderBattle(
         showNumber(actor, hit);
         if (hit.health) updateHealth(hit.health);
       };
+      const spotlight = dialog.querySelector<HTMLElement>(".battle-spotlight")!;
       const reset = () => {
+        spotlight.replaceChildren();
         fx?.clear();
         fx = undefined;
         for (const actor of Object.values(actors)) {
@@ -601,15 +606,22 @@ function renderBattle(
         }
         const { actor, hits, reflected } = step;
         const target = actor === "opponent" ? "hero" : "opponent";
-        const special =
-          actor === "hero" &&
-          hits.some(({ text }) => text.startsWith(`${battle.special.name} −`));
-        const elemental =
-          actor === "hero" &&
-          (special || hits.some(({ text }) => text.startsWith("靈能連鎖・")));
+        const special = step.move === battle.special.name;
+        const element = step.element ?? (step.move ? glow : undefined);
+        if (step.move) {
+          const cue = document.createElement("div");
+          cue.className = "battle-cue";
+          const label = document.createElement("span");
+          if (special) label.className = "battle-special-cue";
+          else if (step.move.startsWith("靈能連鎖・"))
+            label.className = "battle-chain";
+          label.textContent = step.move;
+          cue.append(label);
+          spotlight.replaceChildren(cue);
+        }
         pose(actor, "charge");
-        if (glow && elemental) {
-          actors.hero.style.setProperty("--element", color(glow));
+        if (element) {
+          actors.hero.style.setProperty("--element", color(element));
           actors.hero.dataset.glow = "";
         }
         if (special && glow && !reduced)
@@ -655,12 +667,12 @@ function renderBattle(
           impact(target, hit);
           if (index === 0) {
             fx?.strike();
-            if (glow && elemental) {
+            if (element) {
               if (special && reduced)
                 trackEffect(
-                  playSpecialEffect(actors.hero, actors.opponent, glow),
+                  playSpecialEffect(actors.hero, actors.opponent, element),
                 );
-              trackEffect(playElementHit(actors[target], glow));
+              trackEffect(playElementHit(actors[target], element));
             }
           }
           await pause((reflected ? 210 : 270) / hits.length);
