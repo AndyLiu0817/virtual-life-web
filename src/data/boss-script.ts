@@ -1,6 +1,8 @@
 import { lines, type Scene } from "./chenxi-story-script";
+import { bossChainIntro } from "./chenxi-quest-script";
 
 export const bossLines = {
+  introChain: bossChainIntro,
   introCommon: lines(`
 旁白：風先停了。街上的聲音一個一個不見。
 旁白：像有人把這座城市的音量，往下轉了一格。

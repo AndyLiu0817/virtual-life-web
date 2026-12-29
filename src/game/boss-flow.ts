@@ -7,7 +7,8 @@ import { bossTuning } from "../data/boss-tuning";
 import { chenxiBoard } from "../data/chenxi-board";
 import type { BossBattle } from "./boss-battle";
 import { bossDefaults, resultDefaults } from "./boss-schema";
-import { canRollChenxi, enterChenxi, progress } from "./chenxi";
+import { canRollChenxi, enterChenxi } from "./chenxi";
+import { progressMet } from "./chenxi-progress";
 import { holdsJob } from "./chenxi-perks";
 import {
   applyNgPlus,
@@ -28,11 +29,7 @@ export function withBoss(
 }
 
 export function announceBoss(save: Save) {
-  if (
-    save.chenxi.boss.phase !== "locked" ||
-    !progress(save).every(({ value, target }) => value >= target)
-  )
-    return save;
+  if (save.chenxi.boss.phase !== "locked" || !progressMet(save)) return save;
   return withBoss(
     { ...save, chenxi: { ...save.chenxi, conditionsAnnounced: true } },
     { phase: "ready" },

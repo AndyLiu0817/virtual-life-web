@@ -3,6 +3,7 @@ import { chenxiStory } from "../../src/data/chenxi-story";
 import { dreams } from "../../src/data/chenxi-story-script";
 import { expandScript, scriptVars } from "../../src/game/chenxi-story";
 import { jump, load, ready, script, skip } from "./chenxi-story-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 import { scriptBackground } from "./father-clue-fixtures";
 
 const desktop = { width: 1280, height: 800 };
@@ -141,6 +142,7 @@ for (const viewport of [desktop, phone, { width: 360, height: 780 }]) {
           }
           await next.click();
           await expect(script(page)).toHaveCount(0);
+          await dismissQuestBoard(page);
         }
       });
     }
@@ -234,5 +236,6 @@ test("直接移除對話框後會清除方向監聽並結束播放", async ({ pa
     "data-orientation-listener",
     "removeEventListener",
   );
+  await dismissQuestBoard(page);
   await expect(page.locator("#roll")).toBeEnabled();
 });

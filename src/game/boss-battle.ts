@@ -35,6 +35,7 @@ import type { BossBattleSnapshot } from "./boss-schema";
 import { equippedBeastStats } from "./chenxi-gear";
 import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
+import { questTuning } from "../data/chenxi-quests";
 
 const { cards, skillEffects } = bossTuning;
 export type BeastAction = "basic" | "skill";
@@ -121,11 +122,14 @@ export class BossBattle {
       level,
     });
     const bond = 1 + bondBonus(save);
+    const charm = save.chenxi.quests?.fatherCharm
+      ? questTuning.fatherCharmHp
+      : 0;
     this.ally = {
       ...base,
       species,
       rank: beastRank(level, species),
-      hp: Math.round(base.hp * bond),
+      hp: Math.round(base.hp * bond * (1 + charm)),
       attack: base.attack * bond,
       defense: base.defense * bond,
       speed: base.speed * bond,

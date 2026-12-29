@@ -12,9 +12,13 @@ import { jobArt } from "./chenxi-job-art";
 import { chenxiMoney } from "./data/chenxi-story";
 import { heroMaxHp } from "./game/chenxi-gear";
 import { jobByName } from "./data/chenxi-jobs";
+import {
+  progress as chenxiProgress,
+  progressLabel,
+} from "./game/chenxi-progress";
+import { activeQuestLines } from "./game/chenxi-quests";
 import { chenxiTurnLimit } from "./game/chenxi-ngplus";
 import { ngPlusHudNote } from "./chenxi-plus-view";
-import { progress as chenxiProgress } from "./game/chenxi";
 import { shadowIntent } from "./game/chenxi-rival";
 import { isBoardStage } from "./data/school-board";
 import { playEffect } from "./audio";
@@ -102,7 +106,7 @@ export const boardHudMarkup = (
       <button class="hud-collapse" type="button" aria-controls="board-status" aria-expanded="true"><span class="hud-clay">收合</span></button>
     </div>
     <span class="hud-major" hidden></span>
-    ${city ? '<div class="chenxi-hud-details"><p class="chenxi-progress"></p><p class="chenxi-shadow-intent" hidden></p><p class="hud-ngplus" hidden></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div></div>' : ""}
+    ${city ? '<div class="chenxi-hud-details"><p class="chenxi-progress"></p><p class="chenxi-quests" hidden></p><p class="chenxi-shadow-intent" hidden></p><p class="hud-ngplus" hidden></p><div class="chenxi-hud-battle"><span id="chenxi-hp"></span><button type="button" id="battle-hand">戰鬥卡 0</button></div></div>' : ""}
   </div>
   <div class="hud-bottom">
     ${hudFrame("mobile")}
@@ -131,7 +135,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p><span id="map-player-status" hidden></span>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="peek-hand" type="button" hidden>查看對手手牌</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="chenxi-shadow-dossier" type="button" hidden>影的檔案</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-quests" type="button">委託</button><button class="hud-clay" id="peek-hand" type="button" hidden>查看對手手牌</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="chenxi-shadow-dossier" type="button" hidden>影的檔案</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -165,6 +169,8 @@ export const boardHudMarkup = (
                 ["shadow-rich", "影：現金 ＋100,000"],
                 ["boss-start", "魔王：直接登場"],
                 ["boss-ready", "魔王：條件全達成"],
+                ["quest-board", "委託：打開看板"],
+                ["quest-chain", "委託：完成父親任務鏈"],
                 ["boss-retreat", "魔王：設為已撤退（3 回後再來）"],
                 ["boss-turn", "魔王：快轉到第 59 回"],
                 ["boss-weak0", "魔王：弱點設為 0"],
@@ -487,13 +493,19 @@ export function boardHud(
         `戰鬥卡 ${save.chenxi.hand.length}（卡匣 ${save.chenxi.cardBox.length}）`;
       const line = root.querySelector<HTMLElement>(".chenxi-progress")!;
       line.textContent = [
-        ...chenxiProgress(save).map(
-          ({ label, value, target }) => `${label} ${value}／${target}`,
+        ...chenxiProgress(save).map((condition) =>
+          progressLabel(condition, save),
         ),
         ...(save.chenxi.debt
           ? [`負債 ${save.chenxi.debt.toLocaleString("zh-TW")} 元`]
           : []),
       ].join("　");
+      const quests = root.querySelector<HTMLElement>(".chenxi-quests")!;
+      const questLines = activeQuestLines(save);
+      quests.hidden = !questLines.length;
+      quests.textContent = questLines.length
+        ? `委託　${questLines.join("　")}`
+        : "";
     }
     avatars.forEach((element) => {
       const hero = element.querySelector<HTMLImageElement>(".hud-hero")!;

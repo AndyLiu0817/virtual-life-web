@@ -31,6 +31,7 @@ import { entranceSubjects, majorIds } from "../data/majors";
 
 import { storySchema, storyDefaults } from "./chenxi-story-schema";
 import { shadowSchema, shadowDefaults } from "./chenxi-shadow-schema";
+import { questSchema, questDefaults } from "./chenxi-quest-schema";
 import { ngPlusSchema } from "./chenxi-plus-schema";
 import { chenxiTurnLimit } from "./chenxi-ngplus";
 
@@ -285,6 +286,7 @@ const saveFields = z.object({
       result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),
       stocks: stocksSchema.default(() => stockDefaults()),
+      quests: questSchema.default(() => questDefaults()),
     })
     .prefault({})
     .transform((chenxi) => ({

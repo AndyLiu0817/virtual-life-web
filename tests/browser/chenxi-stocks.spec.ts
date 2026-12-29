@@ -1,4 +1,5 @@
 import { experiencedCity } from "./tutorial-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 import { testBeast } from "../beast-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { stocks } from "../../src/data/chenxi-stocks";
@@ -300,6 +301,7 @@ for (const viewport of [
       );
       await capture(page, "news");
       await button(page, "確定").click();
+      await dismissQuestBoard(page);
       await expect(roll(page)).toBeEnabled();
       expect((await saved(page)).chenxi.stocks.market.chenguang).toMatchObject({
         price: 108,

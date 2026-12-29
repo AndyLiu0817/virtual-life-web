@@ -143,7 +143,8 @@ import {
   metroRideBlock,
   onRivalPaid,
   paySalary,
-  progress,
+  salary,
+  promotion,
   propertyCost,
   rideMetro,
   rivalOwner,
@@ -169,6 +170,17 @@ import "./chenxi-view.css";
 import { chenxiTileHandlers } from "./chenxi-tiles/registry";
 import { spouseSalary } from "./game/chenxi-love";
 import { chenxiMoney } from "./data/chenxi-story";
+import { progress, progressGap } from "./game/chenxi-progress";
+import { evaluateQuests, withQuests } from "./game/chenxi-quests";
+import { fatherChainIds } from "./data/chenxi-quests";
+import { fatherChainScenes } from "./data/chenxi-quest-script";
+import {
+  offerQuestsAfterTile,
+  playQuestScenes,
+  showQuestBoard,
+} from "./chenxi-tiles/quest-board";
+import { playScript } from "./chenxi-tiles/script-player";
+import { scriptVars } from "./game/chenxi-story";
 
 interface CityControls {
   app: HTMLElement;
@@ -237,9 +249,29 @@ export function bindChenxiTurns(
     openCardBox;
   app.querySelector<HTMLButtonElement>("#chenxi-beast")!.onclick = () =>
     void run(() => showBeastMenu(app, getSave, commit), false);
+  const questNotices: {
+    title: string;
+    detail: string;
+    clueScenes?: ReturnType<
+      typeof evaluateQuests
+    >["notices"][number]["clueScenes"];
+  }[] = [];
   function commit(save: Save) {
-    update(save);
+    const evaluated = evaluateQuests(save);
+    questNotices.push(...evaluated.notices);
+    update(evaluated.save);
     persist(false);
+  }
+  async function flushQuestNotices() {
+    while (questNotices.length) {
+      const notice = questNotices.shift()!;
+      await prompt(notice.title, notice.detail);
+      if (notice.clueScenes?.scenes.length)
+        for (const scene of notice.clueScenes.scenes)
+          await playScript(app, scene, scriptVars(getSave()));
+      if (notice.title === "父親線索・任務鏈完成")
+        await playQuestScenes(app, getSave(), [fatherChainScenes.complete]);
+    }
   }
 
   async function explain(flag: keyof typeof cityTutorial) {
@@ -281,6 +313,11 @@ export function bindChenxiTurns(
   };
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
+  app.querySelector<HTMLButtonElement>("#chenxi-quests")!.onclick = () =>
+    void run(async () => {
+      await showQuestBoard(app, getSave, commit, prompt);
+      await flushQuestNotices();
+    }, false);
   app.querySelector<HTMLButtonElement>("#chenxi-stocks")!.onclick = () =>
     void run(async () => {
       if (getSave().chenxi.story.awakened) await explain("cityStock");
@@ -853,10 +890,14 @@ export function bindChenxiTurns(
         lock: controls.lock,
         money,
       });
+      if (kind === "event" || kind === "story")
+        await offerQuestsAfterTile(app, getSave, commit, prompt);
+      await flushQuestNotices();
       return;
     }
     const stub = stubNotice(tile);
     if (stub) await prompt(stub);
+    await flushQuestNotices();
   }
 
   async function checkProgress() {
@@ -874,12 +915,7 @@ export function bindChenxiTurns(
     )
       await prompt(
         `剩下 ${remaining} 回`,
-        conditions
-          .map(
-            ({ label, value, target }) =>
-              `${label}${value >= target ? "已達成" : `還差 ${target - value}`}`,
-          )
-          .join("、"),
+        conditions.map(progressGap).join("、"),
       );
   }
 
@@ -939,21 +975,28 @@ export function bindChenxiTurns(
         }
       }
       await work();
+      if (!endsTurn) await flushQuestNotices();
       const salary = endsTurn ? spouseSalary(getSave()) : 0;
       if (endsTurn) {
         const save = getSave();
         const finished = finishChenxiTurn(save);
-        update({
-          ...finished,
-          deity: save.deity === previousDeity ? nextDeity(save) : save.deity,
-          turnaroundTurns: Math.max(0, save.turnaroundTurns - 1),
-        });
+        const ticked = evaluateQuests(
+          {
+            ...finished,
+            deity: save.deity === previousDeity ? nextDeity(save) : save.deity,
+            turnaroundTurns: Math.max(0, save.turnaroundTurns - 1),
+          },
+          { deadlines: true },
+        );
+        questNotices.push(...ticked.notices);
+        update(ticked.save);
         playEffect("turn");
       }
       persist(options.showNotice ?? !startCardNotice);
       if (salary) await prompt(`配偶薪水 ＋${chenxiMoney(salary)}`);
       if (endsTurn) {
         if (!options.preview) await afterTurn();
+        await flushQuestNotices();
         await checkProgress();
         await boss.atTurnStart();
       }
@@ -1358,7 +1401,14 @@ export function bindChenxiTurns(
               districts,
               clues: 3,
               jobLevel: 2,
+              quests: {
+                ...save.chenxi.quests,
+                completed: save.chenxi.quests.completed.length
+                  ? save.chenxi.quests.completed
+                  : ["occupy-west"],
+              },
             },
+            cash: Math.max(save.cash, save.chenxi.shadow.cash + 50000),
           });
           await checkProgress();
           await boss.atTurnStart();
@@ -1424,6 +1474,31 @@ export function bindChenxiTurns(
           false,
           { showNotice: false },
         ),
+      "quest-board": () =>
+        debugBoss(async () => {
+          await showQuestBoard(app, getSave, commit, prompt);
+          await flushQuestNotices();
+        }),
+      "quest-chain": () =>
+        debugBoss(async () => {
+          const save = getSave();
+          commit(
+            withQuests(save, {
+              completed: [
+                ...new Set([
+                  ...save.chenxi.quests.completed,
+                  ...fatherChainIds,
+                ]),
+              ],
+              chainComplete: true,
+              fatherCharm: true,
+              active: save.chenxi.quests.active.filter(
+                (quest) => !fatherChainIds.includes(quest.id),
+              ),
+            }),
+          );
+          await flushQuestNotices();
+        }),
       "shadow-rich": () =>
         run(
           async () => {

@@ -5,6 +5,7 @@ import { gearStock } from "../../src/game/chenxi-shop";
 import { createSave, type Save } from "../../src/game/saves";
 
 import { clueCgRequests } from "./father-clue-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 
 const slot = "virtual-life-web:v3:slot:0";
 const base = experiencedCity({
@@ -276,11 +277,13 @@ for (const viewport of [
           if (!missing) await capture(dialog, "01-caibo");
 
           await skip.click();
+          await dismissQuestBoard(page);
           await expect(dialog).toHaveAttribute("data-scene", "visit");
           await next.click();
           await checkPortrait("老林", "laolin", "長大了。眉眼像你爸");
           if (!missing) await capture(dialog, "02-laolin");
           await skip.click();
+          await dismissQuestBoard(page);
           await expect
             .poll(() =>
               page.evaluate(
@@ -322,6 +325,7 @@ for (const viewport of [
             );
           }
           await skip.click();
+          await dismissQuestBoard(page);
           await expect(dialog).toHaveCount(0);
           expect(errors).toEqual([]);
         },

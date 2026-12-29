@@ -13,6 +13,7 @@ import {
 import { pickCityMinigame } from "../../game/chenxi-city-minigames/core";
 import { playCommute } from "../commute-view";
 import type { ChenxiTileContext, ChenxiTileHandler } from "../registry";
+import { recordMinigameTier } from "../../game/chenxi-quests";
 import type { Save } from "../../game/saves";
 
 export const chenxiMinigames = cityMinigameIds;
@@ -38,9 +39,10 @@ export async function playCityGame(
     const current = getSave();
     const { save, cash, fitness, card } = settleCommute(current, tier, random);
     const plus = applyMinigamePlus(opening, save, tier, stake);
+    const recorded = recordMinigameTier(plus.save, tier);
     commit({
-      ...plus.save,
-      chenxi: { ...plus.save.chenxi, lastGame: id },
+      ...recorded,
+      chenxi: { ...recorded.chenxi, lastGame: id },
     });
     const rewards = [];
     const totalCash = plus.save.cash - opening.cash;

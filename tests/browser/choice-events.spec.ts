@@ -9,6 +9,7 @@ import {
   savedBatch4ab,
 } from "./batch4ab-fixtures";
 import { insuredAmount } from "../../src/game/map-card-state";
+import { dismissQuestBoard } from "./polish-fixtures";
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -144,6 +145,7 @@ for (const viewport of [
           );
           await expect(result).toContainText("人生經驗 ＋5");
           await result.getByRole("button", { name: "確定" }).click();
+          await dismissQuestBoard(page);
           await expect(roll).toBeEnabled();
           expect(await savedBatch4ab(page)).toMatchObject({
             experience: initial.experience + 5,

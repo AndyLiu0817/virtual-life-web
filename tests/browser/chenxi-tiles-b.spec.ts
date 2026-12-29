@@ -17,6 +17,7 @@ import { story } from "../../src/game/main-story";
 import { createSave, type Save } from "../../src/game/saves";
 
 import { expectFatherClueCg } from "./father-clue-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 
 const key = "virtual-life-web:v3:slot:0";
 const city = experiencedCity({
@@ -49,8 +50,10 @@ const dating = {
   affection: chenxiLove.proposeAffection,
 };
 const script = (page: Page) => page.locator(".chenxi-script");
-const skipScript = (page: Page) =>
-  script(page).getByRole("button", { name: "跳過", exact: true }).click();
+const skipScript = async (page: Page) => {
+  await script(page).getByRole("button", { name: "跳過", exact: true }).click();
+  await dismissQuestBoard(page);
+};
 const love = (page: Page) => page.locator(".love-dialog[open]");
 const game = (page: Page) => page.locator(".chenxi-commute");
 const confirm = (page: Page) =>
@@ -79,6 +82,7 @@ async function saved(page: Page): Promise<Save> {
 }
 
 async function jump(page: Page, tile: number) {
+  await dismissQuestBoard(page);
   await expect(page.locator("#roll")).toBeEnabled();
   await page.evaluate((tile) => {
     const debug = window as unknown as {

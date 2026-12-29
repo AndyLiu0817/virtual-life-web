@@ -1,4 +1,5 @@
 import { experiencedCity } from "./tutorial-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 import { withLead } from "../beast-fixtures";
 import reviewedSkillEffects from "../fixtures/beast-skill-effects.json" with { type: "json" };
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -831,6 +832,7 @@ for (const viewport of [
       async function advanceLifeEvent() {
         await grantLifeEventLevel(page);
         await button(page.locator(".event-dialog[open]"), "確定").click();
+        await dismissQuestBoard(page);
       }
       await advanceLifeEvent();
       await expect(level).toContainText("爍芯 升到 Lv8");
@@ -843,6 +845,7 @@ for (const viewport of [
         .poll(async () => (await saved(page)).chenxi.beast)
         .toMatchObject({ level: 8, xp: 13 });
       await button(level, "確定").click();
+      await dismissQuestBoard(page);
       await expect(roll(page)).toBeEnabled();
 
       await page.emulateMedia({ reducedMotion: "reduce" });

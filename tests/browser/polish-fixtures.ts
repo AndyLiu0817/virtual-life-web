@@ -109,6 +109,21 @@ export async function noHorizontalOverflow(dialog: Locator) {
     .toBeLessThanOrEqual(1);
 }
 
+export async function dismissQuestBoard(page: Page) {
+  const board = page.locator("dialog.chenxi-quest-board[open]");
+  const script = page.locator(".chenxi-script[open]");
+  const deadline = Date.now() + 1200;
+  while (Date.now() < deadline) {
+    if (await board.isVisible()) {
+      await board.getByRole("button", { name: /^(先不接|關閉)$/ }).click();
+      await expect(board).toBeHidden();
+      return;
+    }
+    if (await script.count()) return;
+    await page.waitForTimeout(40);
+  }
+}
+
 export async function polishCapture(page: Page, name: string) {
   const out = process.env.POLISH_SCREENSHOTS;
   if (!out) return;

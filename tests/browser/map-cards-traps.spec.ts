@@ -8,6 +8,7 @@ import {
   jumpPolishTile,
   loadPolishSave,
   polishCapture,
+  dismissQuestBoard,
 } from "./polish-fixtures";
 
 const boardDialog = (page: Page) => page.locator(".board-dialog[open]");
@@ -986,6 +987,7 @@ for (const viewport of [
       await expect(event).toContainText("手機分期帳單");
       await expect(event).toContainText("你：現金 −4,000");
       await event.getByRole("button", { name: "確定", exact: true }).click();
+      await dismissQuestBoard(page);
       await expect(roll(page)).toBeEnabled();
       const settled = await read(page);
       expect(

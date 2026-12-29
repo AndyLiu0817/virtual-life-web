@@ -1,4 +1,5 @@
 import { experiencedCity } from "./tutorial-fixtures";
+import { dismissQuestBoard } from "./polish-fixtures";
 import { expect, test, type Page } from "@playwright/test";
 import { starters } from "../../src/data/beasts";
 import { shopDiscount, shopItems } from "../../src/data/chenxi-economy";
@@ -119,6 +120,7 @@ for (const [orientation, viewport] of [
         expect((await saved(page)).experience).toBeGreaterThan(city.experience);
         await capture(page, scene);
         await by(page, "確定").click();
+        await dismissQuestBoard(page);
         await expect(page.locator("#roll")).toBeEnabled();
         expect((await saved(page)).turn).toBe(city.turn);
       });
