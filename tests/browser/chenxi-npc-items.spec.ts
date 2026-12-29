@@ -207,7 +207,7 @@ for (const viewport of [
       test(
         missing
           ? "NPC 圖片 404 時對話仍可讀及推進"
-          : "三位 NPC 與主角共用立繪位置，旁白保留目前角色",
+          : "三位 NPC 在左、主角在右，旁白保留目前角色",
         async ({ page }) => {
           const errors: Error[] = [];
           const failed = new Set<string>();
@@ -246,6 +246,10 @@ for (const viewport of [
               return;
             }
             await expect(dialog.locator(scriptPortrait)).toHaveCount(1);
+            await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
+              "data-side",
+              "left",
+            );
             await expectImage(
               dialog.locator(visiblePortrait),
               new RegExp(`/npc-art/${id}\\.webp$`),
@@ -259,6 +263,10 @@ for (const viewport of [
           await expect(dialog).toHaveAttribute("data-scene", "clue1");
           await expect(dialog).not.toHaveAttribute("data-cg", "true");
           await expect(text).toContainText("蔡伯像是算準你會來");
+          await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
+            "data-side",
+            "right",
+          );
           await expect(dialog.locator(visiblePortrait)).toHaveAttribute(
             "src",
             hero,

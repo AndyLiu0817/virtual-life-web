@@ -8,6 +8,7 @@ import {
   moveToHouse,
   ownedBeasts,
   setLead,
+  swapIntoParty,
 } from "../src/game/beast-party";
 import { normalizeBeasts } from "../src/game/beast-party-schema";
 import { BossBattle } from "../src/game/boss-battle";
@@ -216,6 +217,24 @@ it("滿隊及空隊的加入去向，曦樞重玩保有進度且不成為初始�
   expect(reserve.destination).toBe("house");
   expect(reserve.save.chenxi.beastSeq).toBe(6);
   expect(joinParty(reserve.save, reserve.beast.id)).toBe(reserve.save);
+  const swapped = swapIntoParty(reserve.save, reserve.beast.id, "b2");
+  expect(swapped.chenxi.party.map(({ id }) => id)).toEqual([
+    "b1",
+    "b3",
+    "b4",
+    "b5",
+    "b6",
+  ]);
+  expect(swapped.chenxi.economy.beastHouse).toEqual([full.chenxi.party[1]]);
+  expect(swapIntoParty(reserve.save, reserve.beast.id, "missing")).toBe(
+    reserve.save,
+  );
+  expect(swapIntoParty(reserve.save, "missing", "b2")).toBe(reserve.save);
+  const inBossFight = saveBossBattle(
+    reserve.save,
+    new BossBattle(reserve.save),
+  );
+  expect(swapIntoParty(inBossFight, reserve.beast.id, "b2")).toBe(inBossFight);
   expect(
     resolveLegendary(defeatBoss(full), () => 0).chenxi.economy.beastHouse[0],
   ).toEqual(testBeast("xishu", 15, 0, "b6"));

@@ -7,6 +7,7 @@ import {
   type MajorId,
 } from "./data/majors";
 import { majorRequirements } from "./game/majors";
+import { fallbackJob } from "./data/chenxi-jobs";
 import { jobArt } from "./chenxi-job-art";
 import { confirmReplayChenxi } from "./boss-result-view";
 import { preloadStoryCgs } from "./chenxi-tiles/clue-art";
@@ -266,29 +267,31 @@ function careerPortrait(save: Save) {
 }
 
 function setup(profile = initialProfile, direct = false) {
+  function setupPortrait(gender: Profile["gender"]) {
+    if (!direct) return portrait(gender);
+    const art = jobArt(fallbackJob, gender, "stand");
+    return portrait(gender, art.fallback ? undefined : art.url);
+  }
+
   panel(
     direct ? "直接出社會" : "建立你的角色",
     `<form id="profile">
     <div class="setup-grid">
       <fieldset class="characters"><legend>選擇主角</legend>
         <div class="hero-options">
-          <label><input type="radio" name="gender" value="boy">${portrait("boy")}男主角</label>
-          <label><input type="radio" name="gender" value="girl">${portrait("girl")}女主角</label>
+          <label><input type="radio" name="gender" value="boy">${setupPortrait("boy")}男主角</label>
+          <label><input type="radio" name="gender" value="girl">${setupPortrait("girl")}女主角</label>
         </div>
       </fieldset>
       <div class="fields">
         <label class="wide">名字<input id="name" name="name" required maxlength="20" autocomplete="off" placeholder="輸入角色名字"></label>
-        ${
-          direct
-            ? ""
-            : `<fieldset class="wide birthday"><legend>生日</legend>
+        <fieldset class="wide birthday"><legend>生日</legend>
           <select id="month" aria-label="出生月份">${options(numbers(12), " 月")}</select>
           <select id="day" aria-label="出生日期"></select>
         </fieldset>
         <div>星座 <output id="zodiac" aria-label="星座"></output></div>
         <label>血型<select id="blood">${options(Object.keys(BLOOD_TYPES), " 型")}</select></label>
-        <div class="wide">出生季節 <output id="season" aria-label="出生季節"></output></div>`
-        }
+        <div class="wide">出生季節 <output id="season" aria-label="出生季節"></output></div>
       </div>
     </div>
     <div class="actions">${button("back", direct ? "返回" : "回標題")}<button class="action" type="submit">${direct ? "開始" : "查看開局結果"}</button></div>
@@ -303,7 +306,7 @@ function setup(profile = initialProfile, direct = false) {
   element<HTMLInputElement>(`[name=gender][value=${profile.gender}]`).checked =
     true;
   name.value = profile.name;
-  if (!direct) blood.value = profile.bloodType;
+  blood.value = profile.bloodType;
   function sync(birthday: Birthday) {
     month.value = String(birthday.month);
     day.innerHTML = options(numbers(daysInMonth(birthday.month)), " 日");
@@ -311,19 +314,17 @@ function setup(profile = initialProfile, direct = false) {
     zodiac.value = `${zodiacFor(birthday)[0]}座`;
     season.value = seasonFor(birthday.month)[0];
   }
-  if (!direct) sync(profile.birthday);
+  sync(profile.birthday);
   const currentBirthday = () => ({
     month: Number(month.value),
     day: Number(day.value),
   });
-  if (!direct) {
-    month.onchange = () =>
-      sync({
-        month: Number(month.value),
-        day: Math.min(Number(day.value), daysInMonth(Number(month.value))),
-      });
-    day.onchange = () => sync(currentBirthday());
-  }
+  month.onchange = () =>
+    sync({
+      month: Number(month.value),
+      day: Math.min(Number(day.value), daysInMonth(Number(month.value))),
+    });
+  day.onchange = () => sync(currentBirthday());
   name.oninput = () => name.setCustomValidity("");
   element<HTMLFormElement>("#profile").onsubmit = (event) => {
     event.preventDefault();
@@ -336,10 +337,8 @@ function setup(profile = initialProfile, direct = false) {
       name: name.value.trim(),
       gender: element<HTMLInputElement>("[name=gender]:checked")
         .value as Profile["gender"],
-      birthday: direct ? initialProfile.birthday : currentBirthday(),
-      bloodType: direct
-        ? initialProfile.bloodType
-        : (blood.value as Profile["bloodType"]),
+      birthday: currentBirthday(),
+      bloodType: blood.value as Profile["bloodType"],
     };
     if (!direct) return confirmOpening(chosen);
     if (!confirmOverwrite()) return;

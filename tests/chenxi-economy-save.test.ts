@@ -32,6 +32,26 @@ describe("晨曦市經濟存檔", () => {
     expect(economyDefaults().items).not.toBe(economyDefaults().items);
   });
 
+  it("舊檔依各部位持有的最高等級補進度，售完後再讀檔仍保留", () => {
+    const legacy = JSON.parse(exportSave(enterChenxi(createSave(profile))));
+    legacy.chenxi.economy.gear = {
+      hero: { weapon: [2, 1], armor: [3] },
+      beastOwned: { "claw-3": 0, "claw-2": 1, "plate-1": 2, "bell-3": 1 },
+    };
+    const save = importSave(JSON.stringify(legacy))!;
+    const gear = save.chenxi.economy.gear;
+    expect(gear.highestPurchased).toEqual({
+      weapon: 2,
+      armor: 3,
+      claw: 2,
+      plate: 1,
+      bell: 3,
+    });
+    gear.hero.weapon = [];
+    gear.beastOwned = {};
+    expect(importSave(exportSave(save))).toEqual(save);
+  });
+
   it("防具提高的 HP 上限在本體與階段快照中都能往返", () => {
     const city = enterChenxi(createSave(profile));
     const economy = economySchema.parse({

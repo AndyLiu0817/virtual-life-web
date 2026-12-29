@@ -1,4 +1,5 @@
 .chenxi-script {
+  --cast-inset: max(4%, calc((100% - 960px) / 2));
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -126,11 +127,12 @@
   font: inherit;
 }
 
+.chenxi-script-hunter-stand,
 .chenxi-script-portrait {
   position: absolute;
   z-index: 0;
   bottom: 0;
-  right: max(4%, calc((100% - 960px) / 2));
+  right: var(--cast-inset);
   height: min(78%, 780px);
   width: auto;
   max-width: 60%;
@@ -144,20 +146,67 @@
     visibility 120ms;
 }
 
+.chenxi-script > [data-side="left"] {
+  left: var(--cast-inset);
+  right: auto;
+  object-position: left bottom;
+}
+
+.chenxi-script-hunter-stand[data-visible="true"],
 .chenxi-script-portrait[data-visible="true"] {
   opacity: 1;
   visibility: visible;
 }
 
 @media (max-width: 480px) and (orientation: portrait) {
-  .chenxi-script-portrait[data-cutout="true"] {
+  .chenxi-script-portrait {
     max-width: 70%;
   }
 }
 
-.chenxi-script:has(> .chenxi-script-illustration)
-  > .chenxi-script-portrait[data-cutout="true"] {
+/* Keep a clear gap when the hunter and hero share the stage. */
+.chenxi-script:has(> .chenxi-script-hunter-stand[data-visible="true"])
+  > .chenxi-script-portrait,
+.chenxi-script:has(> .chenxi-script-portrait) > .chenxi-script-hunter-stand {
   max-width: 42%;
+}
+
+/* On tall phones the 720×1280 art extends beyond the slot. Trim only
+   transparent gutters, allowing for 影's outstretched arm and 阿公's coat. */
+@media (min-aspect-ratio: 9/20) and (max-aspect-ratio: 2/3) {
+  .chenxi-script > .chenxi-script-portrait[data-fullbody] {
+    max-width: 74%;
+    object-fit: cover;
+    object-position: 44% bottom;
+  }
+}
+
+.chenxi-script:has(> .chenxi-script-portrait) > .chenxi-script-illustration {
+  left: var(--cast-inset);
+  max-width: 40%;
+}
+
+@media (orientation: portrait) {
+  .chenxi-script:not(:has(> .chenxi-script-illustration))
+    > .chenxi-script-portrait[data-side="left"]:not([data-fullbody]) {
+    max-width: 90%;
+  }
+
+  .chenxi-script:has(> .chenxi-script-portrait) > .chenxi-script-illustration {
+    max-width: 17%;
+  }
+}
+
+.chenxi-script:has(> [data-side="left"][data-visible="true"])
+  > .chenxi-script-illustration {
+  left: auto;
+  right: var(--cast-inset);
+}
+
+.chenxi-script:has(> [data-side]) > .chenxi-script-subtitle {
+  top: max(1rem, env(safe-area-inset-top));
+  margin-inline: 5rem;
+  font-size: clamp(1.25rem, 5vmin, 3rem);
 }
 
 .chenxi-script-next {
@@ -213,25 +262,6 @@
 .chenxi-script-subtitle span {
   display: block;
   font-size: 0.48em;
-}
-
-.chenxi-script-hunter-stand {
-  position: absolute;
-  inset: auto auto 23% 6%;
-  width: min(52%, 360px);
-  height: 56%;
-  object-fit: contain;
-  object-position: center bottom;
-  pointer-events: none;
-}
-
-@media (max-width: 480px) and (orientation: portrait) {
-  /* Keep the original portrait position and leave room for its opaque pixels. */
-  .chenxi-script:has(> .chenxi-script-portrait[data-visible="true"])
-    > .chenxi-script-hunter-stand[data-visible="true"] {
-    box-sizing: border-box;
-    padding-right: 12%;
-  }
 }
 
 .chenxi-script-hunter-stand,
@@ -320,12 +350,6 @@
   height: 49%;
   object-fit: contain;
   pointer-events: none;
-}
-
-@media (max-width: 480px) and (orientation: portrait) {
-  .chenxi-script-illustration {
-    width: 38%;
-  }
 }
 
 /* Placeholder for missing Hunter art. */
@@ -569,102 +593,14 @@
   }
 }
 
-/* Leave the dialogue its own row so the portrait can stand above its border. */
-.chenxi-script[open]:has(> [data-partner="true"]):not([data-letter="open"]):not(
-    [data-cg="true"]
+/* The night market keeps its own row above the dialogue. */
+.chenxi-script[open]:has(> .chenxi-script-market-cast):not(
+    [data-cg="true"],
+    [data-letter="open"]
   ) {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-
-.chenxi-script > .chenxi-script-portrait[data-partner="true"] {
-  position: relative;
-  inset: auto;
-  grid-row: 1;
-  grid-column: 1;
-  align-self: end;
-  justify-self: end;
-  margin-right: max(4%, calc((100% - 960px) / 2));
-  height: min(100%, 78dvh, 780px);
-  max-width: none;
-}
-
-.chenxi-script:has(> [data-partner="true"]) > .chenxi-script-next {
-  position: relative;
-  inset: auto;
-  grid-row: 2;
-  grid-column: 1;
-  margin: 0 max(1rem, calc((100% - 960px) / 2))
-    max(1rem, env(safe-area-inset-bottom));
-}
-
-.chenxi-script:has(> [data-partner="true"]) > .chenxi-script-illustration {
-  left: 4%;
-  max-width: 40%;
-}
-
-@media (orientation: portrait) {
-  .chenxi-script:has(> .chenxi-script-illustration)
-    > .chenxi-script-portrait[data-partner="true"] {
-    height: min(100%, 60dvh);
-    max-width: none;
-  }
-  .chenxi-script:has(> [data-partner="true"]) > .chenxi-script-illustration {
-    max-width: 25%;
-  }
-}
-
-/* Reserve space for the subtitle, the entire cast, and the dialogue. */
-.chenxi-script[open]:has(
-    > :is(.chenxi-script-portrait[data-fullbody], .chenxi-script-market-cast)
-  ):not([data-cg="true"], [data-letter="open"]) {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   --cast-top: calc(max(1rem, env(safe-area-inset-top)) + 44px + 0.5rem);
-}
-
-.chenxi-script:not([data-cg="true"], [data-letter="open"]):has(
-    > .chenxi-script-portrait[data-fullbody]
-  )
-  > .chenxi-script-subtitle {
-  position: relative;
-  inset: auto;
-  grid-area: 1 / 1;
-  margin-top: var(--cast-top);
-  font-size: clamp(1.5rem, 5vmin, 3rem);
-}
-
-.chenxi-script > .chenxi-script-portrait[data-fullbody] {
-  position: relative;
-  inset: auto;
-  grid-area: 2 / 1;
-  align-self: end;
-  justify-self: end;
-  margin: 0 max(4%, calc((100% - 960px) / 2)) 0.5rem 0;
-  height: min(max(0px, 100% - var(--cast-top) - 0.5rem), 780px);
-}
-
-.chenxi-script:has(> .chenxi-script-subtitle)
-  > .chenxi-script-portrait[data-fullbody] {
-  height: min(max(0px, 100% - 1rem), 780px);
-}
-
-.chenxi-script:not([data-cg="true"], [data-letter="open"]):has(
-    > .chenxi-script-portrait[data-fullbody]
-  )
-  > .chenxi-script-illustration {
-  position: relative;
-  inset: auto;
-  grid-area: 2 / 1;
-  align-self: end;
-  width: min(38%, 360px);
-  height: 65%;
-  margin: 0 0 0.5rem 4%;
-}
-
-.chenxi-script:has(> .chenxi-script-illustration)
-  > .chenxi-script-portrait[data-fullbody] {
-  max-width: 42%;
 }
 
 .chenxi-script-market-cast {
@@ -702,7 +638,7 @@
 }
 
 .chenxi-script:not([data-cg="true"], [data-letter="open"]):has(
-    > :is(.chenxi-script-portrait[data-fullbody], .chenxi-script-market-cast)
+    > .chenxi-script-market-cast
   )
   > .chenxi-script-next {
   position: relative;
