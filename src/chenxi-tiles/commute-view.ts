@@ -9,9 +9,15 @@ import {
 } from "../game/chenxi-commute";
 import type { Save } from "../game/saves";
 import { commuteFinishMs, createCommuteScene } from "./commute-scene";
+import { minigamePlusMarkup, readMinigameStake } from "../chenxi-plus-view";
 import "./commute-view.css";
+import "./city-minigame-plus.css";
 
 type Result = { tier: Tier; score: number | null };
+type PlusControls = {
+  save: Save;
+  begin: (stake: boolean) => void;
+};
 
 export async function playCommute(
   app: HTMLElement,
@@ -19,6 +25,7 @@ export async function playCommute(
   random = Math.random,
   gender: Save["gender"],
   job: string,
+  plus?: PlusControls,
 ) {
   await preloadJobArt(job, gender, "pawn");
   const art = jobArt(job, gender, "pawn");
@@ -40,6 +47,7 @@ export async function playCommute(
         <p>上班快遲到了！在 ${rules.durationMs / 1000} 秒內左右閃開路人和機車。</p>
         <p>點畫面左右半邊、按 ◀ ▶，或用方向鍵與 <span style="white-space: nowrap">A／D</span> 換道。</p>
         <p>成功閃過障礙 ＋1 分，撞到 −${rules.hitPenalty} 分。S 級需要 ${rules.tiers.S} 分。</p>
+        ${plus ? minigamePlusMarkup(plus.save) : ""}
         <button type="button" value="start">開始</button>
         <button type="button" value="skip">跳過（直接拿 B 級獎勵）</button>
       </section>`;
@@ -50,6 +58,7 @@ export async function playCommute(
     });
     dialog.showModal();
     const choice = await decision;
+    plus?.begin(readMinigameStake(dialog));
     let result: Result = { tier: commuteRewards.skip, score: null };
     if (choice === "start") {
       dialog.innerHTML = `

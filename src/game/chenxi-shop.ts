@@ -33,6 +33,7 @@ import {
   type GearLevel,
   type HeroGear,
 } from "./chenxi-gear";
+import { perkJobs } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 type ItemId = keyof typeof shopItems;
@@ -120,6 +121,15 @@ export function buyPrice(job: string, product: Product) {
   return price === undefined ? undefined : shopRules.buyRounding(price * rate);
 }
 
+export function buyPriceFor(save: Save, product: Product) {
+  const prices = perkJobs(save)
+    .map((job) => buyPrice(job, product))
+    .filter((price): price is number => price !== undefined);
+  return prices.length
+    ? Math.min(...prices)
+    : buyPrice(save.chenxi.job, product);
+}
+
 export const sellPrice = (price: number) =>
   shopRules.sellRounding(price * sellRate);
 
@@ -161,7 +171,7 @@ export function purchaseRestriction(
   product: Product,
   visit?: ShopVisitTier,
 ) {
-  const price = buyPrice(save.chenxi.job, product);
+  const price = buyPriceFor(save, product);
   if (!cityEconomy(save) || price === undefined) return "未上架";
   if (
     product.kind === "heal" &&
@@ -188,7 +198,7 @@ export function buyBattleGacha(
   if (!id) return;
   const updated = {
     ...save,
-    cash: save.cash - buyPrice(save.chenxi.job, product)!,
+    cash: save.cash - buyPriceFor(save, product)!,
   };
   return { id, save: grantCard(updated, { kind: "battle", id }) };
 }
@@ -202,7 +212,7 @@ export function buyProduct(
     return buyBattleGacha(save, product)?.save ?? save;
   if (purchaseRestriction(save, product, visit)) return save;
 
-  const price = buyPrice(save.chenxi.job, product)!;
+  const price = buyPriceFor(save, product)!;
   const updated = { ...save, cash: save.cash - price };
   const economy = save.chenxi.economy;
   const { gear, items } = economy;

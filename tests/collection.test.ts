@@ -87,6 +87,7 @@ describe("跨局圖鑑", () => {
       schoolCards: ["junior-good-01"],
       endings: ["ending-exam-fail"],
       achievements: ["ach-first-step"],
+      cosmetics: [],
       bestChenxiGrade: "A",
       stats: { wins: 5, captures: 1, choiceEvents: 4 },
     };

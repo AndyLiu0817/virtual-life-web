@@ -32,7 +32,10 @@ import {
 } from "./game/map-card-state";
 import { isTrap, type TrapPlay } from "./game/map-card-traps";
 import { rivalToll } from "./game/chenxi";
-import { jobArt, preloadJobArt, preloadJobMotion } from "./chenxi-job-art";
+import { jobArt } from "./chenxi-job-art";
+import { ensureJobPawnReady } from "./chenxi-idle-preload";
+import { holdsJob } from "./game/chenxi-perks";
+import { chenxiTurnLimit } from "./game/chenxi-ngplus";
 import {
   offerCapture,
   offerGuardianChallenge,
@@ -295,11 +298,7 @@ export function bindChenxiTurns(
       if (job) {
         const next = changeJob(getSave(), job);
         const changed = withEconomy(next, next.chenxi.economy);
-        await Promise.all([
-          preloadJobArt(changed.chenxi.job, changed.gender, "pawn"),
-          preloadJobArt(changed.chenxi.job, changed.gender, "portrait"),
-          preloadJobMotion(changed.chenxi.job, changed.gender),
-        ]);
+        await ensureJobPawnReady(changed.chenxi.job, changed.gender);
         commit(changed);
         await jobNotice(changed, `轉職成功・${title(changed)}`);
         return;
@@ -704,7 +703,7 @@ export function bindChenxiTurns(
 
   async function checkProgress() {
     const save = getSave();
-    const remaining = chenxiBoard.turns - save.turn;
+    const remaining = chenxiTurnLimit(save) - save.turn;
     const conditions = progress(save);
     const announced = announceBoss(save);
     if (announced !== save) {
@@ -860,7 +859,7 @@ export function bindChenxiTurns(
     const turn = save.turn + 1;
     if (
       !second &&
-      save.chenxi.job === "職業運動員" &&
+      holdsJob(save, "職業運動員") &&
       turn % 5 === 0 &&
       save.chenxi.lastRerollTurn !== turn &&
       (await prompt("職業運動員・重擲", `已擲出 ${steps} 點。`, [
@@ -1381,7 +1380,10 @@ export function bindChenxiTurns(
             if (target === undefined && !["10", "5", "0"].includes(kind))
               return;
             if (target === undefined) {
-              update({ ...save, turn: chenxiBoard.turns - Number(kind) - 1 });
+              update({
+                ...save,
+                turn: chenxiTurnLimit(save) - Number(kind) - 1,
+              });
               return;
             }
             update({

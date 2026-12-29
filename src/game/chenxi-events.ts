@@ -1,6 +1,7 @@
 import { chenxiEvent } from "../data/chenxi-economy";
 import { chenxiStories } from "../data/chenxi-events";
 import { jobByName } from "../data/chenxi-jobs";
+import { perkJobs } from "./chenxi-perks";
 import {
   activeDeity,
   changeValue,
@@ -54,11 +55,17 @@ export function drawChenxiEvent(
 export function applyEventJobBonus<T extends { save: Save }>(
   result: T,
 ): T & { jobBonus?: ValueChange } {
-  const job = jobByName(result.save.chenxi.job);
-  const stat =
-    job.skill === "事件四維加成" &&
-    chenxiEvent.jobStat[job.name as keyof typeof chenxiEvent.jobStat];
-  if (!stat) return result;
-  const bonus = changeValue(result.save, stat, chenxiEvent.jobBonus);
-  return { ...result, save: bonus.save, jobBonus: bonus.change };
+  let next = result;
+  let jobBonus: ValueChange | undefined;
+  for (const name of perkJobs(result.save)) {
+    const job = jobByName(name);
+    const stat =
+      job.skill === "事件四維加成" &&
+      chenxiEvent.jobStat[job.name as keyof typeof chenxiEvent.jobStat];
+    if (!stat) continue;
+    const bonus = changeValue(next.save, stat, chenxiEvent.jobBonus);
+    next = { ...next, save: bonus.save };
+    jobBonus = bonus.change;
+  }
+  return jobBonus ? { ...next, jobBonus } : result;
 }

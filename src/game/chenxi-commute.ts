@@ -1,6 +1,7 @@
 import { drawCard, grantCard } from "./card-draw";
 import { commuteRewards, commuteRush as rules } from "../data/chenxi-story";
 import { boostActivityReward, changeValue } from "./deities";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 export type Move = -1 | 0 | 1;
@@ -98,10 +99,9 @@ export function tierOf(score: number): Tier {
 
 export function settleCommute(save: Save, tier: Tier, random = Math.random) {
   const reward = commuteRewards[tier];
-  const scale =
-    save.chenxi.job === commuteRewards.jobDouble
-      ? commuteRewards.jobMultiplier
-      : 1;
+  const scale = holdsJob(save, commuteRewards.jobDouble)
+    ? commuteRewards.jobMultiplier
+    : 1;
   const cash = boostActivityReward(save, reward.cash * scale);
   const fitness = changeValue(
     save,

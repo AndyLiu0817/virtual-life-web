@@ -505,3 +505,54 @@ it("魔王戰共鳴合擊與必殺各一次，打倒手下後不追打下一個�
   expect(battle.active).toBe("zhangmu");
   expect(battle.state.hp.enemy.zhangmu).toBe(battle.enemyMax.zhangmu);
 });
+
+it("第一階段護盾要在三回合內擊破，逾時會回復並強化攻擊", () => {
+  const battle = setup();
+  expect(battle.shieldActive).toBe(true);
+  expect(battle.state.shieldHp).toBe(bossTuning.phaseShield.hp);
+  battle.state.shieldHp = 1;
+  battle.submitCards([]);
+  battle.act("basic");
+  expect(battle.state.shieldHp).toBe(0);
+  expect(battle.log).toContain("護盾擊破");
+
+  const late = setup([], 30);
+  late.state.hp.enemy.lieleng = 1000;
+  late.state.hp.ours = late.ally.hp;
+  late.state.shieldHp = 10_000;
+  late.state.shieldMax = 10_000;
+  for (let i = 0; i < bossTuning.phaseShield.rounds; i++) {
+    expect(late.submitCards([])).toBe(true);
+    expect(late.act("basic")).toBe(true);
+  }
+  expect(late.state.shieldFailed).toBe(true);
+  expect(late.shieldActive).toBe(false);
+  expect(late.log.some((line) => line.includes("護盾未破"))).toBe(true);
+});
+
+it("第二階段蓄力會先預告，封印卡可以打斷", () => {
+  const battle = setup(["seal"]);
+  battle.state.hp.enemy.lieleng = 0;
+  battle.state.hp.enemy.zhangmu = 0;
+  battle.state.hp.enemy.body = battle.enemyMax.body;
+  battle.state.bodyRounds = bossTuning.phaseCharge.every - 1;
+  battle.state.charge = "telegraph";
+  battle.armCharge();
+  expect(battle.state.charge).toBe("ready");
+  use(battle, "seal");
+  expect(battle.state.interruptReady).toBe(true);
+  battle.act("basic");
+  expect(battle.log).toContain("蓄力被打斷");
+  expect(battle.log).not.toContain("蓄力重擊");
+});
+
+it("舊魔王戰快照缺少階段目標欄位仍可續戰", () => {
+  const save = bossFixture();
+  const battle = new BossBattle(save, () => 0.5, 42);
+  const raw = JSON.parse(exportSave(saveBossBattle(save, battle)));
+  delete raw.chenxi.boss.battle.shieldHp;
+  delete raw.chenxi.boss.battle.charge;
+  const resumed = new BossBattle(importSave(JSON.stringify(raw)));
+  expect(resumed.state.shieldHp).toBe(0);
+  expect(resumed.state.charge).toBe("none");
+});
