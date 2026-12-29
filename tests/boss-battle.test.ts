@@ -94,11 +94,38 @@ it("傷害沿用相剋與 ±10% 浮動，傳說中性", () => {
   }
 });
 
+it.each([
+  [1, 8],
+  [0.4, 11],
+])("魔王戰血量比例 %f 時，天命逆轉套用原倍率的三分之二", (health, power) => {
+  const save = bossFixture();
+  save.chenxi.job = "預知者";
+  save.chenxi.jobLevel = 3;
+  save.chenxi.hand = ["power", "berserk", "critical"];
+  const battle = new BossBattle(save, () => 0.5, 42);
+  battle.collection.splice(save.chenxi.hand.length);
+  battle.state.hp.ours = Math.floor(battle.ally.hp * health);
+  battle.state.hp.enemy.lieleng = 1000;
+  expect(use(battle, "power", "berserk", "critical")).toBe(true);
+  expect(1000 - battle.state.hp.enemy.lieleng).toBe(
+    damage(
+      battle.ally.attack,
+      (power * 2) / 3,
+      hunter.lieleng.defense,
+      () => 0.5,
+      1,
+      1 + bossDamageBonus(save),
+    ),
+  );
+});
+
 it("血條只顯示合計，手下恰好一半，必殺不溢出", () => {
   const battle = setup(
     ["power", "berserk", "critical", "firstaid", "allheal", "drain"],
     30,
   );
+  // 確保兩次必殺都能造成超過手下剩餘 HP 的傷害。
+  battle.ally.attack = 100;
   const max = battle.enemyHp;
   expect(hunter.lieleng.hp + hunter.zhangmu.hp).toBe(hunter.body.hp);
   expect(battle.enemyMax).toEqual({ lieleng: 84, zhangmu: 110, body: 194 });
