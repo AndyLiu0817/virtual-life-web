@@ -35,7 +35,7 @@ for (const viewport of polishViewports) {
           window as unknown as {
             __chenxiBoss: { setDealSeed(seed: number): void };
           }
-        ).__chenxiBoss.setDealSeed(1813),
+        ).__chenxiBoss.setDealSeed(1088),
       );
       await startPolishBoss(page);
       const dialog = bossDialog(page);

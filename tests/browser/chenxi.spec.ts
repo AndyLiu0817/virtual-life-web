@@ -1136,11 +1136,7 @@ for (const [direction, viewport] of [
     }
 
     test("自動戰鬥勝利只發七成獎勵", async ({ page }) => {
-      await load(
-        page,
-        { ...readyCity, chenxi: { ...readyCity.chenxi, hand: [] } },
-        "chenxi",
-      );
+      await load(page, readyCity, "chenxi");
       await menu(page, "平常戰");
       await page.getByRole("button", { name: "自動戰鬥" }).click();
       await expect(battleResult(page)).toContainText("+1,050 元");
@@ -1149,7 +1145,17 @@ for (const [direction, viewport] of [
         .toMatchObject({
           cash: city.cash + 1050,
           chenxi: {
-            hand: [],
+            hand: [
+              "spark",
+              "critical",
+              "resonance_fire",
+              "rockskin",
+              "rockskin",
+              "resonance_earth",
+              "seal",
+              "seal",
+              "resonance_thunder",
+            ],
             beast: { xp: 8 },
             battles: { wins: 1, styleWins: 0 },
           },
@@ -1439,10 +1445,10 @@ for (const [direction, viewport, rotated] of [
 }
 
 for (const [scenario, hand, expectedHand] of [
-  ["未選牌", [], ["critical"]],
-  ["單選萬用卡", ["wall", "charge"], ["wall", "critical"]],
+  ["未選牌", ["spring"], ["critical"]],
+  ["單選萬用卡", ["wall", "charge"], ["critical"]],
   ["三張同屬性", ["wall", "power", "berserk", "charge"], ["wall", "critical"]],
-  ["選中一般攻擊", [], ["critical"]],
+  ["選中一般攻擊", ["spring"], ["critical"]],
 ] as const) {
   test(`戰鬥限時到期自動選牌・${scenario}`, async ({ page }) => {
     await load(
