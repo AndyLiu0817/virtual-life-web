@@ -88,6 +88,9 @@ export const isFloatJob = (job: string) => {
 
 export type JobWalkFrames = Record<(typeof walkDirections)[number], string[]>;
 
+// 走路影格的畫布寬度換算成 192 高時的寬度（標準畫布 104×192 即為 104）。
+export const walkFrameWidths = new Map<string, number>();
+
 export function jobWalkFrames(
   job: string,
   gender: Gender,
@@ -140,12 +143,21 @@ export async function preloadJobMotion(
     };
   }
   const walk = jobWalkFrames(job, gender);
-  if (
-    walk &&
-    (await Promise.all([...walk.front, ...walk.back].map(decodeImage))).every(
-      Boolean,
-    )
-  )
-    return { walk };
+  if (walk) {
+    const images = await Promise.all(
+      [...walk.front, ...walk.back].map(decodeImage),
+    );
+    if (images.every(Boolean)) {
+      [...walk.front, ...walk.back].forEach((href, index) => {
+        const image = images[index];
+        if (image?.naturalHeight)
+          walkFrameWidths.set(
+            href,
+            (image.naturalWidth * 192) / image.naturalHeight,
+          );
+      });
+      return { walk };
+    }
+  }
   return {};
 }
