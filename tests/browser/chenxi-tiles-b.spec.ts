@@ -82,6 +82,7 @@ async function saved(page: Page): Promise<Save> {
 }
 
 async function jump(page: Page, tile: number) {
+  await dismissQuestBoard(page);
   await expect(page.locator("#roll")).toBeEnabled();
   await page.evaluate((tile) => {
     const debug = window as unknown as {

@@ -54,7 +54,7 @@ for (const [name, viewport] of [
 
     test("看板可接委託、HUD 顯示期限與對手比拚條件", async ({ page }) => {
       await load(page, ready);
-      await expect(page.locator(".chenxi-progress")).toContainText("總資產");
+      await expect(page.locator(".chenxi-progress")).toContainText("資產");
       await expect(page.locator(".chenxi-progress")).toContainText("委託");
       await openQuests(page);
       const board = page.locator(".chenxi-quest-board[open]");

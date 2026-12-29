@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmStarterCards } from "./polish-fixtures";
+import { confirmStarterCards, dismissQuestBoard } from "./polish-fixtures";
 import { detourLines } from "../../src/data/chenxi-mainline";
 import { experiencedCity } from "./tutorial-fixtures";
 import { createSave, type Save } from "../../src/game/saves";
@@ -95,8 +95,10 @@ async function showScene(page: Page, id: string, text?: string) {
       await page.evaluate(() => matchMedia("(orientation: portrait)").matches),
     );
 }
-const skip = (page: Page) =>
-  script(page).getByRole("button", { name: "跳過" }).click();
+const skip = async (page: Page) => {
+  await script(page).getByRole("button", { name: "跳過" }).click();
+  await dismissQuestBoard(page);
+};
 const next = (page: Page) =>
   script(page).locator(".chenxi-script-next").click();
 const portrait = (page: Page) =>

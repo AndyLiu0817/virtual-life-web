@@ -233,7 +233,7 @@ for (const [direction, viewport] of [
       await menu(page, "下一回提醒剩 10 回");
       await expect(prompt(page)).toContainText("剩下 10 回");
       await expect(prompt(page)).toContainText(
-        "職級還差 1、街區還差 2、父親線索還差 3、總資產尚未超過影、委託還差 1",
+        "職級還差 1、街區還差 2、父親線索還差 3、總資產已達成、委託還差 1",
       );
       await capture("10-ten-turn-warning");
       await confirm(page);

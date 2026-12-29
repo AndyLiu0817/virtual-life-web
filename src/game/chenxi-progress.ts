@@ -103,7 +103,7 @@ const money = (amount: number) => amount.toLocaleString("zh-TW");
 export function progressLabel(condition: ClearCondition, save?: Save) {
   if (condition.kind === "rival") {
     const rival = save ? boardAssets(save, "shadow") : condition.target - 1;
-    return `${condition.label} ${money(condition.value)}／影 ${money(rival)}`;
+    return `資產 ${money(condition.value)}／影 ${money(rival)}`;
   }
   return `${condition.label} ${condition.value}／${condition.target}`;
 }

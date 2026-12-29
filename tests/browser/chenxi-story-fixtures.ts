@@ -64,6 +64,8 @@ export async function load(page: Page, save: Save) {
 }
 
 export async function jump(page: Page, tile: number) {
+  const { dismissQuestBoard } = await import("./polish-fixtures");
+  await dismissQuestBoard(page);
   await expect(page.locator("#roll")).toBeEnabled();
   await page.evaluate((tile) => {
     const debug = window as unknown as {

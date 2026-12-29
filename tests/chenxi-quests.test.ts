@@ -161,7 +161,7 @@ it("父親任務鏈完成後給護符，過關條件含總資產與委託", () =
     "總資產",
     "委託",
   ]);
-  expect(progressLabel(conditions[3], save)).toContain("超過影");
+  expect(progressLabel(conditions[3], save)).toContain("影");
   expect(progressGap(conditions[3])).toMatch(/總資產/);
   expect(boardAssets(save, "player")).toBeGreaterThan(
     boardAssets(save, "shadow"),
