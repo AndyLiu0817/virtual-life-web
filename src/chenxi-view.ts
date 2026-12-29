@@ -100,19 +100,14 @@ import {
 } from "./game/chenxi-guardians";
 import heroBoy from "./board-art/university/boy-intro.webp";
 import heroGirl from "./board-art/university/girl-intro.webp";
-import { openAudioDialog, playEffect } from "./audio";
+import { playEffect } from "./audio";
 import {
   chenxiBoard,
   districtAt,
   districtLabel,
   districtTileIds,
 } from "./data/chenxi-board";
-import {
-  jobByName,
-  jobs,
-  jobStatThreshold,
-  type ChenxiJob,
-} from "./data/chenxi-jobs";
+import { jobByName } from "./data/chenxi-jobs";
 import {
   buyOutRival,
   canRollChenxi,
@@ -121,7 +116,6 @@ import {
   districtOwnerName,
   finishChenxiTurn,
   invest,
-  jobRestriction,
   metroDestination,
   onRivalPaid,
   paySalary,
@@ -143,7 +137,7 @@ import {
   stepChoices,
 } from "./game/deities";
 import { changeText } from "./event-view";
-import { STAT_LABELS } from "./game/opening";
+import { showCareers } from "./chenxi-careers";
 import type { Save } from "./game/saves";
 import "./chenxi-view.css";
 import { chenxiTileHandlers } from "./chenxi-tiles/registry";
@@ -180,25 +174,6 @@ interface CityControls {
 const money = (n: number) => `${n.toLocaleString("zh-TW")} 元`;
 const title = (save: Save) =>
   jobByName(save.chenxi.job).titles[save.chenxi.jobLevel - 1];
-
-function requirements(job: ChenxiJob) {
-  if (job.stats)
-    return (
-      job.stats.map((key) => STAT_LABELS[key]).join("、") +
-      `各 ${jobStatThreshold(job)}`
-    );
-  if (job.experience)
-    return (
-      job.experience
-        .map(([name, level]) => `${name}第 ${level} 級`)
-        .join("、") + `（任 ${job.required} 種）`
-    );
-  if (job.finalRequirements) {
-    const { jobs, level, allStats, cash } = job.finalRequirements;
-    return `任 ${jobs} 種靈能職業第 ${level} 級、四維各 ${allStats}、現金 ${money(cash)}`;
-  }
-  return "";
-}
 
 export function bindChenxiTurns(
   controls: CityControls,
@@ -265,75 +240,8 @@ export function bindChenxiTurns(
     selectBeast: mainline.selectBeast,
   });
 
-  const tree = document.createElement("dialog");
-  tree.className = "board-dialog chenxi-tree";
-  tree.setAttribute("aria-labelledby", "chenxi-tree-title");
-  app.querySelector(".stage")!.append(tree);
-  app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () => {
-    const save = getSave();
-    const fallback = jobArt("", save.gender, "portrait").url;
-    const tiers = ["起始", "第一層", "第二層", "第三層", "靈能", "最終職業"];
-    tree.innerHTML = `<form method="dialog"><header><h2 id="chenxi-tree-title">晨曦市轉職樹</h2>
-      <button autofocus class="action">關閉</button></header>
-      <p class="chenxi-tree-hint">捲動查看全部職業</p>
-      <div class="chenxi-tree-list" tabindex="0" role="region" aria-label="職業清單">
-      ${tiers
-        .map(
-          (tier, index) =>
-            `<section><h3>${tier}</h3><ul>${jobs
-              .filter(({ tier }) => tier === index)
-              .map((job) => {
-                const restriction = jobRestriction(save, job);
-                const status =
-                  job.name === save.chenxi.job
-                    ? "現職"
-                    : restriction || "已解鎖";
-                const portrait = jobArt(job.name, save.gender, "portrait");
-                return `<li data-restricted="${Boolean(restriction) && job.name !== save.chenxi.job}">
-        <img class="chenxi-tree-portrait" data-src="${portrait.url}" ${portrait.fallback ? "" : `data-fallback="${fallback}"`} width="44" height="44" loading="lazy" decoding="async" alt="">
-        <div><strong>${job.name}</strong> <span>${status}</span>${majorMatchesJob(save.major, job.name) ? " <span>科系相關</span>" : ""}
-        ${job.tier === 4 && save.ending === "universityExamFail" && job.examLocked ? "<span>聯考未錄取，前置職業受限</span>" : ""}
-        ${requirements(job) ? `<small>${requirements(job)}</small>` : ""}</div></li>`;
-              })
-              .join("")}</ul></section>`,
-        )
-        .join("")}</div></form>`;
-    openAudioDialog(tree);
-    const listeners = new AbortController();
-    tree.addEventListener(
-      "error",
-      ({ target }) => {
-        if (!(target instanceof HTMLImageElement)) return;
-        const fallback = target.dataset.fallback;
-        if (!fallback) return;
-        delete target.dataset.fallback;
-        target.src = fallback;
-      },
-      { capture: true, signal: listeners.signal },
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting || !(target instanceof HTMLImageElement))
-            continue;
-          target.src = target.dataset.src!;
-          observer.unobserve(target);
-        }
-      },
-      { root: tree.querySelector(".chenxi-tree-list") },
-    );
-    tree
-      .querySelectorAll(".chenxi-tree-portrait")
-      .forEach((image) => observer.observe(image));
-    tree.addEventListener(
-      "close",
-      () => {
-        observer.disconnect();
-        listeners.abort();
-      },
-      { once: true },
-    );
-  };
+  app.querySelector<HTMLButtonElement>("#job-tree")!.onclick = () =>
+    void showCareers(app, getSave(), "tree");
   app.querySelector<HTMLButtonElement>("#chenxi-items")!.onclick = () =>
     void run(() => showItems(app, getSave, commit), false);
   app.querySelector<HTMLButtonElement>("#chenxi-stocks")!.onclick = () =>
@@ -353,78 +261,6 @@ export function bindChenxiTurns(
     return img;
   }
 
-  async function chooseJob(available: ChenxiJob[], gender: Save["gender"]) {
-    const selection = () =>
-      prompt(
-        "選擇新職業",
-        available.length ? "轉職後從第 1 級開始。" : "目前沒有其他可轉的職業。",
-        [...available.map(({ name }) => name), "返回升遷"],
-      );
-    if (!available.length) return selection();
-    const img = promptPortrait();
-    const dialog = promptHeading.closest("dialog")!;
-    dialog.classList.add("chenxi-job-choices");
-    const listeners = new AbortController();
-    let preview: ChenxiJob | undefined;
-    async function showPreview(job: ChenxiJob | undefined) {
-      if (job === preview) return;
-      preview = job;
-      if (!job) {
-        img.removeAttribute("src");
-        return;
-      }
-      await preloadJobArt(job.name, gender, "portrait");
-      if (job === preview && img.isConnected)
-        img.src = jobArt(job.name, gender, "portrait").url;
-    }
-    const updatePreview = (event: Event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-        "button",
-      );
-      if (button) void showPreview(available[Number(button.value)]);
-    };
-    dialog.addEventListener("focusin", updatePreview, {
-      signal: listeners.signal,
-    });
-    // Opening the dialog can put a button under the stationary pointer.
-    // Only pointer movement should take the preview away from keyboard focus.
-    dialog.addEventListener("pointermove", updatePreview, {
-      signal: listeners.signal,
-    });
-    try {
-      const choice = selection();
-      const fallback = jobArt("", gender, "portrait").url;
-      for (const button of dialog.querySelectorAll<HTMLButtonElement>(
-        ".actions button",
-      )) {
-        const job = available[Number(button.value)];
-        if (!job) continue;
-        const portrait = document.createElement("img");
-        portrait.className = "chenxi-job-choice-portrait";
-        portrait.alt = "";
-        portrait.decoding = "async";
-        portrait.src = jobArt(job.name, gender, "portrait").url;
-        portrait.addEventListener(
-          "error",
-          () => {
-            portrait.src = fallback;
-          },
-          { once: true },
-        );
-        const label = document.createElement("span");
-        label.textContent = majorMatchesJob(getSave().major, job.name)
-          ? `${job.name}・科系相關`
-          : job.name;
-        button.replaceChildren(portrait, label);
-      }
-      return await choice;
-    } finally {
-      listeners.abort();
-      dialog.classList.remove("chenxi-job-choices");
-      img.remove();
-    }
-  }
-
   async function jobNotice(save: Save, heading: string) {
     const img = promptPortrait();
     img.src = jobArt(save.chenxi.job, save.gender, "portrait").url;
@@ -440,12 +276,6 @@ export function bindChenxiTurns(
     const before = getSave();
     const pay = paySalary(before);
     commit(pay.save);
-    const available = jobs.filter(
-      (job) =>
-        job.tier > 0 &&
-        job.name !== before.chenxi.job &&
-        !jobRestriction(pay.save, job),
-    );
     const majorBonus = majorMatchesJob(before.major, before.chenxi.job);
     const detail = [
       pay.repaid
@@ -461,9 +291,9 @@ export function bindChenxiTurns(
       ["轉職", "不轉職、看升遷"],
     );
     if (choice === 0) {
-      const index = await chooseJob(available, before.gender);
-      if (available[index]) {
-        const next = changeJob(getSave(), available[index]);
+      const job = await showCareers(app, pay.save, "chooseJob");
+      if (job) {
+        const next = changeJob(getSave(), job);
         const changed = withEconomy(next, next.chenxi.economy);
         await Promise.all([
           preloadJobArt(changed.chenxi.job, changed.gender, "pawn"),
