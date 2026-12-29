@@ -60,6 +60,10 @@ for (const [name, viewport] of [
       const board = page.locator(".chenxi-quest-board[open]");
       await expect(board).toBeVisible();
       await expect(board).toContainText("父親線索・父親的腳步");
+      await page.screenshot({
+        path: `/opt/cursor/artifacts/quests-board-${name}.png`,
+        animations: "disabled",
+      });
       await board.locator('[data-accept="father-return"]').click();
       await board.getByRole("button", { name: "關閉" }).click();
       const offer = page.locator(
