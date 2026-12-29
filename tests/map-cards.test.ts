@@ -5,7 +5,7 @@ import {
   battleCardPrices,
   cardDrawWeights,
   cardGrades,
-  cardPrices,
+  mapCardPrices as cardPrices,
   drawGraded,
 } from "../src/data/card-grades";
 import { mapCards, mapCardIds } from "../src/data/map-cards";
@@ -26,6 +26,8 @@ import {
 import { shadowTurn } from "../src/game/chenxi-shadow";
 import { settleCommute } from "../src/game/chenxi-commute";
 import {
+  originalPrice,
+  buyPrice,
   buyProduct,
   drawShopCards,
   drawShopMapCards,
@@ -64,6 +66,24 @@ describe("地圖卡與等級", () => {
     expect(
       mapCardIds.filter((id) => cardPrices[mapCards[id].grade]),
     ).toHaveLength(19);
+  });
+
+  it.each([
+    ["swiftshoes", 2000, 1800],
+    ["twinroll", 3000, 2700],
+    ["backdoor", 6000, 5400],
+    ["fixeddice", 12000, 10800],
+  ] as const)("地圖卡 %s 按定價出售，門市享九折", (id, price, discounted) => {
+    const product = { kind: "mapCard", id } as const;
+    expect(originalPrice(product)).toBe(price);
+    expect(buyPrice("助理", product)).toBe(price);
+    expect(buyPrice("門市", product)).toBe(discounted);
+    const save = {
+      ...city,
+      cash: discounted,
+      chenxi: { ...city.chenxi, job: "門市" as const },
+    };
+    expect(buyProduct(save, product).cash).toBe(0);
   });
 
   it("混合抽卡符合等級機率，掉落與經過起點使用各自的限制", () => {

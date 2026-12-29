@@ -102,7 +102,7 @@ export function originalPrice(product: Product) {
       if (!isCardId(product.id)) return undefined;
       return battleCardPrices[battleCards[product.id].grade];
     case "mapCard":
-      return shopCards.price[mapCards[product.id].grade];
+      return shopCards.mapPrice[mapCards[product.id].grade];
   }
 }
 

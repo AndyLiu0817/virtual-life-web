@@ -192,15 +192,15 @@ test("影只在現金超過 15,000 元時購買 D～B 級地圖卡", () => {
   );
   save.chenxi.shadow.cash++;
   for (const [random, grade, price] of [
-    [0, "D", 1000],
-    [0.5, "C", 1500],
-    [0.99, "B", 3000],
+    [0, "D", 2000],
+    [0.5, "C", 3000],
+    [0.99, "B", 6000],
   ] as const) {
     const card = shopForShadow(save, () => random)!;
     expect(mapCards[card.id].grade).toBe(grade);
     expect(card.price).toBe(price);
   }
   const result = shadowTurn(save, [1, 1], zero)!;
-  expect(result.save.chenxi.shadow.cash).toBe(14001);
+  expect(result.save.chenxi.shadow.cash).toBe(13001);
   expect(result.save.chenxi.shadow.mapHand).toHaveLength(1);
 });
