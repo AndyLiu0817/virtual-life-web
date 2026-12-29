@@ -23,6 +23,7 @@ import {
   payToll,
   promotion,
   propertyCost,
+  metroFare,
   rideMetro,
   salary,
   stubNotice,
@@ -243,15 +244,22 @@ describe("晨曦市棋盤", () => {
   );
 
   it("捷運雙向、沒有學校起點獎金，創業家經過或停下皆領股利", () => {
-    const west = { ...city, boardTile: 9, previousTile: 8, nextTile: 10 };
-    const east = rideMetro(west);
+    const west = {
+      ...city,
+      boardTile: 9,
+      previousTile: 8,
+      nextTile: 10,
+      cash: Math.max(city.cash, metroFare),
+    };
+    const east = rideMetro(west, 37);
     expect(east).toMatchObject({
       boardTile: 37,
       previousTile: null,
       nextTile: null,
       turn: 0,
+      cash: west.cash - metroFare,
     });
-    expect(rideMetro(east).boardTile).toBe(9);
+    expect(rideMetro({ ...east, cash: metroFare }, 9).boardTile).toBe(9);
     expect(chenxiStep(east, 1).save.boardTile).toBe(38);
     expect(chenxiStep({ ...city, boardTile: 47 }, 1).reward).toBe(0);
     for (const steps of [1, 2]) {
