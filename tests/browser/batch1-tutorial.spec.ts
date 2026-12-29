@@ -312,7 +312,7 @@ for (const viewport of [
         await expect(dialog(page, section.title)).toBeVisible();
         if (section.kind === 4)
           await expect(dialog(page, section.title)).toContainText(
-            /買下或停在自己的街區時，可以派一隻靈獸駐守。駐守靈獸會讓過路費變高/,
+            /買下或停在自己的街區時，可以派一隻靈獸駐守，也能花錢投資讓駐守靈獸升級/,
           );
         await capture(page, `city-guide-${index + 1}`);
         await acknowledge(page, section.title);

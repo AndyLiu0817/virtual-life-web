@@ -76,6 +76,16 @@ export const economySchema = z.object({
         ...beastFields,
         owner: z.string().min(1),
         invested: count,
+        hp: count.nullable().optional(),
+      }),
+    )
+    .default({}),
+  signboards: z
+    .record(
+      z.string(),
+      z.object({
+        owner: z.string().min(1),
+        invested: count,
       }),
     )
     .default({}),
