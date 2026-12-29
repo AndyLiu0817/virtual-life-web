@@ -9,6 +9,7 @@ import { minigamePlusCopy } from "./game/chenxi-minigame-plus";
 import { STAT_LABELS, type Stat } from "./game/opening";
 import type { Save } from "./game/saves";
 import { chenxiPlusTuning } from "./data/chenxi-plus-tuning";
+import "./chenxi-tiles/city-minigame-plus.css";
 
 const stats = Object.keys(STAT_LABELS) as Stat[];
 

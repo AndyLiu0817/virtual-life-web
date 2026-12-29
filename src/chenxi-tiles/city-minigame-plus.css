@@ -18,10 +18,15 @@
   overflow-wrap: anywhere;
 }
 
-.city-mg-stake input {
+.city-mg-stake input[type="checkbox"],
+.chenxi-ngplus input[type="checkbox"],
+.chenxi-ngplus input[type="radio"] {
+  display: inline-block;
   width: 1.15rem;
   height: 1.15rem;
-  margin-top: 0.2rem;
+  min-height: 0;
+  margin: 0.2rem 0 0;
+  padding: 0;
   flex: none;
 }
 
@@ -45,6 +50,12 @@
   align-items: flex-start;
   min-height: 44px;
   margin: 0.2rem 0;
+  font-weight: 500;
+}
+
+.chenxi-ngplus label span,
+.chenxi-ngplus label {
+  overflow-wrap: anywhere;
 }
 
 .hud-ngplus {
