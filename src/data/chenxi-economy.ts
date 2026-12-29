@@ -24,8 +24,8 @@ export const shopItems = {
 } as const;
 const heroLevels = [
   { bonus: 0.1, price: 3000 },
-  { bonus: 0.2, price: 8000 },
-  { bonus: 0.35, price: 15000 },
+  { bonus: 0.2, price: 15000 },
+  { bonus: 0.35, price: 40000 },
 ] as const;
 export const heroGear = {
   weapon: { name: "武器", levels: heroLevels },
@@ -33,8 +33,8 @@ export const heroGear = {
 } as const;
 const beastLevels = [
   { bonus: 0.1, price: 2000 },
-  { bonus: 0.2, price: 5000 },
-  { bonus: 0.3, price: 10000 },
+  { bonus: 0.2, price: 10000 },
+  { bonus: 0.3, price: 25000 },
 ] as const;
 export const beastGear = {
   claw: { name: "爪套", stat: "attack", label: "攻擊", levels: beastLevels },
