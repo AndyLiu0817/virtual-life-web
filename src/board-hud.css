@@ -842,6 +842,7 @@
       .hud-attached,
       .hud-major,
       .chenxi-progress,
+      .chenxi-shadow-intent,
       #battle-hand
     ) {
     display: none;

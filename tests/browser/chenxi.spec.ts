@@ -197,9 +197,10 @@ for (const [direction, viewport] of [
         .toBe(2);
 
       await menu(page, "跳到捷運");
-      await expect(prompt(page)).toContainText("要搭捷運前往天星站嗎？");
+      const metro = page.getByRole("dialog", { name: "西町站" });
+      await expect(metro).toContainText("可前往其他捷運站或街區");
       await capture("09-metro");
-      await page.getByRole("button", { name: "前往", exact: true }).click();
+      await metro.getByRole("button", { name: /天星站/ }).click();
       await expect
         .poll(async () => (await saved(page, debugSlot)).boardTile)
         .toBe(37);
@@ -500,14 +501,15 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
     chenxi: { ...readyCity.chenxi, job: "空服員" },
   });
   await page.locator("#roll").click();
-  await expect(prompt(page)).toContainText("西町站");
-  await page.getByRole("button", { name: "前往", exact: true }).click();
+  const metro = page.getByRole("dialog", { name: "西町站" });
+  await expect(metro).toContainText("西町站");
+  await metro.getByRole("button", { name: /天星站/ }).click();
   await page.getByRole("button", { name: "走 2 格", exact: true }).click();
   await expect(prompt(page)).toContainText("空服員・薪水 18,000 元");
   await page.getByRole("button", { name: "繼續工作" }).click();
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect(await saved(page)).toMatchObject({
-    cash: 88000,
+    cash: 86000,
     turn: 1,
     chenxi: { jobLevel: 1 },
   });
@@ -1359,7 +1361,10 @@ for (const [direction, viewport, rotated] of [
         await trigger.click();
         await menu(page, "示範：街區各狀態");
         await menu(page, "跳到捷運");
-        await prompt(page).getByRole("button", { name: "留在本站" }).click();
+        await page
+          .getByRole("dialog", { name: "西町站" })
+          .getByRole("button", { name: "留在本站" })
+          .click();
         await expect(page.locator("#roll")).toBeEnabled();
         await capture(page, "04-metro-and-owned");
         await menu(page, "跳到自己的街區");

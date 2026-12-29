@@ -30,6 +30,7 @@ export const chenxiStocks = {
   upgradeBoost: 0.05,
   eventSwing: 0.2,
   eventChance: 0.25,
+  newsInterval: 4,
   majorityShares: 500,
   dividendRate: 0.1,
   shadowBuyAtOrBelow: 90,

@@ -29,6 +29,7 @@ import "./mainline.css";
 import { chooseBeast, playBattle } from "../battle-view";
 import * as script from "../data/chenxi-mainline-script";
 import { chenxiMainline } from "../data/chenxi-mainline";
+import { chenxiRival } from "../data/chenxi-rival";
 import type { Scene } from "../data/chenxi-story-script";
 import { scriptVars } from "../game/chenxi-story";
 import type { Save } from "../game/saves";
@@ -90,6 +91,7 @@ export function bindMainline({
           active: true,
           tile: chenxiMainline.shadow.startTile,
           previousTile: null,
+          personality: chenxiRival.personality,
         },
       },
     });

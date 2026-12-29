@@ -7,6 +7,7 @@ import {
   stocks,
   type StockId,
 } from "../data/chenxi-stocks";
+import { rivalPersonality } from "./chenxi-rival";
 import { stockJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
@@ -170,17 +171,18 @@ export function tollDividend(
 
 function tradeForShadow(save: Save) {
   if (!save.chenxi.shadow.active) return save;
+  const style = rivalPersonality(save);
   for (const id of stockIds) {
     const { price, shadow } = save.chenxi.stocks.market[id];
-    if (price >= rules.shadowSellAtOrAbove && shadow)
+    if (price >= style.stockSellAtOrAbove && shadow)
       save = tradeStock(save, id, -shadow, "shadow");
   }
 
   const { cash, job } = save.chenxi.shadow;
   const market = save.chenxi.stocks.market;
-  let budget = Math.floor(cash * rules.shadowBudgetRate);
+  let budget = Math.floor(cash * style.stockBudgetRate);
   const candidates = stockIds
-    .filter((id) => market[id].price <= rules.shadowBuyAtOrBelow)
+    .filter((id) => market[id].price <= style.stockBuyAtOrBelow)
     .sort((a, b) => market[a].price - market[b].price);
   for (const id of candidates) {
     const shares = affordableShares(market[id], budget, job);
@@ -219,11 +221,51 @@ export function stockRoundEnd(
       net: 0,
     };
   }
-  return withStocks(save, { lastTickTurn: save.turn, market });
+  return withStocks(save, {
+    lastTickTurn: save.turn,
+    lastNewsTurn: save.chenxi.stocks.lastNewsTurn,
+    market,
+  });
 }
 
-export function drawStockNews(save: Save, random = Math.random) {
-  if (!save.chenxi.story.awakened || random() >= rules.eventChance) return null;
+export function registerStockNews(save: Save) {
+  if (!save.chenxi.story.awakened || save.chenxi.stocks.lastNewsTurn !== null)
+    return save;
+  return withStocks(save, {
+    ...save.chenxi.stocks,
+    lastNewsTurn: save.turn,
+  });
+}
+
+export function stockNewsDue(save: Save) {
+  const last = save.chenxi.stocks.lastNewsTurn;
+  return (
+    save.chenxi.story.awakened &&
+    last !== null &&
+    save.turn - last >= rules.newsInterval
+  );
+}
+
+export function publishStockNews(save: Save, random = Math.random) {
+  if (!stockNewsDue(save)) return null;
+  const news = drawStockNews(save, random, { force: true, experience: false });
+  if (!news) return null;
+  return {
+    ...news,
+    save: withStocks(news.save, {
+      ...news.save.chenxi.stocks,
+      lastNewsTurn: save.turn,
+    }),
+  };
+}
+
+export function drawStockNews(
+  save: Save,
+  random = Math.random,
+  options: { force?: boolean; experience?: boolean } = {},
+) {
+  if (!save.chenxi.story.awakened) return null;
+  if (!options.force && random() >= rules.eventChance) return null;
   const drawIndex = (length: number) =>
     Math.min(length - 1, Math.floor(random() * length));
   const { id, name } = stocks[drawIndex(stocks.length)];
@@ -234,7 +276,13 @@ export function drawStockNews(save: Save, random = Math.random) {
   const pct = good ? rules.eventSwing : -rules.eventSwing;
   const updated = movePrice(save, id, pct);
   return {
-    save: { ...updated, experience: save.experience + chenxiEvent.experience },
+    save: {
+      ...updated,
+      experience:
+        options.experience === false
+          ? save.experience
+          : save.experience + chenxiEvent.experience,
+    },
     name,
     good,
     text,

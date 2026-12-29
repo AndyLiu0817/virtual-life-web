@@ -341,6 +341,7 @@ for (const viewport of sizes) {
     test("三張傳送卡保留落點結算並跳過擲骰", async ({ page }) => {
       const save = bossFixture();
       save.boardTile = 8;
+      save.cash = 10000;
       save.chenxi.mapHand = ["backdoor", "homing", "metropass"];
       save.chenxi.hp = 1;
       await loadPolishSave(page, save);
@@ -359,7 +360,7 @@ for (const viewport of sizes) {
       await confirm(/通勤月票/);
       await page
         .getByRole("dialog", { name: "西町站" })
-        .getByRole("button", { name: "前往" })
+        .getByRole("button", { name: /天星站/ })
         .click();
       await expect.poll(async () => (await readSave(page)).boardTile).toBe(37);
       await confirm(/巷弄暗門/);

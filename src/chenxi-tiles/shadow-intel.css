@@ -1,0 +1,74 @@
+.chenxi-shadow-intent {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.78rem;
+  text-align: center;
+  color: #31545a;
+}
+
+.chenxi-shadow-dossier {
+  width: min(calc(100% - 1rem), 32rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.chenxi-shadow-dossier-body {
+  overflow: auto;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chenxi-shadow-dossier-body h3,
+.chenxi-shadow-dossier-body ul,
+.chenxi-shadow-dossier-body p {
+  margin: 0;
+}
+
+dialog.chenxi-a-dialog.chenxi-metro-choice {
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}
+
+.chenxi-metro-choice .chenxi-a-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chenxi-stock-news {
+  position: fixed;
+  inset: auto 0.75rem max(5.8rem, env(safe-area-inset-bottom));
+  z-index: 90;
+  margin: 0 auto;
+  max-width: min(36rem, calc(100% - 1.5rem));
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #f5e7c3;
+  border-radius: 0.7rem;
+  background: #fff8ed;
+  color: #213b40;
+  box-shadow: 0 4px 18px #081d2650;
+  pointer-events: none;
+  text-align: center;
+  animation: chenxi-stock-news 4.2s both;
+}
+
+@keyframes chenxi-stock-news {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chenxi-stock-news {
+    animation: none;
+    opacity: 1;
+  }
+}

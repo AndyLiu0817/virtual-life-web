@@ -19,6 +19,7 @@ const entry = z
 
 export const stocksSchema = z.object({
   lastTickTurn: count.nullable().default(null),
+  lastNewsTurn: count.nullable().default(null),
   market: z
     .object({
       chenguang: entry.prefault({}),
