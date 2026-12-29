@@ -1,3 +1,4 @@
+import { careerPaths } from "../src/game/career-paths";
 import v3 from "../docs/chenxi-v3/chenxi_v3_layout.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { paverClearance } from "../src/board-clearance";
@@ -418,4 +419,24 @@ describe("晨曦市職業與街區", () => {
       save: { chenxi: { debt: 0 } },
     });
   });
+});
+
+it("靈尊路線列出兩種滿級靈能職業並保留未開放限制", () => {
+  const save = enterChenxi(graduate);
+  const { byName, route } = careerPaths(save);
+  const target = byName("靈尊");
+  const path = route(target);
+  expect(target.ready).toBe(false);
+  expect(target.attributes.map((a) => a.target)).toEqual([
+    9999, 9999, 9999, 9999,
+  ]);
+  expect(
+    [...path].filter(([e]) => e.job.tier === 4).map(([, level]) => level),
+  ).toEqual([3, 3]);
+  for (const [entry] of path) {
+    expect(
+      entry.prior.filter((p) => (path.get(byName(p.name)) ?? 0) >= p.level)
+        .length,
+    ).toBeGreaterThanOrEqual(entry.required);
+  }
 });

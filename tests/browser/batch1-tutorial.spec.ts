@@ -343,7 +343,7 @@ for (const viewport of [
       await button(dialog(page, "地圖卡手牌"), "關閉").click();
     });
 
-    test("打工族可用專屬頭像轉職，且沒有其他門檻達標時有空清單訊息", async ({
+    test("打工族可用專屬頭像轉職，且沒有其他門檻達標時可查看數值缺口", async ({
       page,
     }) => {
       await openGame(page, { ...city(), ending: "universityExamFail" }, true);
@@ -357,6 +357,7 @@ for (const viewport of [
       );
       await capture(page, "parttime-portrait");
       await fallback.click();
+      await prompt(page).locator("[data-confirm]").click();
       await expect(prompt(page)).toContainText("轉職成功・打工族");
       await expect(prompt(page).locator("img")).toHaveAttribute(
         "src",
@@ -370,6 +371,11 @@ for (const viewport of [
       await jump(page, "job");
       await button(prompt(page), "轉職").click();
       await expect(prompt(page)).toContainText("目前沒有其他可轉的職業。");
+      await expect(prompt(page).locator('[data-job="保全"]')).toContainText(
+        `還差 ${250 - city().stats.morality}`,
+      );
+      await expect(prompt(page).locator("[data-confirm]")).toHaveCount(0);
+      await capture(page, "no-options");
     });
 
     test("經過起點閃光結束後的內距與減少動態效果模式一致", async ({ page }) => {
