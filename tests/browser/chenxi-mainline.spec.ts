@@ -110,7 +110,7 @@ async function expectPortrait(page: Page, expression: string) {
   await expect(img).toBeVisible();
   await img.evaluate((node: HTMLImageElement) => node.decode());
   await expect(img).toHaveCSS("pointer-events", "none");
-  await expect(img).toHaveCSS("object-fit", "contain");
+  await expect(img).toHaveAttribute("data-side", "left");
   await expect(img).toBeInViewport({ ratio: 1 });
   const portraitBox = (await img.boundingBox())!;
   const dialogueBox = (await nextButton(page).boundingBox())!;
@@ -118,7 +118,11 @@ async function expectPortrait(page: Page, expression: string) {
     .getByRole("button", { name: "跳過" })
     .boundingBox())!;
   expect(portraitBox.y).toBeGreaterThanOrEqual(skipBox.y + skipBox.height);
-  expect(portraitBox.y + portraitBox.height).toBeLessThan(dialogueBox.y);
+  expect(portraitBox.y + portraitBox.height).toBeCloseTo(
+    page.viewportSize()!.height,
+    0,
+  );
+  expect(portraitBox.y).toBeLessThan(dialogueBox.y);
   await nextButton(page).click({ trial: true });
   await script(page)
     .getByRole("button", { name: "跳過" })
