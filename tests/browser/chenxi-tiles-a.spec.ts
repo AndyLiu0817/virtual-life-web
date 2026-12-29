@@ -152,9 +152,29 @@ for (const [orientation, viewport] of [
       await by(page, "裝備").click();
       await expect(shop.locator("article")).toHaveCount(15);
       await capture(page, "05-shop-gear");
+      const locked = async (name: string, reason: string) => {
+        await expect(
+          row(name).getByRole("button", { name: reason }),
+        ).toBeDisabled();
+      };
+      const revisit = async (tile: number) => {
+        await by(page, "離開").click();
+        await jump(page, tile);
+        await by(page, "裝備").click();
+      };
+      await locked("武器 Lv2", "需先購買 Lv1");
+      await locked("武器 Lv3", "需先購買 Lv2");
       await buy("爪套 Lv1");
       await buy("武器 Lv1");
+      await by(page, "回復道具").click();
+      await by(page, "裝備").click();
+      await locked("爪套 Lv2", "下次進商店開放");
+      await locked("武器 Lv2", "下次進商店開放");
+      await revisit(35);
+      await locked("防具 Lv2", "需先購買 Lv1");
+      await expect(row("爪套 Lv2").getByRole("button")).toBeEnabled();
       await buy("武器 Lv2");
+      await locked("武器 Lv3", "下次進商店開放");
       await by(page, "戰鬥卡").click();
       await expect(shop.locator("article")).toHaveCount(shopCards.count);
       await capture(page, "06-shop-cards");
@@ -165,6 +185,15 @@ for (const [orientation, viewport] of [
       const cash = (await saved(page)).cash;
       await row("武器 Lv1").getByRole("button", { name: "賣出" }).click();
       await expect.poll(async () => (await saved(page)).cash).toBe(cash + 1500);
+      await by(page, "回到商品").click();
+      await by(page, "裝備").click();
+      await locked("武器 Lv3", "下次進商店開放");
+      await revisit(15);
+      const before = (await saved(page)).cash;
+      await buy("武器 Lv3");
+      await expect
+        .poll(async () => (await saved(page)).cash)
+        .toBe(before - 36000);
       await by(page, "離開").click();
       await expect(page.locator("#roll")).toBeEnabled();
       await menu(page, "道具");

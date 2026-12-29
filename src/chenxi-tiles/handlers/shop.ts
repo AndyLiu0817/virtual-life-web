@@ -67,6 +67,7 @@ export default {
       "晨曦道具店",
       "chenxi-a-shop",
     );
+    const visit = { ...getSave().chenxi.economy.gear.highestPurchased };
     const tabs = ["回復道具", "裝備", "戰鬥卡", "地圖卡"];
     const shelves: Product[][] = [
       recoveryStock,
@@ -138,7 +139,9 @@ export default {
           .map((product, index) => {
             const original = originalPrice(product)!;
             const price = buyPrice(save.chenxi.job, product)!;
-            const reason = selling ? "" : purchaseRestriction(save, product);
+            const reason = selling
+              ? ""
+              : purchaseRestriction(save, product, visit);
             const priceText = selling
               ? `賣回 ${money(sellPrice(original))}`
               : price === original
@@ -179,7 +182,7 @@ export default {
         const product = products[Number(button.dataset.product)];
         const updated = selling
           ? sellProduct(save, product)
-          : buyProduct(save, product);
+          : buyProduct(save, product, visit);
         if (updated === save) return;
         commit(updated);
         playEffect("event_good");
