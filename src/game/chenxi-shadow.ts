@@ -21,6 +21,7 @@ import { battleTuning } from "../data/battle-tuning";
 import { chenxiBoard, districtAt, districtLabel } from "../data/chenxi-board";
 import { jobByName, salaryBase } from "../data/chenxi-jobs";
 import { chenxiMainline } from "../data/chenxi-mainline";
+import { rivalPersonality } from "./chenxi-rival";
 import * as script from "../data/chenxi-mainline-script";
 import { chenxiMoney } from "../data/chenxi-story";
 import type { Enemy, Outcome } from "./battle";
@@ -94,9 +95,13 @@ function payPlayer(save: Save, amount: number, districtTile?: number) {
   };
 }
 
-const canBuyOut = (save: Save, price: number, random: () => number) =>
-  save.chenxi.shadow.cash - price >= config.buyoutReserve &&
-  random() < config.buyoutChance;
+const canBuyOut = (save: Save, price: number, random: () => number) => {
+  const style = rivalPersonality(save);
+  return (
+    save.chenxi.shadow.cash - price >= style.buyoutReserve &&
+    random() < style.buyoutChance
+  );
+};
 
 type ShadowBuyout = {
   tile: number;
@@ -172,13 +177,14 @@ function goodDistrict(save: Save, tile: number, cash: number) {
   const owned = district.tiles.filter(
     (id) => districts[id]?.owner === rivalOwner,
   ).length;
+  const style = rivalPersonality(save);
   const reserve = property
     ? owned === district.tiles.length
-      ? config.reserve
-      : config.buildReserve
+      ? style.reserve
+      : style.buildReserve
     : owned
       ? 0
-      : config.reserve;
+      : style.reserve;
   return cash - district.price >= reserve;
 }
 

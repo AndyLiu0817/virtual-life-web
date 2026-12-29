@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { freshman, jobNames } from "../data/chenxi-jobs";
 import { chenxiMainline } from "../data/chenxi-mainline";
+import { chenxiRival, rivalPersonalityIds } from "../data/chenxi-rival";
 
 import { cardStatusFields, mapHandSchema } from "./map-card-schema";
 
@@ -25,6 +26,8 @@ export const shadowSchema = z.object({
   wavered: z.boolean().default(false),
   lastDuelTurn: count.nullable().default(null),
   line: count.default(0),
+  personality: z.enum(rivalPersonalityIds).default(chenxiRival.personality),
+  handRevealUntil: count.nullable().default(null),
 });
 
 export function shadowDefaults() {
