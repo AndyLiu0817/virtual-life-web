@@ -12,6 +12,7 @@ import {
   badDeities,
   changeValue,
   deities,
+  chenxiGoodDeities,
   goodDeities,
   pick,
   randomInt,
@@ -51,11 +52,12 @@ const stageMultipliers = { high: 1.25, university: 1.5 };
 export const goodChance = (save: Save) =>
   save.turnaroundTurns > 0 ? 2 / 3 : 1 / 2;
 
-export function drawEventDeity(save: Save, random: () => number) {
-  const id = pick(
-    random() < goodChance(save) ? goodDeities : badDeities,
-    random,
-  );
+export function drawEventDeity(
+  save: Save,
+  random: () => number,
+  good: readonly DeityId[] = goodDeities,
+) {
+  const id = pick(random() < goodChance(save) ? good : badDeities, random);
   return {
     save: { ...save, deity: { id, remainingTurns: deities[id].turns } },
     outcome: { kind: "deity" as const, id },

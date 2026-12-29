@@ -43,6 +43,10 @@ import { activeDeity, changeValue, nextDeity } from "./deities";
 import { battleDefaults, type Save } from "./saves";
 import { battleTuning } from "../data/battle-tuning";
 import { stationToll, withDistricts } from "./chenxi-stations";
+import {
+  applySignboardRoundIncome,
+  regenSignboardStations,
+} from "./chenxi-signboards";
 import { heroMaxHp } from "./chenxi-gear";
 
 import { chenxiLove } from "../data/chenxi-story";
@@ -472,9 +476,9 @@ export function chenxiStep(save: Save, steps: number, random = Math.random) {
       ? salary(save) / 2
       : 0;
   const atStart = move.save.boardTile === chenxiBoard.start;
-  const { chenxi, beastLevelUps } = atStart
+  const { chenxi, beastLevelUps, stationLevelUps } = atStart
     ? growBeastsAtStart(move.save)
-    : { chenxi: move.save.chenxi, beastLevelUps: [] };
+    : { chenxi: move.save.chenxi, beastLevelUps: [], stationLevelUps: [] };
   const spouseBonus =
     move.save.boardTile === chenxiBoard.start && save.spouse
       ? chenxiLove.spouseStat
@@ -493,6 +497,7 @@ export function chenxiStep(save: Save, steps: number, random = Math.random) {
     reward,
     spouseBonus,
     beastLevelUps,
+    stationLevelUps,
     card,
     promotion,
     save: updated,
@@ -521,23 +526,27 @@ export const progress = chenxiProgress;
 export const canRollChenxi = (save: Save) => save.turn < chenxiTurnLimit(save);
 export function finishChenxiTurn(save: Save): Save {
   if (!canRollChenxi(save)) return save;
-  const medicHeal = spiritMedicHeal(save)
+  const restored = applySignboardRoundIncome(regenSignboardStations(save));
+  const medicHeal = spiritMedicHeal(restored)
     ? Math.min(
-        heroMaxHp(save),
-        (save.chenxi.hp ?? heroMaxHp(save)) + Math.ceil(heroMaxHp(save) * 0.1),
+        heroMaxHp(restored),
+        (restored.chenxi.hp ?? heroMaxHp(restored)) +
+          Math.ceil(heroMaxHp(restored) * 0.1),
       )
     : null;
   return {
-    ...save,
-    turn: save.turn + 1,
-    cash: save.cash + spouseSalary(save),
+    ...restored,
+    turn: restored.turn + 1,
+    cash: restored.cash + spouseSalary(restored),
     chenxi: {
-      ...save.chenxi,
-      hp: medicHeal ?? turnHp(save),
-      mapCards: { ...save.chenxi.mapCards, armed: null, extraRoll: false },
+      ...restored.chenxi,
+      hp: medicHeal ?? turnHp(restored),
+      mapCards: { ...restored.chenxi.mapCards, armed: null, extraRoll: false },
     },
     deity:
-      activeDeity(save)?.id === "lost-envoy" ? nextDeity(save) : save.deity,
+      activeDeity(restored)?.id === "lost-envoy"
+        ? nextDeity(restored)
+        : restored.deity,
     updatedAt: new Date().toISOString(),
   };
 }

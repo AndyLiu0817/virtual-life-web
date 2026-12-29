@@ -337,7 +337,7 @@ const saveSchema = saveWithSnapshots
       const { economy, districts } = snapshot.chenxi;
       for (const [
         key,
-        { id, species, level, xp, owner, invested },
+        { id, species, level, xp, owner, invested, hp },
       ] of Object.entries(economy.lots)) {
         const tile = Number(key);
         const district = districtAt(tile);
@@ -346,7 +346,9 @@ const saveSchema = saveWithSnapshots
           districts[key]?.owner === owner &&
           species !== "xishu"
         ) {
-          economy.lots[key].invested = 0;
+          economy.lots[key].invested = invested;
+          if (hp != null) economy.lots[key].hp = hp;
+          else delete economy.lots[key].hp;
           continue;
         }
         delete economy.lots[key];

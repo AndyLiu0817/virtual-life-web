@@ -36,6 +36,13 @@ import {
   type JobLevel,
 } from "./chenxi";
 import { stationToll, withDistricts } from "./chenxi-stations";
+import { growStationedBeasts, levelUpBeast } from "./beast-growth";
+import { buildSignboard, canBuildSignboard } from "./chenxi-signboards";
+import {
+  chenxiLots,
+  signboardCost,
+  stationInvestCost,
+} from "../data/chenxi-lots";
 import { securityCountersBuyout } from "./job-map-skills";
 import { withEconomy } from "./chenxi-gear";
 import { tollDividend } from "./chenxi-stocks";
@@ -139,14 +146,17 @@ export function completeShadowBuyout(
     ...chenxi.districts,
     [tile]: purchase.property,
   });
-  return stationShadowBeast(
-    {
-      save: withShadow(
-        { ...save, cash: save.cash + price },
-        { cash: chenxi.shadow.cash - price },
-      ),
-      buyout: { name, price },
-    },
+  return manageShadowLot(
+    stationShadowBeast(
+      {
+        save: withShadow(
+          { ...save, cash: save.cash + price },
+          { cash: chenxi.shadow.cash - price },
+        ),
+        buyout: { name, price },
+      },
+      tile,
+    ),
     tile,
   );
 }
@@ -239,7 +249,7 @@ function districtLanding(
     return { ...buyout, notice: notice + (buyout.notice ?? ""), defenses };
   }
   if (!goodDistrict(save, tile, shadow.cash))
-    return stationShadowBeast({ save }, tile);
+    return manageShadowLot(stationShadowBeast({ save }, tile), tile);
   const updated = withShadow(
     {
       ...save,
@@ -257,11 +267,14 @@ function districtLanding(
     },
     { cash: shadow.cash - district.price },
   );
-  return stationShadowBeast(
-    {
-      save: property ? onDistrictUpgraded(updated, tile) : updated,
-      notice: property ? `影加蓋了${name}。` : `影買下${name}。`,
-    },
+  return manageShadowLot(
+    stationShadowBeast(
+      {
+        save: property ? onDistrictUpgraded(updated, tile) : updated,
+        notice: property ? `影加蓋了${name}。` : `影買下${name}。`,
+      },
+      tile,
+    ),
     tile,
   );
 }
@@ -325,6 +338,41 @@ function stationShadowBeast(
     }),
     notice: `${notice ?? ""}影在${districtLabel(tile)}派駐了靈獸。`,
   };
+}
+
+function manageShadowLot(result: ShadowLanding, tile: number): ShadowLanding {
+  let { save, notice } = result;
+  const lot = save.chenxi.economy.lots[tile];
+  if (lot?.owner === rivalOwner) {
+    const cost =
+      lot.level < battleTuning.maxBeastLevel
+        ? stationInvestCost(lot.level)
+        : null;
+    if (cost !== null && save.chenxi.shadow.cash - cost >= config.reserve) {
+      const grown = levelUpBeast(lot, chenxiLots.investLevels);
+      save = withShadow(
+        withEconomy(save, {
+          ...save.chenxi.economy,
+          lots: {
+            ...save.chenxi.economy.lots,
+            [tile]: { ...grown.beast, invested: lot.invested + cost },
+          },
+        }),
+        { cash: save.chenxi.shadow.cash - cost },
+      );
+      notice = `${notice ?? ""}影投資了駐守靈獸。`;
+    }
+  }
+  const district = districtAt(tile);
+  if (
+    district &&
+    canBuildSignboard(save, tile, rivalOwner) &&
+    save.chenxi.shadow.cash - signboardCost(district.price) >= config.reserve
+  ) {
+    save = buildSignboard(save, tile, "shadow");
+    notice = `${notice ?? ""}影在${district.name}蓋了招牌店。`;
+  }
+  return { ...result, save, notice };
 }
 
 export function canDuelShadow(save: Save, turn = save.turn) {
@@ -403,15 +451,23 @@ export function shadowTurn(
         : choices[0];
     walker = walkStep(chenxiBoard, walker, steps).save;
     path.push(walker.boardTile);
-    if (walker.boardTile === chenxiBoard.start)
+    if (walker.boardTile === chenxiBoard.start) {
       mapHand.push(drawMapCard(random, true));
+      walker = {
+        ...walker,
+        chenxi: growStationedBeasts(walker, rivalOwner).chenxi,
+      };
+    }
   }
   const tile = walker.boardTile;
-  save = withShadow(save, {
-    cash: walker.cash,
-    tile,
-    previousTile: walker.previousTile,
-  });
+  save = withShadow(
+    { ...save, chenxi: walker.chenxi },
+    {
+      cash: walker.cash,
+      tile,
+      previousTile: walker.previousTile,
+    },
+  );
   const kind = chenxiBoard.tiles[tile].kind;
   if (kind === "card") mapHand.push(drawMapCard(random));
   save = withShadow(save, { mapHand });

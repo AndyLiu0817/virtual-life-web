@@ -183,6 +183,7 @@ for (const viewport of polishViewports) {
       await expect(notice).toBeEmpty();
       if (width < height) await expect(notice).toBeHidden();
       await jumpPolishTile(page, 1);
+      await button(page, "花錢買下").click();
       const buy = button(page, "買下");
       await expect(buy).toBeEnabled();
 

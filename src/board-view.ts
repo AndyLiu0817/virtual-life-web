@@ -14,7 +14,7 @@ import { beastStats, isBeastId } from "./data/beasts";
 import { districtArtOwner, tileArtName } from "./board-tile-art";
 import { districtOwnerName } from "./game/chenxi";
 import type { Save } from "./game/saves";
-import { chenxiRoutes } from "./data/chenxi-board";
+import { chenxiRoutes, districtAt } from "./data/chenxi-board";
 import { paverClearance } from "./board-clearance";
 import { debugGrid, measureTrack, tileArtSize } from "./board-track";
 import type { BoardLayout, Orientation } from "./data/board-layout";
@@ -730,23 +730,62 @@ export function boardView(
             top: tile.querySelector(".paver-top")!,
             side: tile.querySelector('use[href="#clay-body"]')!,
             house: undefined as SVGImageElement | undefined,
+            signboard: undefined as SVGGElement | undefined,
           }),
         )
       : [];
 
   return {
     setPlayerJob,
-    setDistricts(districts: Save["chenxi"]["districts"]) {
+    setDistricts(
+      districts: Save["chenxi"]["districts"],
+      signboards: Save["chenxi"]["economy"]["signboards"] = {},
+    ) {
       for (const entry of districtTiles) {
         const { tile, id, top, side } = entry;
         const property = districts[id];
         const owner = districtArtOwner(property);
         const level = String(property?.level ?? 0);
+        const district = districtAt(id);
+        const signboard = district ? signboards?.[district.name] : undefined;
+        const sign = signboard ? "・招牌店" : "";
         const label = property
-          ? `街區・${owner === "mine" ? "我方" : districtOwnerName(property.owner)} ${level} 級`
+          ? `街區・${owner === "mine" ? "我方" : districtOwnerName(property.owner)} ${level} 級${sign}`
           : labels.district;
         if (tile.getAttribute("aria-label") !== label)
           tile.setAttribute("aria-label", label);
+        entry.signboard?.remove();
+        entry.signboard = undefined;
+        if (signboard) {
+          const center = centers[id];
+          const badge = document.createElementNS(svg.namespaceURI, "g");
+          badge.setAttribute("class", "signboard-badge");
+          badge.setAttribute("data-depth", String(center.y + 40));
+          badge.setAttribute("pointer-events", "none");
+          badge.setAttribute(
+            "transform",
+            `translate(${center.x} ${center.y - 22})`,
+          );
+          const disc = document.createElementNS(svg.namespaceURI, "circle");
+          disc.setAttribute("r", "9");
+          disc.setAttribute(
+            "fill",
+            signboard.owner === "player" ? "#2a4aa8" : "#a6283a",
+          );
+          disc.setAttribute("stroke", "#fff6d8");
+          disc.setAttribute("stroke-width", "1.5");
+          const mark = document.createElementNS(svg.namespaceURI, "text");
+          mark.setAttribute("text-anchor", "middle");
+          mark.setAttribute("y", "4");
+          mark.setAttribute("fill", "#fff6d8");
+          mark.setAttribute("font-size", "11");
+          mark.setAttribute("font-weight", "700");
+          mark.textContent = "店";
+          badge.append(disc, mark);
+          svg.querySelector(".board-depth")!.append(badge);
+          entry.signboard = badge as SVGGElement;
+        }
+        tile.dataset.signboard = signboard ? signboard.owner : "";
         if (tile.dataset.owner === owner && tile.dataset.level === level)
           continue;
         tile.dataset.owner = owner;

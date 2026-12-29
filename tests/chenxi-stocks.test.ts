@@ -420,7 +420,7 @@ test("總資產、評價與二代只帶入玩家持股市值", () => {
   const previous = carryOver(save);
   seed(save, { player: 10, shadow: 500, price: 123 });
   expect(stockValue(save)).toBe(1230);
-  const assets = 123 + 1000 + stationValue(lot) + 1230;
+  const assets = 123 + 1000 + stationValue(lot) + lot.invested + 1230;
   expect(totalAssets(save)).toBe(assets);
   expect(chenxiRating(save).assets).toBe(assets);
   expect(carryOver(save)).toEqual({ ...previous, cash: assets });

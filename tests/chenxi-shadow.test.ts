@@ -181,7 +181,13 @@ it("覺醒後派駐自有街區，收購時玩家靈獸回家", () => {
   ).toBeUndefined();
   expect(
     shadowTurn(awake(save), [1, 1])?.save.chenxi.economy.lots[tile],
-  ).toEqual({ ...lot, id: "b2", owner: "shadow", level: 6 });
+  ).toEqual({
+    ...lot,
+    id: "b2",
+    owner: "shadow",
+    level: 8,
+    invested: 4400,
+  });
   const ready = awake(save);
   ready.chenxi.beastSeq = 21;
   ready.chenxi.districts = { [tile]: property("player") };
@@ -199,7 +205,8 @@ it("覺醒後派駐自有街區，收購時玩家靈獸回家", () => {
   expect(bought.save.chenxi.economy.lots[tile]).toMatchObject({
     owner: "shadow",
     id: "b22",
-    invested: 0,
+    invested: 4400,
+    level: 8,
   });
   expect(bought.save.chenxi.economy.beastHouse).toContainEqual({
     id: lot.id,

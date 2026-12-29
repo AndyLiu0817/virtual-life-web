@@ -150,13 +150,14 @@ for (const viewport of [
       await button(opened(page), "買下").click();
       await button(opened(page), "確定").click();
       const tutorial = dialog(page, "派駐靈獸");
-      await expect(tutorial).toContainText("駐守靈獸會讓過路費變高");
+      await expect(tutorial).toContainText("也能花錢投資讓駐守靈獸升級");
       await take(page, "station-tutorial", tutorial);
       await button(tutorial, "知道了").click();
       const station = dialog(page, stationTitle);
       await expect(station).toContainText("目前沒有駐守靈獸");
       await take(page, "station", station);
       await station.getByRole("button", { name: /Lv7・靈獸之家/ }).click();
+      await button(dialog(page, "投資駐守靈獸"), "先不投資").click();
       await expect(roll(page)).toBeEnabled();
       expect((await saved(page)).chenxi.economy.lots[1]).toMatchObject(reserve);
       await jumpPolishTile(page, 1);

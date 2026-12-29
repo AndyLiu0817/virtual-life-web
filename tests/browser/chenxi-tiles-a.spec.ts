@@ -294,6 +294,7 @@ for (const [orientation, viewport] of [
       await expect(own).toContainText("目前沒有駐守靈獸");
       await capture(page, "11-station-empty");
       await own.getByRole("button", { name: /靈獸之家/ }).click();
+      await by(page, "先不投資").click();
       const marker = page.locator(`.board-tile[data-tile="${plot}"]`);
       const rivalMarker = page.locator(`.board-tile[data-tile="${rival}"]`);
       await expect(marker).toHaveAttribute("data-lot-owner", "player");
@@ -318,6 +319,7 @@ for (const [orientation, viewport] of [
       await expect(own).toContainText("目前駐守");
       await capture(page, "13-station-owned");
       await own.getByRole("button", { name: /隊伍/ }).click();
+      await by(page, "先不投資").click();
       await by(page, "放棄").click();
       await expect(marker).toHaveAttribute("data-lot-level", "1");
       expect((await saved(page)).chenxi.party[0]).toEqual(house);

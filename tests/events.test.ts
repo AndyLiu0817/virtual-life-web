@@ -166,7 +166,7 @@ it.each([
   ).toBe(0);
 });
 
-it("七位神祇使用指定的持續回合及還願價，登場後下回合起計時", () => {
+it("八位神祇使用指定的持續回合及還願價，登場後下回合起計時", () => {
   expect(
     Object.values(deities).map(({ turns, price }) => [turns, price]),
   ).toEqual([
@@ -177,6 +177,7 @@ it("七位神祇使用指定的持續回合及還願價，登場後下回合起�
     [5, 2000],
     [5, 2000],
     [4, 2500],
+    [4, 1500],
   ]);
   const replaced = drawEvent(possessed("rain-crone"), draws(0)).save;
   expect(replaced.deity).toEqual({ id: "sky-elder", remainingTurns: 5 });

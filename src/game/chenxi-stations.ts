@@ -10,6 +10,10 @@ import {
 } from "./beast-party";
 import { isPartyBeast, type StoredBeast } from "./beast-party-schema";
 import { withEconomy } from "./chenxi-gear";
+import { dropBrokenSignboards } from "./chenxi-signboards";
+import { battleTuning } from "../data/battle-tuning";
+import { chenxiLots, stationInvestCost } from "../data/chenxi-lots";
+import { levelUpBeast } from "./beast-growth";
 import type { Save } from "./saves";
 
 export function stationedBeast(save: Save, tile: number) {
@@ -122,5 +126,45 @@ export function withDistricts(
     if (save.chenxi.districts[tile]?.owner !== districts[tile]?.owner)
       save = releaseStation(save, Number(tile));
   }
-  return { ...save, chenxi: { ...save.chenxi, districts } };
+  return dropBrokenSignboards({
+    ...save,
+    chenxi: { ...save.chenxi, districts },
+  });
+}
+
+export function stationInvestOffer(save: Save, tile: number) {
+  const station = stationedBeast(save, tile);
+  if (
+    !station ||
+    station.owner !== "player" ||
+    save.chenxi.districts[tile]?.owner !== "player" ||
+    station.level >= battleTuning.maxBeastLevel
+  )
+    return null;
+  const levels = Math.min(
+    chenxiLots.investLevels,
+    battleTuning.maxBeastLevel - station.level,
+  );
+  return { station, levels, cost: stationInvestCost(station.level) };
+}
+
+export function investStationBeast(save: Save, tile: number): Save {
+  const offer = stationInvestOffer(save, tile);
+  if (!offer || save.cash < offer.cost) return save;
+  const grown = levelUpBeast(offer.station, offer.levels);
+  return withEconomy(
+    { ...save, cash: save.cash - offer.cost },
+    {
+      ...save.chenxi.economy,
+      lots: {
+        ...save.chenxi.economy.lots,
+        [tile]: {
+          ...grown.beast,
+          owner: "player",
+          invested: offer.station.invested + offer.cost,
+          ...(offer.station.hp != null ? { hp: offer.station.hp } : {}),
+        },
+      },
+    },
+  );
 }

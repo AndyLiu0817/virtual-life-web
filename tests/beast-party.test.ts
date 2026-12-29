@@ -328,7 +328,7 @@ it.each([
   expect(result.save.chenxi.beast).toEqual(result.save.chenxi.party[0]);
 });
 
-it("自動戰鬥可讓隊員進化，落敗與逃脫沒有經驗，過起點只升全隊", () => {
+it("自動戰鬥可讓隊員進化，落敗與逃脫沒有經驗，過起點升全隊與駐守", () => {
   const save = withParty(city(), [
     lead,
     testBeast("mingzhu", 9, 359, "b2"),
@@ -363,7 +363,13 @@ it("自動戰鬥可讓隊員進化，落敗與逃脫沒有經驗，過起點只�
     6, 10, 20, 30,
   ]);
   expect(growth.beastLevelUps[2].evolutions).toEqual([]);
-  expect(growth.chenxi.economy).toEqual(save.chenxi.economy);
+  expect(growth.chenxi.economy.beastHouse).toEqual(
+    save.chenxi.economy.beastHouse,
+  );
+  expect(growth.chenxi.economy.lots[20]).toMatchObject({
+    id: "b6",
+    level: 7,
+  });
   for (const steps of [1, 2])
     expect(
       chenxiStep({ ...save, boardTile: 47, previousTile: 46 }, steps).save

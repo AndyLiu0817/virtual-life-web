@@ -39,7 +39,10 @@ export function totalAssets(save: Save) {
   return (
     save.cash +
     districts.reduce((value, { invested }) => value + invested, 0) +
-    lots.reduce((value, lot) => value + stationValue(lot), 0) +
+    lots.reduce((value, lot) => value + stationValue(lot) + lot.invested, 0) +
+    Object.values(save.chenxi.economy.signboards ?? {})
+      .filter(({ owner }) => owner === "player")
+      .reduce((value, { invested }) => value + invested, 0) +
     stockValue(save)
   );
 }

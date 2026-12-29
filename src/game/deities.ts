@@ -1,4 +1,5 @@
 import { calculateOpening, clampStat, STAT_LABELS, type Stat } from "./opening";
+import { levelUpBeast } from "./beast-growth";
 import type { Save } from "./saves";
 
 export const deities = {
@@ -44,6 +45,12 @@ export const deities = {
     price: 2500,
     detail: "岔路隨機選方向，擲骰步數減 1，最少走 1 步。",
   },
+  "spirit-herder": {
+    name: "牧靈仙",
+    turns: 4,
+    price: 1500,
+    detail: "每回合隊伍靈獸升 1～2 級。",
+  },
 } as const;
 
 export type DeityId = keyof typeof deities;
@@ -53,6 +60,8 @@ export const goodDeities = [
   "step-child",
   "guard-lion",
 ] as const;
+export const chenxiGoodDeities = [...goodDeities, "spirit-herder"] as const;
+export const spiritHerderLevels = { min: 1, max: 2 } as const;
 export const badDeities = ["rain-crone", "empty-bag", "lost-envoy"] as const;
 
 export function isDeityId(id: string): id is DeityId {
@@ -106,7 +115,12 @@ export type ValueChange = ReturnType<typeof changeValue>["change"];
 export function deityTurnEffect(
   save: Save,
   random = Math.random,
-): { save: Save; change: ValueChange | null; cashLoss?: number } {
+): {
+  save: Save;
+  change: ValueChange | null;
+  cashLoss?: number;
+  beastLevelUps?: ReturnType<typeof blessPartyBeasts>["beastLevelUps"];
+} {
   switch (activeDeity(save)?.id) {
     case "sky-elder":
       return changeValue(save, randomStat(random), randomInt(8, 15, random));
@@ -118,9 +132,39 @@ export function deityTurnEffect(
       const cashLoss = randomInt(300, 700, random);
       return { ...changeValue(save, "cash", -cashLoss), cashLoss };
     }
+    case "spirit-herder":
+      return blessPartyBeasts(save, random);
     default:
       return { save, change: null };
   }
+}
+
+export function blessPartyBeasts(save: Save, random = Math.random) {
+  const party = save.chenxi?.party?.length
+    ? save.chenxi.party
+    : save.chenxi?.beast
+      ? [save.chenxi.beast]
+      : [];
+  if (!party.length) return { save, change: null, beastLevelUps: [] };
+  const levels = randomInt(
+    spiritHerderLevels.min,
+    spiritHerderLevels.max,
+    random,
+  );
+  const beastLevelUps = party.map((beast) => levelUpBeast(beast, levels));
+  const grown = beastLevelUps.map(({ beast }) => beast);
+  return {
+    save: {
+      ...save,
+      chenxi: {
+        ...save.chenxi,
+        party: grown,
+        beast: grown[0] ?? null,
+      },
+    },
+    change: null,
+    beastLevelUps,
+  };
 }
 
 export function nextDeity(save: Save) {

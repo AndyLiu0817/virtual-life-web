@@ -107,7 +107,7 @@ export async function offerGuardianChallenge(
   dialog.innerHTML = `<h2>${title}</h2>
     ${price === null ? "" : `<p>購買需要 ${chenxiMoney(price)}</p>`}
     ${portrait}
-    <p>${price === null ? "打贏就能取得街區與駐守靈獸。" : "打贏後有機會收服守護靈獸，並可購買這塊街區。"}</p>
+    <p>${price === null ? "打贏就能取得街區與駐守靈獸。" : "打贏後有機會收服守護靈獸，並可免費佔領或購買這塊街區。"}</p>
     <form method="dialog" class="beast-capture-actions">
       <button value="challenge" autofocus>${price === null ? "挑戰駐守靈獸" : "挑戰守衛靈獸"}</button>
       <button>${price === null ? "付過路費" : "先不挑戰"}</button>
