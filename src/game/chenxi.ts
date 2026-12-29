@@ -22,6 +22,13 @@ import {
   metroStations,
 } from "../data/chenxi-board";
 import {
+  metroDestinations,
+  metroFare,
+  metroRideBlock,
+  rideMetro as rideMetroTo,
+  stationName as metroStationName,
+} from "./chenxi-metro";
+import {
   freshman,
   jobByName,
   jobStatThreshold,
@@ -439,17 +446,17 @@ export function chenxiStep(save: Save, steps: number, random = Math.random) {
   return { ...move, reward, spouseBonus, beastLevelUps, card, save: updated };
 }
 
+export {
+  metroDestinations,
+  metroFare,
+  metroRideBlock,
+  rideMetroTo as rideMetro,
+};
 export function metroDestination(tile: number) {
   return tile === 9 ? 37 : tile === 37 ? 9 : null;
 }
-export function rideMetro(save: Save): Save {
-  const to = metroDestination(save.boardTile);
-  return to === null
-    ? save
-    : { ...save, boardTile: to, previousTile: null, nextTile: null };
-}
 export const stationName = (tile: number) =>
-  metroStations[tile as keyof typeof metroStations];
+  metroStationName(tile) ?? metroStations[tile as keyof typeof metroStations];
 export const ownedDistricts = (save: Save) =>
   districtTileIds.filter((id) => save.chenxi.districts[id]?.owner === "player")
     .length;

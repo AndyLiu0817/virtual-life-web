@@ -71,7 +71,16 @@ import { beastStats, starters, type BeastId } from "./data/beasts";
 import { chenxiStation } from "./data/chenxi-economy";
 import { showStocks } from "./chenxi-tiles/stock-menu";
 import { stocks } from "./data/chenxi-stocks";
-import { stockOfTile, stockRoundEnd } from "./game/chenxi-stocks";
+import {
+  publishStockNews,
+  registerStockNews,
+  stockOfTile,
+  stockRoundEnd,
+} from "./game/chenxi-stocks";
+import { showShadowDossier } from "./chenxi-tiles/shadow-dossier";
+import { chooseMetroDestination } from "./chenxi-tiles/metro-menu";
+import { showStockNewsToast } from "./chenxi-tiles/stock-news";
+import "./chenxi-tiles/shadow-intel.css";
 import { showItems } from "./chenxi-tiles/items-menu";
 import { withEconomy } from "./game/chenxi-gear";
 import { playBattle, showCardDraw } from "./battle-view";
@@ -116,7 +125,8 @@ import {
   districtOwnerName,
   finishChenxiTurn,
   invest,
-  metroDestination,
+  metroFare,
+  metroRideBlock,
   onRivalPaid,
   paySalary,
   salary,
@@ -249,6 +259,8 @@ export function bindChenxiTurns(
       if (getSave().chenxi.story.awakened) await explain("cityStock");
       await showStocks(app, getSave, commit);
     }, false);
+  app.querySelector<HTMLButtonElement>("#chenxi-shadow-dossier")!.onclick =
+    () => void run(() => showShadowDossier(app, getSave()), false);
 
   const promptHeading = app.querySelector("#board-prompt")!;
   function promptPortrait() {
@@ -658,20 +670,20 @@ export function bindChenxiTurns(
       else await property();
     }
     if (kind === "metro") {
-      const destination = metroDestination(tile)!;
-      if (
-        (await prompt(
-          stationName(tile),
-          `要搭捷運前往${stationName(destination)}嗎？`,
-          ["前往", "留在本站"],
-        )) !== 0
-      )
+      const destination = await chooseMetroDestination(app, getSave());
+      if (destination === null) return;
+      const current = getSave();
+      const blocked = metroRideBlock(current, destination);
+      if (blocked) {
+        notice.textContent = blocked;
         return;
-      update(rideMetro(save));
+      }
+      update(rideMetro(current, destination));
       controls.place();
+      notice.textContent = `已支付捷運車資 ${metroFare.toLocaleString("zh-TW")} 元，抵達${stationName(destination) ?? districtLabel(destination)}。`;
       if (save.chenxi.job !== "空服員") return;
       const steps = await prompt(
-        stationName(destination),
+        stationName(destination) ?? districtLabel(destination),
         "空服員可以接著走 1～2 格。",
         ["結束本回合", "走 1 格", "走 2 格"],
       );
@@ -750,6 +762,13 @@ export function bindChenxiTurns(
     const save = getSave();
     const settled = stockRoundEnd(save, Math.random, shadowRested);
     if (settled !== save) commit(settled);
+    const registered = registerStockNews(getSave());
+    if (registered !== getSave()) commit(registered);
+    const news = publishStockNews(getSave());
+    if (!news) return;
+    commit(news.save);
+    showStockNewsToast(news.text, news.before, news.after);
+    notice.textContent = `股市快訊：${news.text}`;
   }
 
   let busy = false;

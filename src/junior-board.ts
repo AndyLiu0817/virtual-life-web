@@ -321,7 +321,7 @@ function showBoard(
   const quizDialog = find<HTMLDialogElement>(".assessment-dialog");
   const navigation = Array.from(
     app.querySelectorAll<HTMLButtonElement>(
-      ".board-controls .actions button:not(#map-hand), [aria-controls=hud-menu], #battle-hand, #chenxi-beast, #chenxi-items, #chenxi-stocks",
+      ".board-controls .actions button:not(#map-hand), [aria-controls=hud-menu], #battle-hand, #chenxi-beast, #chenxi-items, #chenxi-stocks, #chenxi-shadow-dossier",
     ),
   );
   syncOverview(true);

@@ -11,6 +11,7 @@ import {
   stockHoldings,
 } from "../data/map-card-ai";
 import { mapCardTuning as tuning, trapCosts } from "../data/map-card-tuning";
+import { rivalPersonality } from "./chenxi-rival";
 import { directions, rollDice, walkStep } from "./board";
 import { reverseChenxiStep } from "./chenxi-map-cards";
 import { trapRestriction, type TrapPlay } from "./map-card-traps";
@@ -62,16 +63,17 @@ export function planShadowCard(
   const playerWealth = wealth(save, "player");
   const shadowWealth = wealth(save, "shadow");
   const config = tuning.shadow;
+  const style = rivalPersonality(save);
   if (
     story.awakened &&
     playerWealth >= shadowWealth * config.wealthFloor &&
     (shadow.lastTrapTurn === null ||
-      save.turn - shadow.lastTrapTurn > config.trapCooldown) &&
+      save.turn - shadow.lastTrapTurn > style.trapCooldown) &&
     shadowTrapRules.some(({ id }) => hand.includes(id)) &&
     random() <
       (playerWealth > shadowWealth
-        ? config.trapChanceBehind
-        : config.trapChanceAhead)
+        ? style.trapChanceBehind
+        : style.trapChanceAhead)
   ) {
     for (const { id, when, target } of shadowTrapRules) {
       const cost = trapCosts[mapCards[id].grade][1];
@@ -135,7 +137,7 @@ export function planShadowCard(
 
 export function shopForShadow(save: Save, random: () => number) {
   const { shadow } = save.chenxi;
-  if (shadow.cash <= tuning.shadow.shopThreshold) return null;
+  if (shadow.cash <= rivalPersonality(save).shopThreshold) return null;
   const id = drawGraded(
     mapCardIds,
     (card) => mapCards[card].grade,
