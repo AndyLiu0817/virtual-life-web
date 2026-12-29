@@ -27,7 +27,7 @@ import {
 import { jobByName } from "../data/chenxi-jobs";
 import { admitHospital, noteLapBattle } from "./career-lap";
 import { weaverDamageBonus } from "./job-map-skills";
-import type { EffectKind } from "../data/specials";
+import { specialHitPower, type EffectKind } from "../data/specials";
 import type { Save } from "./saves";
 
 import {
@@ -464,20 +464,18 @@ export class Battle {
     const {
       name,
       description,
-      power,
-      lowHpPower,
       hits = 1,
       fixedCritical,
       effects,
     } = this.special;
-    const strength = lowHpPower && before < 0.5 ? lowHpPower : power;
+    const hitPower = specialHitPower(this.special, before < 0.5);
     this.log.push(`${name}・${description}`);
     let dealt = 0;
     for (let hit = 0; hit < hits && this.targetHp; hit++)
       dealt += this.strike(
         name,
         this.hero.attack,
-        strength / hits,
+        hitPower,
         undefined,
         true,
         fixedCritical,

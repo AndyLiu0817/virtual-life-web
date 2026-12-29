@@ -967,10 +967,23 @@ for (const [direction, viewport] of [
       await checkArenaCue(page, ".battle-special-cue");
       await capture(page, "special");
       await page.clock.runFor(3500);
+      await expect(battle.locator(".battle-outcome")).toHaveCount(0);
+      await expect(battle.locator(".battle-hand button")).toHaveCount(7);
+      for (const id of ["wall", "rockskin", "basic_earth"])
+        await battle
+          .locator(`.battle-hand button[data-card-id="${id}"]`)
+          .first()
+          .click();
+      await expect(combo).toContainText("必殺・拚命三郎");
+      await battle.getByRole("button", { name: "必殺・拚命三郎" }).click();
+      await expect(battle.locator(".battle-special-cue")).toHaveText(
+        "拚命三郎",
+      );
+      await page.clock.runFor(3500);
       await page.clock.resume();
       await expect(battle.locator(".battle-outcome")).toHaveText("戰鬥勝利");
       await expect(battleResult(page).locator("dl > div")).toHaveText([
-        "回合2",
+        "回合3",
         /結束時 HP\d+／122/,
         "現金+6,300 元",
         "靈獸經驗+22",
@@ -988,8 +1001,8 @@ for (const [direction, viewport] of [
             beast: { level: 2, xp: 2 },
             battles: { wins: 1, thugWins: 1, styleWins: 1 },
             weaknesses: 1,
-            hand: ["wall", "dodge", "rockskin", "critical"],
-            hp: 86,
+            hand: ["dodge", "critical"],
+            hp: 50,
           },
         });
       await capture(page, "victory");

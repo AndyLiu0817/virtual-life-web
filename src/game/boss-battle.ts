@@ -7,6 +7,7 @@ import {
   isResonance,
   type CardId,
 } from "../data/battle-cards";
+import { specialHitPower } from "../data/specials";
 import { battleTuning } from "../data/battle-tuning";
 import {
   beastSkillEffectRules,
@@ -474,13 +475,12 @@ export class BossBattle {
   }
 
   private useSpecial(target: typeof this.active, factor?: number) {
-    const { name, power, hits = 1, lowHpPower, effects } = this.special;
+    const { name, hits = 1, effects } = this.special;
     const health = this.state.hp.ours / this.ally.hp;
-    const strength =
-      lowHpPower && health < skillEffects.lowHp ? lowHpPower : power;
+    const hitPower = specialHitPower(this.special, health < skillEffects.lowHp);
     let dealt = 0;
     for (let hit = 0; hit < hits && this.state.hp.enemy[target]; hit++)
-      dealt += this.strike(target, name, strength / hits);
+      dealt += this.strike(target, name, hitPower);
     for (const { kind, amount = 1, turns, below } of effects) {
       if (turns !== undefined) this.set(name, kind, amount, turns);
       else if (kind === "heal")
