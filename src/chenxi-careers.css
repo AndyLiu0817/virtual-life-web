@@ -1,0 +1,302 @@
+.board-dialog.chenxi-tree {
+  width: min(1100px, 96vw);
+  height: min(860px, 95dvh);
+  max-height: 95dvh;
+  max-width: 96vw;
+  padding: clamp(10px, 2vw, 20px);
+  overflow: hidden;
+  color: #483524;
+  background: linear-gradient(#fffaf0, #f9edd9);
+  border: 3px solid #fff;
+  box-shadow:
+    0 12px 36px #3a241847,
+    inset 0 -5px #ebd7ba;
+  font-size: 15px;
+}
+.chenxi-tree[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chenxi-tree header,
+.chenxi-tree nav,
+.career-summary,
+.career-preview,
+.career-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chenxi-tree header {
+  justify-content: space-between;
+}
+.chenxi-tree button {
+  color: inherit;
+  background: #f3dfbf;
+  border: 1px solid #ead0a8;
+  padding: 7px 13px;
+  border-radius: 14px;
+  font-weight: 650;
+  box-shadow: 0 3px #d5b994;
+}
+.chenxi-tree button:hover {
+  filter: brightness(0.97);
+}
+.chenxi-tree button:active {
+  translate: 0 2px;
+}
+.career-body {
+  display: flex;
+  gap: 14px;
+  min-height: 0;
+  flex: 1;
+}
+.chenxi-tree-list,
+.chenxi-tree aside {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #b89b76 transparent;
+  padding: 5px 7px 12px;
+  text-align: left;
+}
+.chenxi-tree aside {
+  flex: 0 0 39%;
+  padding: 14px;
+  background: #fffcf6;
+  border-radius: 18px;
+  border: 2px solid #ebd5b7;
+  line-height: 1.8;
+}
+.career-summary {
+  background: #f2dfc2;
+  border-radius: 18px;
+  padding: 12px;
+  flex-wrap: wrap;
+  box-shadow: inset 0 2px 4px #ac825533;
+  margin-bottom: 10px;
+}
+.career-summary img,
+.career-card img {
+  border-radius: 50%;
+  background: #fff8e9;
+  object-fit: contain;
+}
+.career-summary > div:first-of-type {
+  flex: 1;
+  min-width: 180px;
+}
+.career-summary strong,
+.career-card strong {
+  font-size: 1.1rem;
+}
+.career-stats {
+  margin-left: auto;
+  gap: 6px;
+}
+.career-stats span {
+  flex: 1;
+  min-width: 66px;
+  text-align: center;
+  background: #fffbef;
+  border-radius: 12px;
+  padding: 4px;
+  color: #735436;
+  font-size: 14px;
+}
+.career-stats b {
+  display: block;
+  color: #245e55;
+  font-size: 1rem;
+}
+.chenxi-tree nav {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  background: #fff8e9;
+  padding: 6px 3px 10px;
+  border-radius: 12px;
+  gap: 6px;
+}
+.chenxi-tree nav button[aria-pressed="true"],
+.chenxi-tree [data-confirm] {
+  background: #25665c;
+  color: white;
+  border-color: #36796b;
+  box-shadow: 0 3px #16473e;
+}
+.chenxi-tree h3 {
+  margin: 14px 0 8px;
+  color: #78512d;
+  font-size: 1.05rem;
+}
+.career-groups h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.career-groups h3::after {
+  content: "";
+  height: 2px;
+  background: #e5cfaf;
+  flex: 1;
+}
+.career-groups ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.chenxi-tree .career-card {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 10px;
+  align-items: center;
+  align-content: start;
+  text-align: left;
+  font-weight: 500;
+  background: #fffaf0;
+  border: 2px solid #e6c9a3;
+  box-shadow: 0 3px #dfc6a5;
+  padding: 11px;
+  border-radius: 18px;
+}
+.career-card em {
+  display: table;
+  font-style: normal;
+  color: #8c411e;
+  background: #ffe1bd;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 1px 8px;
+}
+.career-meta {
+  grid-column: 1/-1;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.career-meta > span {
+  display: block;
+}
+.chenxi-tree [data-state="active"] {
+  border-color: #cf890d;
+  background: #fff1bc;
+  box-shadow: 0 3px #d29c37;
+}
+.chenxi-tree [data-state="active"] em {
+  color: #704304;
+  background: #ffd76a;
+}
+.chenxi-tree [data-state="ready"] {
+  border-color: #509779;
+  background: #f1faed;
+  box-shadow: 0 3px #8eba95;
+}
+.chenxi-tree [data-state="ready"] em {
+  background: #28664d;
+  color: white;
+}
+.chenxi-tree [data-state="locked"] {
+  color: #57514b;
+  background: #f2efe9;
+  border-color: #d6cfc6;
+  box-shadow: 0 3px #cfc6b9;
+}
+.chenxi-tree [data-state="locked"] img {
+  filter: grayscale(0.75);
+}
+.chenxi-tree [data-state="locked"] em {
+  background: #dfdcd6;
+  color: #504942;
+}
+.chenxi-tree .on-route {
+  box-shadow: 0 0 0 3px #578fa1;
+}
+.chenxi-tree .career-card[aria-pressed="true"] {
+  background: #dcf2f5;
+  border-color: #235f72;
+}
+.career-preview img {
+  width: 40%;
+  height: 155px;
+  object-fit: contain;
+}
+.career-preview h3 {
+  word-break: keep-all;
+  text-wrap: balance;
+  font-size: 1.3rem;
+}
+.chenxi-tree [data-confirm] {
+  width: 100%;
+  margin: 10px 0;
+}
+.chenxi-tree [data-target] {
+  padding: 3px 7px;
+  color: #215965;
+  background: #dcf0ef;
+  border: 0;
+  box-shadow: none;
+  margin: 2px 0;
+}
+.career-check b {
+  color: #9c401b;
+}
+.career-check progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  accent-color: #348464;
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .chenxi-tree-list:has(+ aside:not([hidden])) {
+    display: none;
+  }
+  .chenxi-tree aside {
+    flex: 1;
+  }
+  .career-stats {
+    width: 100%;
+  }
+  .career-stats span {
+    min-width: 0;
+  }
+  .chenxi-tree nav button {
+    flex: auto;
+    padding: 9px 2px;
+    font-size: 14px;
+  }
+  .chenxi-tree-list {
+    padding: 5px;
+  }
+  .career-summary {
+    padding: 9px;
+  }
+  .career-preview img {
+    width: 36%;
+  }
+}
+.career-check,
+.chenxi-tree aside > span {
+  display: block;
+}
+.chenxi-tree-list {
+  scroll-padding-top: 62px;
+}
+.career-groups li:only-child {
+  grid-column: 1/-1;
+}
+@media (min-width: 761px) {
+  .chenxi-tree li:only-child .career-card {
+    grid-template-columns: auto auto 1fr;
+    gap: 16px;
+  }
+  .career-groups li:only-child .career-meta {
+    grid-column: 3;
+  }
+}

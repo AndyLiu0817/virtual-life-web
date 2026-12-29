@@ -3,21 +3,21 @@ import { mapCards, mapCardIds, type MapCardId } from "../data/map-cards";
 import {
   drawGraded,
   shopCardWeights,
-  battleShopCardWeights,
-  battleCardPrices,
-  type CardGrade,
+  cardDrawWeights,
+  gradedPool,
 } from "../data/card-grades";
 import { grantCard } from "./card-draw";
 import {
   battleCards,
   cardIds,
   isCardId,
-  type CardId,
+  type OwnedCardId,
 } from "../data/battle-cards";
 import {
   beastGear,
   heroGear,
   sellRate,
+  battleGachaPrice,
   shopCards,
   shopDiscount,
   shopItems,
@@ -36,16 +36,21 @@ import {
 import type { Save } from "./saves";
 
 type ItemId = keyof typeof shopItems;
+export const gachaElements = ["火", "水", "木", "土", "雷"] as const;
+type GachaElement = (typeof gachaElements)[number];
+type BattleGacha = { kind: "battleGacha"; element: GachaElement };
 export type Product =
   | { kind: "heal"; id: ItemId }
   | { kind: "heroGear"; id: HeroGear; level: GearLevel }
   | { kind: "beastGear"; id: BeastGear; level: GearLevel }
-  | { kind: "card"; id: CardId }
+  | BattleGacha
   | { kind: "mapCard"; id: MapCardId };
 
 const keys = <T extends object>(object: T) =>
   Object.keys(object) as (keyof T)[];
-export const recoveryStock: Product[] = keys(shopItems)
+export const recoveryStock: Extract<Product, { kind: "heal" }>[] = keys(
+  shopItems,
+)
   .filter((id) => !("enabled" in shopItems[id]) || shopItems[id].enabled)
   .map((id) => ({ kind: "heal", id }));
 export const gearStock: Product[] = [
@@ -63,28 +68,28 @@ export const gearStock: Product[] = [
   ),
 ];
 
-export function drawShopCards(random = Math.random): CardId[] {
-  return drawShopStock(
-    cardIds,
-    (id) => battleCards[id].grade,
-    random,
-    battleShopCardWeights,
-  );
+const battlePool = (element: GachaElement) =>
+  cardIds.filter((id) => battleCards[id].element === element);
+const battleGrade = (id: OwnedCardId) => battleCards[id].grade;
+
+export function drawBattleCardGacha(
+  element: GachaElement,
+  random = Math.random,
+) {
+  return drawGraded(battlePool(element), battleGrade, cardDrawWeights, random);
+}
+
+export function battleGachaRates(element: GachaElement) {
+  const levels = gradedPool(battlePool(element), battleGrade, cardDrawWeights);
+  const total = levels.reduce((sum, level) => sum + level.weight, 0);
+  return levels.map(({ grade, weight }) => ({ grade, rate: weight / total }));
 }
 
 export function drawShopMapCards(random = Math.random): MapCardId[] {
-  return drawShopStock(mapCardIds, (id) => mapCards[id].grade, random);
-}
-
-function drawShopStock<T>(
-  ids: readonly T[],
-  gradeOf: (id: T) => CardGrade,
-  random: () => number,
-  weights: Partial<Record<CardGrade, number>> = shopCardWeights,
-) {
-  const pool = ids.filter((id) => weights[gradeOf(id)] !== undefined);
+  const gradeOf = (id: MapCardId) => mapCards[id].grade;
+  const pool = mapCardIds.filter((id) => gradeOf(id) in shopCardWeights);
   return Array.from({ length: Math.min(shopCards.count, pool.length) }, () => {
-    const card = drawGraded(pool, gradeOf, weights, random)!;
+    const card = drawGraded(pool, gradeOf, shopCardWeights, random)!;
     pool.splice(pool.indexOf(card), 1);
     return card;
   });
@@ -98,9 +103,8 @@ export function originalPrice(product: Product) {
       return heroGear[product.id].levels[product.level - 1].price;
     case "beastGear":
       return beastGear[product.id].levels[product.level - 1].price;
-    case "card":
-      if (!isCardId(product.id)) return undefined;
-      return battleCardPrices[battleCards[product.id].grade];
+    case "battleGacha":
+      return battlePool(product.element).length ? battleGachaPrice : undefined;
     case "mapCard":
       return shopCards.mapPrice[mapCards[product.id].grade];
   }
@@ -128,13 +132,12 @@ export function quantity(save: Save, product: Product) {
       return Number(gear.hero[product.id].includes(product.level));
     case "beastGear":
       return gear.beastOwned[beastGearKey(product.id, product.level)] ?? 0;
-    case "card":
+    case "battleGacha":
+      return ownedBattleCards(save.chenxi).filter(
+        (id) => isCardId(id) && battleCards[id].element === product.element,
+      ).length;
     case "mapCard":
-      return (
-        product.kind === "card"
-          ? ownedBattleCards(save.chenxi)
-          : save.chenxi.mapHand
-      ).filter((id) => id === product.id).length;
+      return save.chenxi.mapHand.filter((id) => id === product.id).length;
   }
 }
 
@@ -175,12 +178,30 @@ export function purchaseRestriction(
   return save.cash < price ? "現金不足" : "";
 }
 
+export function buyBattleGacha(
+  save: Save,
+  product: BattleGacha,
+  random = Math.random,
+) {
+  if (purchaseRestriction(save, product)) return;
+  const id = drawBattleCardGacha(product.element, random);
+  if (!id) return;
+  const updated = {
+    ...save,
+    cash: save.cash - buyPrice(save.chenxi.job, product)!,
+  };
+  return { id, save: grantCard(updated, { kind: "battle", id }) };
+}
+
 export function buyProduct(
   save: Save,
   product: Product,
   visit?: ShopVisitTier,
 ): Save {
+  if (product.kind === "battleGacha")
+    return buyBattleGacha(save, product)?.save ?? save;
   if (purchaseRestriction(save, product, visit)) return save;
+
   const price = buyPrice(save.chenxi.job, product)!;
   const updated = { ...save, cash: save.cash - price };
   const economy = save.chenxi.economy;
@@ -193,10 +214,6 @@ export function buyProduct(
     },
   });
   switch (product.kind) {
-    case "card":
-      return isCardId(product.id)
-        ? grantCard(updated, { kind: "battle", id: product.id })
-        : save;
     case "mapCard":
       return grantCard(updated, { kind: "map", id: product.id });
     case "heal":

@@ -1,5 +1,5 @@
 import { basicAttackIds, cardIds } from "../src/data/battle-cards";
-import { battleCardPrices } from "../src/data/card-grades";
+import { cardGrades, cardDrawWeights } from "../src/data/card-grades";
 import { describe, expect, it } from "vitest";
 import { battleCards } from "../src/data/battle-cards";
 import { battleTuning, maxHp } from "../src/data/battle-tuning";
@@ -9,7 +9,6 @@ import {
   gearBoostJob,
   heroGear,
   sellRate,
-  shopCards,
   shopDiscount,
   shopItems,
 } from "../src/data/chenxi-economy";
@@ -37,7 +36,10 @@ import {
   availableToSell,
   buyPrice,
   buyProduct,
-  drawShopCards,
+  drawBattleCardGacha,
+  battleGachaRates,
+  buyBattleGacha,
+  gachaElements,
   gearStock,
   originalPrice,
   purchaseRestriction,
@@ -61,7 +63,7 @@ const box = { kind: "heal", id: "lunchbox" } as const;
 const weapon = { kind: "heroGear", id: "weapon", level: 1 } as const;
 const armor = { kind: "heroGear", id: "armor", level: 1 } as const;
 const claw = { kind: "beastGear", id: "claw", level: 1 } as const;
-const card = { kind: "card", id: "power" } as const;
+const card = { kind: "battleGacha", element: "火" } as const;
 
 describe("道具店", () => {
   it("五種回復道具價格與啟用狀態", () => {
@@ -75,21 +77,69 @@ describe("道具店", () => {
     expect(recoveryStock).toHaveLength(3);
   });
 
-  it("卡片無放回抽樣，可重現，且 D～S 按定價出售", () => {
-    const cards = drawShopCards(() => 0);
-    expect(cards).toEqual(drawShopCards(() => 0));
-    expect(cards).toHaveLength(shopCards.count);
-    expect(new Set(cards).size).toBe(shopCards.count);
-    for (const id of cardIds)
-      expect(originalPrice({ kind: "card", id })).toBe(
-        battleCardPrices[battleCards[id].grade],
+  it.each(gachaElements)(
+    "%s 屬性限定卡池按實際階級正規化，每張皆可抽到",
+    (element) => {
+      const pool = cardIds.filter((id) => battleCards[id].element === element);
+      const grades = cardGrades.filter((grade) =>
+        pool.some((id) => battleCards[id].grade === grade),
       );
-    for (const id of basicAttackIds)
-      expect(originalPrice({ kind: "card", id })).toBeUndefined();
-    expect(battleCardPrices.S).toBe(12000);
-    expect(shopCards.price).toEqual({ D: 1000, C: 1500, B: 3000, A: 6000 });
-    const bought = buyProduct(city, card);
-    expect(bought.chenxi.hand).toEqual([...city.chenxi.hand, card.id]);
+      const rates = battleGachaRates(element);
+      expect(rates.map((level) => level.grade)).toEqual(grades);
+      const total = grades.reduce(
+        (sum, grade) => sum + cardDrawWeights[grade],
+        0,
+      );
+      let start = 0;
+      let previous = 1;
+      for (const { grade, rate } of rates) {
+        expect(rate).toBe(cardDrawWeights[grade] / total);
+        expect(rate).toBeLessThan(previous);
+        previous = rate;
+        const cards = pool.filter((id) => battleCards[id].grade === grade);
+        cards.forEach((id, index) => {
+          const rolls = [start + rate / 2, (index + 0.5) / cards.length];
+          const drawn = drawBattleCardGacha(element, () => rolls.shift()!);
+          expect(drawn).toBe(id);
+          expect(basicAttackIds).not.toContain(drawn);
+        });
+        start += rate;
+      }
+      expect(start).toBeCloseTo(1);
+    },
+  );
+
+  it("扭蛋不限次，現金不足不抽卡", () => {
+    expect(originalPrice(card)).toBe(2500);
+    expect(cardDrawWeights).toEqual({
+      D: 36,
+      C: 28,
+      B: 17,
+      A: 9,
+      S: 6,
+      SS: 3,
+      SSS: 1,
+    });
+    let save: Save = {
+      ...city,
+      cash: 15750,
+      chenxi: { ...city.chenxi, job: "門市" },
+    };
+    for (let i = 0; i < 7; i++) {
+      const purchase = buyBattleGacha(save, card, () => 0)!;
+      expect(purchase.save.cash).toBe(save.cash - 2250);
+      expect(purchase.save.chenxi.hand).toEqual([
+        ...save.chenxi.hand,
+        purchase.id,
+      ]);
+      save = purchase.save;
+    }
+    expect(
+      buyBattleGacha(save, card, () => {
+        throw Error("不應抽卡");
+      }),
+    ).toBeUndefined();
+    expect(buyProduct(save, card)).toBe(save);
   });
 
   it.each(Object.entries(shopDiscount))(

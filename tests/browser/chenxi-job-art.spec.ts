@@ -269,12 +269,45 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       });
     }
 
+    test("轉職路線顯示歷任職等、數值缺口與前置高亮", async ({ page }) => {
+      const save = city("girl", "保全");
+      save.stats.morality = 210;
+      save.stats.intellect = 280;
+      save.chenxi.history["保全"] = 2;
+      await loadPolishSave(page, save);
+      await menu(page, "轉職樹");
+      const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
+      const card = (name: string) => tree.locator(`[data-job="${name}"]`);
+      await expect(card("保全")).toContainText("現職");
+      await expect(card("消防員")).toContainText("可轉職");
+      await expect(card("倉管")).toContainText("差 1 項條件");
+      await card("倉管").click();
+      const panel = tree.locator("aside");
+      await expect(panel).toContainText("道德 210 / 250 還差 40");
+      await expect(panel).toContainText("✅ 智力 280 / 250");
+      await page.keyboard.press("Escape");
+      await card("職業運動員").click();
+      await expect(panel).toContainText("保全 Lv.3 ・ 最高 Lv.2，差 1 級");
+      for (const name of ["社會新鮮人", "保全", "消防員", "職業運動員"])
+        await expect(card(name)).toHaveClass(/on-route/);
+      await expect(card("護理師")).not.toHaveClass(/on-route/);
+      await capture(page, "route");
+      await panel.locator("[data-back]").click();
+      await tree.getByRole("button", { name: /立即可轉/ }).click();
+      await expect(card("消防員")).toBeVisible();
+      await expect(card("倉管")).toHaveCount(0);
+      await tree.getByRole("button", { name: "我的下一步" }).click();
+      await expect(card("職業運動員")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(tree).toHaveCount(0);
+    });
+
     test("轉職樹逐批載入，切換職業會在原棋盤立即更新", async ({ page }) => {
       const gender = genders[viewportIndex];
       await loadPolishSave(page, city(gender, "保全"));
       await menu(page, "轉職樹");
       const tree = page.getByRole("dialog", { name: "晨曦市轉職樹" });
-      await expect(tree.locator("img")).toHaveCount(43);
+      await expect(tree.locator("li img")).toHaveCount(43);
       const careers = tree.locator('img[data-src^="/art/jobs/"]');
       await expect(careers).toHaveCount(42);
       expect(await careers.and(tree.locator("img[src]")).count()).toBeLessThan(
@@ -335,23 +368,20 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
       await prompt(page)
         .getByRole("button", { name: "轉職", exact: true })
         .click();
-      const firefighter = prompt(page).getByRole("button", {
+      const chooser = page.getByRole("dialog", { name: "選擇新職業" });
+      const firefighter = chooser.getByRole("button", {
         name: "消防員",
         exact: true,
       });
       await firefighter.focus();
-      // Layout can send a boundary event even when the pointer has not moved.
-      await prompt(page)
-        .locator(".actions button")
-        .first()
-        .dispatchEvent("pointerover");
-      const img = prompt(page).locator(".chenxi-job-prompt-portrait");
+      await page.keyboard.press("Enter");
       await decoded(
-        img,
-        `/art/jobs/firefighter/${gender}-portrait.webp?no-inline`,
+        chooser.locator("[data-stand]"),
+        `/art/jobs/firefighter/${gender}-stand.webp?no-inline`,
       );
       await capture(page, `choice-${gender}`);
-      await firefighter.click();
+      await chooser.locator("[data-confirm]").click();
+      const img = prompt(page).locator(".chenxi-job-prompt-portrait");
       await expect(prompt(page)).toContainText("轉職成功");
       await decoded(
         img,

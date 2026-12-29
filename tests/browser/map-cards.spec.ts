@@ -70,7 +70,7 @@ for (const viewport of sizes) {
         );
       expect(new Set(tabYs).size).toBe(1);
       await tabs.getByRole("button", { name: "戰鬥卡", exact: true }).click();
-      await expect(shop.locator("[data-card-id]")).toHaveCount(6);
+      await expect(shop.locator("[data-gacha]")).toHaveCount(5);
       await expect(shop.locator("[data-map-card-id]")).toHaveCount(0);
       await tabs.getByRole("button", { name: "地圖卡", exact: true }).click();
       await expect(shop.locator("[data-map-card-id]")).toHaveCount(6);
