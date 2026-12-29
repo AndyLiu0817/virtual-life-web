@@ -249,9 +249,9 @@ for (const viewport of viewports) {
         await jumpPolishTile(page, 2);
         await choice(page, "轉職").click();
         await expect(dialog(page)).toContainText("選擇新職業");
-        const buttons = dialog(page).locator(".actions button");
+        const buttons = dialog(page).locator("[data-job]");
         const portraits = buttons.locator("img");
-        await expect(portraits).toHaveCount((await buttons.count()) - 1);
+        await expect(portraits).toHaveCount(await buttons.count());
         await expect
           .poll(() =>
             portraits.evaluateAll(
@@ -262,21 +262,20 @@ for (const viewport of viewports) {
                     img.alt === "" &&
                     img.src.includes(`/${gender}-portrait.webp`) &&
                     img.clientWidth === img.clientHeight &&
-                    img.clientWidth === (innerWidth < innerHeight ? 48 : 64),
+                    img.clientWidth === 56,
                 ),
               gender,
             ),
           )
           .toBe(true);
         await page.mouse.move(1, 1);
-        await choice(page, "廚師").focus();
-        await dialog(page)
-          .getByRole("button", { name: "保全", exact: true })
-          .focus();
-        await expect(
-          dialog(page).locator(".chenxi-job-prompt-portrait"),
-        ).toHaveAttribute("src", /guard/);
+        await choice(page, "保全").click();
+        await expect(dialog(page).locator("[data-stand]")).toHaveAttribute(
+          "src",
+          /guard/,
+        );
         await capture(page, `job-choice-${gender}`);
+        await page.keyboard.press("Escape");
         await choice(page, "返回升遷").click();
         await choice(page, "確定").click();
         const fist = chenxiBoard.tiles.findIndex(

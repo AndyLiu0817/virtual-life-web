@@ -139,6 +139,7 @@ for (const [direction, viewport] of [
       await capture("05-salary");
       await page.getByRole("button", { name: "轉職", exact: true }).click();
       await page.getByRole("button", { name: "保全", exact: true }).click();
+      await page.locator("[data-confirm]").click();
       await confirm(page);
       await expect(page.locator(".hud-stage")).toHaveText("保全員");
       await expect
