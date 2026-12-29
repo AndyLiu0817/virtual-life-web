@@ -7,6 +7,7 @@ import {
   isResonance,
   type CardId,
 } from "../data/battle-cards";
+import { specialHitPower } from "../data/specials";
 import { battleTuning } from "../data/battle-tuning";
 import {
   beastSkillEffectRules,
@@ -24,7 +25,7 @@ import {
   resonanceMultiplier,
 } from "./battle";
 import {
-  damageCards,
+  cardActions,
   dealHand,
   evaluateSelection,
   hasPlayableCard,
@@ -84,6 +85,13 @@ export function bondBonus(save: Save) {
 export const bossDamageBonus = (save: Save) =>
   holdsJob(save, "鎮罪使") ? bossTuning.jobDamage : 0;
 
+type BossAttack = {
+  side: "ally" | "opponent";
+  skill: string;
+  element?: Element;
+  hits: { damage: number; enemyHp: number }[];
+};
+
 export class BossBattle {
   readonly state: BossBattleSnapshot;
   readonly collection: string[];
@@ -92,6 +100,8 @@ export class BossBattle {
   readonly special;
   readonly enemyMax: BossBattleSnapshot["hp"]["enemy"];
   readonly log: string[] = [];
+  readonly attacks: BossAttack[] = [];
+  private cardMove?: BossAttack;
   private dealt?: HandCard[];
   private readonly seedKey: string;
 
@@ -242,6 +252,11 @@ export class BossBattle {
       );
   }
 
+  private beginCardMove(skill: string, element: Element) {
+    this.cardMove = { side: "ally", skill, element, hits: [] };
+    this.attacks.push(this.cardMove);
+  }
+
   private strike(
     target: typeof this.active,
     label: string,
@@ -277,6 +292,14 @@ export class BossBattle {
     );
     this.state.hp.enemy[target] -= dealt;
     this.log.push(`${label} −${dealt}`);
+    const hit = { damage: dealt, enemyHp: this.enemyHp };
+    if (this.cardMove) this.cardMove.hits.push(hit);
+    else
+      this.attacks.push({
+        side: "ally",
+        skill: label.replace(/・共鳴 ×[\d.]+$/, ""),
+        hits: [hit],
+      });
     const drain = this.sum("drain");
     const worldtree = this.sum("worldtreeDrain");
     this.heal((dealt * (drain + (1 + drain) * worldtree)) / this.ally.hp);
@@ -358,9 +381,15 @@ export class BossBattle {
     );
   }
 
-  private useCard(id: CardId, target: typeof this.active, factor?: number) {
+  private useCard(
+    id: CardId,
+    target: typeof this.active,
+    factor?: number,
+    special = false,
+  ) {
     const remainingBattle = Number.MAX_SAFE_INTEGER - this.state.round;
     const card = battleCards[id];
+    this.log.push(card.name);
     if (isBasicAttack(id)) {
       this.strike(
         target,
@@ -372,7 +401,6 @@ export class BossBattle {
       );
       return;
     }
-    this.log.push(card.name);
     if (isResonance(id)) {
       this.skill(target, true, factor, false);
       return;
@@ -421,7 +449,7 @@ export class BossBattle {
         this.set(id, "break", 0.3, 3);
         break;
       case "blaze":
-        this.strike(target, "爆燃", 3);
+        if (!special) this.strike(target, "爆燃", 3);
         this.set(id, "defense", -0.3, remainingBattle);
         break;
       case "spring":
@@ -465,7 +493,7 @@ export class BossBattle {
         this.set(id, "priority", 1);
         break;
       case "judgment":
-        this.strike(target, "天雷審判", 4);
+        if (!special) this.strike(target, "天雷審判", 4);
         this.set(id, "break", battleTuning.maxBreak, 3);
         break;
       case "wall":
@@ -474,14 +502,19 @@ export class BossBattle {
     }
   }
 
-  private useSpecial(target: typeof this.active, factor?: number) {
-    const { name, power, hits = 1, lowHpPower, effects } = this.special;
+  private useSpecial(
+    target: typeof this.active,
+    element: Element,
+    factor?: number,
+  ) {
+    const { name, hits = 1, effects } = this.special;
     const health = this.state.hp.ours / this.ally.hp;
-    const strength =
-      lowHpPower && health < skillEffects.lowHp ? lowHpPower : power;
+    const hitPower = specialHitPower(this.special, health < skillEffects.lowHp);
+    this.beginCardMove(name, element);
     let dealt = 0;
     for (let hit = 0; hit < hits && this.state.hp.enemy[target]; hit++)
-      dealt += this.strike(target, name, strength / hits);
+      dealt += this.strike(target, name, hitPower);
+    this.cardMove = undefined;
     for (const { kind, amount = 1, turns, below } of effects) {
       if (turns !== undefined) this.set(name, kind, amount, turns);
       else if (kind === "heal")
@@ -517,30 +550,42 @@ export class BossBattle {
     if ("cards" in selection) {
       for (const id of ids)
         this.collection.splice(this.collection.indexOf(id), 1);
-      const played = ids.filter(
-        (id) =>
-          id !== "charge" &&
-          (selection.kind !== "special" || battleCards[id].element === "雷"),
-      );
-      for (const id of played.filter((id) => !damageCards.has(id)))
-        this.useCard(id, target, factor);
+      const special = selection.kind === "special";
+      const { effects, attacks, chainStrike } = cardActions(ids, special);
+      for (const id of effects) this.useCard(id, target, factor, special);
       if (target === "zhangmu" && this.enemyUsesSkill(target))
         this.set(target, "enemyGuard", bossTuning.zhangmuGuard);
-      for (const id of played.filter((id) => damageCards.has(id)))
+      for (const id of attacks) {
+        if (!this.state.hp.enemy[target]) break;
+        if (!isResonance(id)) {
+          const { name, element } = battleCards[id];
+          this.beginCardMove(name, element);
+        }
         this.useCard(id, target, factor);
-      if (selection.kind === "special") this.useSpecial(target, factor);
-      if (selection.kind === "chain" && selection.element) {
+        this.cardMove = undefined;
+      }
+      if (special && selection.element && this.state.hp.enemy[target])
+        this.useSpecial(target, selection.element, factor);
+      if (
+        selection.kind === "chain" &&
+        selection.element &&
+        this.state.hp.enemy[target] &&
+        chainStrike
+      ) {
         const bonus =
           selection.element === "木" && this.save.chenxi.weaknesses >= 1
             ? bossTuning.woodChain
             : 1;
+        const name = `靈能連鎖・${selection.element}`;
+        this.beginCardMove(name, selection.element);
         this.strike(
           target,
-          `靈能連鎖・${selection.element}`,
+          name,
           battleTuning.chainPower,
           selection.element,
           bonus,
         );
+        this.cardMove = undefined;
       }
     } else if (this.needsAutomaticCards) {
       this.strike(
@@ -593,6 +638,13 @@ export class BossBattle {
     this.log.push(
       `${enemy.name}・${move.name} −${protectedHp ? dealt - 1 : dealt}`,
     );
+    this.attacks.push({
+      side: "opponent",
+      skill: move.name,
+      hits: [
+        { damage: protectedHp ? dealt - 1 : dealt, enemyHp: this.enemyHp },
+      ],
+    });
     if (protectedHp) {
       delete this.state.effects["special:survive"];
       this.set(

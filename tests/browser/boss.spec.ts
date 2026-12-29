@@ -97,7 +97,23 @@ async function screenshot(page: Page, orientation: string, name: string) {
   });
 }
 
+async function waitForBattlePlayback(page: Page) {
+  await expect
+    .poll(async () => {
+      if (await page.locator("dialog.chenxi-script[open]").count())
+        return "story";
+      const open = battle(page);
+      if (!(await open.count())) return "closed";
+      return (await open.getAttribute("data-playing")) === null
+        ? "ready"
+        : "playing";
+    })
+    .not.toBe("playing");
+}
+
 async function attack(page: Page, useCards = false) {
+  await waitForBattlePlayback(page);
+  if (await page.locator("dialog.chenxi-script[open]").count()) return;
   const controls = battle(page);
   if (useCards) {
     const cards = controls.locator("[data-hunter-card]");
@@ -123,11 +139,14 @@ async function attack(page: Page, useCards = false) {
       await controls.locator('[data-hunter-action="play"]').click();
     } else await controls.locator('[data-hunter-action="pass"]').click();
   } else await controls.locator('[data-hunter-action="pass"]').click();
+  await waitForBattlePlayback(page);
+  if (await page.locator("dialog.chenxi-script[open]").count()) return;
   const basic = controls.locator('[data-hunter-action="basic"]');
   if (await basic.count()) {
     const skill = controls.locator('[data-hunter-action="skill"]');
     if (await skill.isEnabled()) await skill.click();
     else await basic.click();
+    await waitForBattlePlayback(page);
   }
 }
 
@@ -337,6 +356,18 @@ for (const [orientation, viewport] of Object.entries({
         await screenshot(page, orientation, "13b-timer-urgent");
       }
       await page.clock.fastForward(36_000);
+      const center = arena.locator(".battle-center-special");
+      await expect(center).toHaveAttribute("data-job", initial.chenxi.job);
+      await expect(center.locator("strong")).toHaveText(/必殺・/);
+      if (orientation === "portrait") {
+        await arena.locator('[data-playback="skip"]').click();
+      } else {
+        await page.clock.runFor(1000);
+        await expect(arena.locator(".hunter-special-hit")).toHaveText(/^−\d+$/);
+        await page.clock.runFor(4000);
+      }
+      await expect(center).toHaveCount(0);
+      await expect(arena.locator('[data-playback="speed"]')).toBeEnabled();
       await expect
         .poll(() => saved(page))
         .toMatchObject({
@@ -474,6 +505,7 @@ for (const [orientation, viewport] of Object.entries({
         2,
       );
       for (let round = 0; round < 15; round++) {
+        await waitForBattlePlayback(page);
         if (await script(page, "transform").count())
           await skip(page, "transform");
         if ((await saved(page)).chenxi.boss.phase === "cleared") break;
