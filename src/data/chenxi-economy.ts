@@ -41,6 +41,7 @@ export const beastGear = {
   plate: { name: "護甲", stat: "defense", label: "防禦", levels: beastLevels },
   bell: { name: "羽鈴", stat: "speed", label: "速度", levels: beastLevels },
 } as const;
+export const battleGachaPrice = 2500;
 export const shopCards = {
   count: 6,
   price: cardPrices,

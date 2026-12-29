@@ -216,15 +216,121 @@
 .chenxi-a-product.has-icon > :is(.chenxi-gear-icon, .battle-card-thumbnail) {
   grid-row: 1 / span 2;
 }
-@media (max-width: 480px) and (orientation: portrait) {
-  .chenxi-a-shop article:has(.chenxi-a-product[data-card-id]) {
-    align-items: center;
+.chenxi-a-shop[open]:has(.gacha-result:not([hidden])) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.gacha-result:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: #fff8dc;
+  border: 1px solid #d4b35f;
+  border-radius: 14px;
+  padding: 0.6rem;
+  min-height: 78px;
+  max-height: 24dvh;
+  overflow: auto;
+}
+.gacha-result b {
+  white-space: nowrap;
+  color: #79511f;
+}
+.gacha-result .map-card-grade:is([data-grade="A"], [data-grade^="S"]) {
+  color: white;
+  background: linear-gradient(130deg, #593190, #9b427e);
+  box-shadow:
+    0 0 0 2px #ffdc79,
+    0 0 12px #d9a421;
+}
+.chenxi-a-shop .gacha-offer {
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem;
+}
+.chenxi-a-shop .gacha-offer button {
+  grid-area: 2 / 2;
+}
+.gacha-info {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  gap: 0.45rem 0.8rem;
+  align-items: center;
+}
+.gacha-ball {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--tint);
+  background:
+    radial-gradient(ellipse 9px 5px at 35% 16%, white, transparent),
+    linear-gradient(
+      165deg,
+      white,
+      color-mix(in srgb, var(--tint) 36%, white) 46%,
+      #fff 47% 51%,
+      var(--tint) 52%
+    );
+  box-shadow:
+    inset 0 -5px 7px #32244138,
+    0 4px 5px #55391522;
+  font: bold 1rem/1 sans-serif;
+  color: #30251a;
+  position: relative;
+  isolation: isolate;
+}
+.gacha-ball::before {
+  content: "";
+  position: absolute;
+  inset: 23%;
+  border-radius: 50%;
+  background: #fffdf6;
+  border: 2px solid var(--tint);
+  z-index: -1;
+}
+.gacha-rates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.gacha-rates span {
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--tint) 13%, white);
+  padding: 2px 5px;
+  border-radius: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gacha-result [data-card-id] {
+    position: relative;
   }
-  .chenxi-a-shop .chenxi-a-product[data-card-id] {
-    grid-column: 1 / -1;
+  .gacha-result [data-card-id]::before,
+  .gacha-result [data-card-id]::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    width: 48px;
+    height: 24px;
+    top: 50%;
+    background: var(--tint);
+    border-radius: 0 0 24px 24px;
+    animation: gacha-open 0.4s ease-out forwards;
+    pointer-events: none;
   }
-  .chenxi-a-shop article:has(.chenxi-a-product[data-card-id]) button {
-    grid-area: 2 / 2;
+  .gacha-result [data-card-id]::before {
+    rotate: 180deg;
+    margin-top: -24px;
+    background: linear-gradient(var(--tint), white);
+  }
+}
+@keyframes gacha-open {
+  to {
+    opacity: 0;
+    transform: translateY(24px) rotate(20deg);
   }
 }
 .chenxi-a-bag article.has-icon {

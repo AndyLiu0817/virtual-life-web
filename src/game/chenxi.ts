@@ -104,21 +104,23 @@ export function enterChenxi(save: Save): Save {
   };
 }
 
+export function highestJobLevel(save: Save, name: string) {
+  return Math.max(
+    save.chenxi.history[name] ?? 0,
+    name === save.chenxi.job ? save.chenxi.jobLevel : 0,
+  );
+}
+
 export function jobRestriction(save: Save, job: ChenxiJob) {
   if (job.tier >= 4) return "之後開放";
   if (save.ending === "universityExamFail" && job.examLocked)
     return "聯考未錄取，此為知識型職業";
   if (job.stats?.some((stat) => save.stats[stat] < jobStatThreshold(job)))
     return "四維尚未達標";
-  const level = (name: string) =>
-    Math.max(
-      save.chenxi.history[name] ?? 0,
-      name === save.chenxi.job ? save.chenxi.jobLevel : 0,
-    );
   if (
     job.experience &&
-    job.experience.filter(([name, rank]) => level(name) >= rank).length <
-      job.required!
+    job.experience.filter(([name, rank]) => highestJobLevel(save, name) >= rank)
+      .length < job.required!
   )
     return "前置職級尚未達標";
   return "";
@@ -127,10 +129,7 @@ export function jobRestriction(save: Save, job: ChenxiJob) {
 export function changeJob(save: Save, job: ChenxiJob): Save {
   const { chenxi } = save;
   if (job.name === chenxi.job || jobRestriction(save, job)) return save;
-  const highest = Math.max(
-    chenxi.history[chenxi.job] ?? 0,
-    chenxi.jobLevel,
-  ) as JobLevel;
+  const highest = highestJobLevel(save, chenxi.job) as JobLevel;
   return {
     ...save,
     chenxi: {
@@ -144,8 +143,12 @@ export function changeJob(save: Save, job: ChenxiJob): Save {
 
 export function salary(save: Save) {
   const { job, jobLevel } = save.chenxi;
+  return jobSalary(jobByName(job), jobLevel);
+}
+
+export function jobSalary(job: ChenxiJob, level: JobLevel) {
   return Math.round(
-    jobByName(job).income * jobLevel * salaryBase * (job === "助理" ? 1.1 : 1),
+    job.income * level * salaryBase * (job.name === "助理" ? 1.1 : 1),
   );
 }
 
