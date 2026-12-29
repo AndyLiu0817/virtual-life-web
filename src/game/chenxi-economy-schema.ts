@@ -37,8 +37,35 @@ export const economySchema = z.object({
           armor: equippedLevel.default(0),
         })
         .prefault({}),
+      highestPurchased: z
+        .object({
+          weapon: equippedLevel,
+          armor: equippedLevel,
+          claw: equippedLevel,
+          plate: equippedLevel,
+          bell: equippedLevel,
+        })
+        .optional(),
       beastOwned: z.record(z.string(), count).default({}),
       beastEquipped: z.record(z.string(), z.string().nullable()).default({}),
+    })
+    .transform((gear) => {
+      // 舊存檔只能從現有庫存推算，已售完的靈獸裝備數量為零。
+      const levels = [3, 2, 1] as const;
+      const heroTier = (id: keyof typeof gear.hero) =>
+        levels.find((level) => gear.hero[id].includes(level)) ?? 0;
+      const beastTier = (id: string) =>
+        levels.find((level) => gear.beastOwned[`${id}-${level}`] > 0) ?? 0;
+      return {
+        ...gear,
+        highestPurchased: gear.highestPurchased ?? {
+          weapon: heroTier("weapon"),
+          armor: heroTier("armor"),
+          claw: beastTier("claw"),
+          plate: beastTier("plate"),
+          bell: beastTier("bell"),
+        },
+      };
     })
     .prefault({}),
   beastHouse: z.array(z.object(beastFields)).default([]),

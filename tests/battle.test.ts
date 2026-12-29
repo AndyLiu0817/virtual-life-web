@@ -1,4 +1,5 @@
 import { roundAnimation } from "../src/battle-animation";
+import { shadowEnemy } from "../src/game/chenxi-shadow";
 import { starterBattleDeck } from "../src/game/battle-deck";
 import { describe, expect, it } from "vitest";
 import { cardIds, isBasicAttack, type CardId } from "../src/data/battle-cards";
@@ -14,6 +15,7 @@ import {
   matchup,
   settleBattle,
   wildBeastLevel,
+  wildBeastEnemy,
   type Enemy,
   type BattleAction,
 } from "../src/game/battle";
@@ -845,4 +847,107 @@ describe("五屬性必殺保留卡牌效果", () => {
       5000 - damage(b.hero.attack, b.special.power, 4, half, 1, 1.3),
     );
   });
+});
+
+describe("影的雙目標對決", () => {
+  it("靈獸護駕，倒下後由影親自還擊，擊敗影才獲勝", () => {
+    const enemy = shadowEnemy(city);
+    const battle = battleWith([], {}, { ...enemy, speed: 1 });
+    expect(battle.enemyHp).toBe(enemy.hp);
+    expect(battle.enemyMaxHp).toBe(enemy.hp);
+    expect(battle.ownerHp).toBe(enemy.owner!.hp);
+    expect(battle.ownerMaxHp).toBeGreaterThan(0);
+    battle.enemyHp = 1;
+    cards(battle);
+    expect(battle.outcome).toBeUndefined();
+    expect(battle.enemyHp).toBe(0);
+    expect(battle.ownerHp).toBe(battle.ownerMaxHp);
+    expect(battle.log).toContain("影的靈獸倒下了！接下來直面影本人！");
+    expect(battle.log.at(-1)).toMatch(/^影・普通攻擊 −/);
+    expect(battle.hp).toBe(
+      battle.hero.hp -
+        damage(enemy.owner!.attack, 1, battle.hero.defense, half),
+    );
+    battle.ownerHp = 1;
+    cards(battle);
+    expect(battle.ownerHp).toBe(0);
+    expect(battle.outcome).toBe("win");
+  });
+
+  it("逐張攻擊在靈獸倒下後繼續命中影", () => {
+    const enemy = shadowEnemy(city);
+    const battle = battleWith(
+      ["basic_fire", "basic_water"],
+      {},
+      { ...enemy, hp: 1, speed: 1, owner: { ...enemy.owner!, hp: 100 } },
+    );
+    playIds(battle, "basic_fire", "basic_water");
+    expect(battle.enemyHp).toBe(0);
+    expect(battle.log).toContain("影的靈獸倒下了！接下來直面影本人！");
+    expect(battle.ownerHp).toBe(
+      100 - damage(battle.hero.attack, 0.5, enemy.owner!.defense, half),
+    );
+    expect(battle.outcome).toBeUndefined();
+  });
+
+  it("連擊第一段擊倒靈獸，第二段立即命中影，分段記錄血量", () => {
+    const enemy = shadowEnemy(city);
+    const battle = battleWith(
+      ["combo"],
+      {},
+      { ...enemy, hp: 1, speed: 1, owner: { ...enemy.owner!, hp: 100 } },
+    );
+    playIds(battle, "combo");
+    const hits = battle.log.flatMap((line, i) =>
+      line.startsWith("連擊 −") ? [battle.healthLog.get(i)] : [],
+    );
+    expect(hits).toHaveLength(2);
+    expect(hits[0]).toMatchObject({ enemyHp: 0, ownerHp: 100 });
+    expect(hits[1]).toMatchObject({
+      enemyHp: 0,
+      ownerHp: 100 - damage(battle.hero.attack, 1, enemy.owner!.defense, half),
+    });
+    expect(battle.outcome).toBeUndefined();
+  });
+
+  it("靈獸先攻被反彈擊倒，玩家當回合直接攻擊影", () => {
+    const battle = battleWith(
+      [],
+      {},
+      { ...shadowEnemy(city), hp: 1, speed: 100 },
+    );
+    battle.modifiers.set("反彈", { kind: "reflect", amount: 1, through: 1 });
+    cards(battle);
+    const reflected = battle.log.indexOf("反彈 −1");
+    expect(battle.healthLog.get(reflected)).toMatchObject({
+      enemyHp: 0,
+      ownerHp: battle.ownerMaxHp,
+    });
+    expect(battle.ownerHp).toBeLessThan(battle.ownerMaxHp!);
+    expect(battle.outcome).toBeUndefined();
+  });
+
+  it("自動戰鬥完整記錄靈獸與影的血量直到勝利", () => {
+    const battle = new Battle(city, shadowEnemy(city), half);
+    battle.auto();
+    expect(battle.outcome).toBe("win");
+    const history = [...battle.healthLog.values()];
+    expect(history).toContainEqual(
+      expect.objectContaining({ enemyHp: 0, ownerHp: battle.ownerMaxHp }),
+    );
+    expect(history.at(-1)).toMatchObject({ enemyHp: 0, ownerHp: 0 });
+  });
+
+  it.each([target, wildBeastEnemy("shanleng", 1)])(
+    "$name 保持單血條勝利條件",
+    (enemy) => {
+      const battle = battleWith([], {}, { ...enemy, hp: 1, speed: 1 });
+      cards(battle);
+      expect(battle.outcome).toBe("win");
+      expect(battle.ownerHp).toBeUndefined();
+      expect([...battle.healthLog.values()]).toEqual([
+        { hp: battle.hero.hp, enemyHp: 0 },
+      ]);
+    },
+  );
 });

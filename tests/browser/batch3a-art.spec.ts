@@ -47,11 +47,17 @@ async function geometry(page: Page, image: Locator, dialogue: Locator) {
       unclipped,
     };
   });
-  expect(Math.abs(layout.ratio / layout.naturalRatio - 1)).toBeLessThan(0.01);
+  if (await image.getAttribute("data-partner")) {
+    await expect(image).toHaveAttribute("data-side", "left");
+    expect(layout.bottom).toBeCloseTo(page.viewportSize()!.height, 0);
+    await expect(image).toHaveCSS("object-fit", "contain");
+  } else {
+    expect(Math.abs(layout.ratio / layout.naturalRatio - 1)).toBeLessThan(0.01);
+    expect(layout.bottom).toBeLessThanOrEqual(
+      (await dialogue.boundingBox())!.y + 1,
+    );
+  }
   expect(layout.unclipped).toBe(true);
-  expect(layout.bottom).toBeLessThanOrEqual(
-    (await dialogue.boundingBox())!.y + 1,
-  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
   );
@@ -177,9 +183,8 @@ for (const viewport of [
             const art = (await script
               .locator(".chenxi-script-illustration")
               .boundingBox())!;
-            expect((await image.boundingBox())!.x).toBeGreaterThanOrEqual(
-              art.x + art.width - 1,
-            );
+            const box = (await image.boundingBox())!;
+            expect(box.x + box.width).toBeLessThanOrEqual(art.x + 1);
           } else await capture(page, `city-partner-${partner}`);
           await script
             .getByRole("button", { name: "跳過", exact: true })

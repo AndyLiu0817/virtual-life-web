@@ -449,6 +449,15 @@ export function shadowEnemy(save: Save): Enemy {
     species,
     level,
     name: "影",
+    // 影沿用對決等級曲線，第二階段較短，且本人沒有靈獸屬性。
+    owner: {
+      name: "影",
+      level,
+      hp: Math.max(36, Math.round(stats.hp * scale.hp * 0.65)),
+      attack: Math.round(stats.attack * scale.attack * 0.9),
+      defense: Math.round(stats.defense * scale.defense * 0.8),
+      speed: Math.round(stats.speed * scale.speed * 0.9),
+    },
     hp: Math.round(stats.hp * scale.hp),
     attack: Math.round(stats.attack * scale.attack),
     defense: Math.round(stats.defense * scale.defense),
