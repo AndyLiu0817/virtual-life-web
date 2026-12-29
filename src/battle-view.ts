@@ -1,3 +1,4 @@
+import { shadowTransition } from "./game/battle";
 import {
   battlePause,
   nextBattleSpeed,
@@ -228,6 +229,20 @@ function renderBattle(
       ? actionFrames(enemyName)
       : "";
   const opponentLabel = owner ? `${enemyName}・${owner}` : enemyName;
+  function enemyHud({ enemyHp, ownerHp }: BattleHealth) {
+    const { enemy } = battle;
+    if (!enemy.owner || ownerHp === undefined)
+      return `<hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", enemyHp, battle.enemyMaxHp)}`;
+    const row = (name: string, hp: number, max: number, active: boolean) =>
+      `<div class="battle-target" ${!hp ? "data-down" : active ? 'aria-current="true"' : ""}>
+        <span>${name}</span>${hpBar(name, hp, max)}
+        ${!hp ? "<small>已倒下</small>" : ""}
+      </div>`;
+    return `<hgroup class="battle-duel">
+      ${row(`影的靈獸・${enemyName}（${enemy.element}）`, enemyHp, battle.enemyMaxHp, true)}
+      ${row(enemy.owner.name, ownerHp, enemy.owner.hp, !enemyHp)}
+    </hgroup>`;
+  }
   const dialog = modal(parent, opponentLabel, true);
   dialog.classList.add("battle-session");
   let speed = battleSpeed();
@@ -390,14 +405,14 @@ function renderBattle(
       if (showResult) clearEffects();
       dialog.innerHTML = `<main class="battle-play">
         <header class="battle-hud">
-          <div class="battle-enemy"><hgroup><h2>${enemyName}</h2>${owner ? `<p class="battle-owner">${owner}</p>` : ""}</hgroup>${hpBar("對手", displayedHealth.enemyHp, enemy.hp)}</div>
+          <div class="battle-enemy">${enemyHud(displayedHealth)}</div>
           ${timed ? `<span class="battle-timer" role="timer" aria-label="回合倒數" ${seconds(countdown) <= 5 ? "data-urgent" : ""}>${formatTime(countdown)}</span>` : ""}
           <div class="battle-side"><h2></h2>${hpBar("主角", displayedHealth.hp, battle.hero.hp)}</div>
         </header>
         <section class="battle-arena" aria-label="擂台">
           <div class="battle-stage">
-            ${owner === "影" ? `<div class="battle-actor battle-shadow-owner" aria-label="影"><img src="${shadowStand}" alt="影"></div>` : ""}
-            <div class="battle-actor battle-opponent" aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
+            ${owner === "影" ? `<div class="battle-actor battle-shadow-owner" aria-label="影"><div class="battle-actor-visual"><img src="${shadowStand}" alt="影"></div><div class="battle-hits"></div></div>` : ""}
+            <div class="battle-actor battle-opponent" ${enemy.owner && !displayedHealth.enemyHp ? "data-down" : ""} aria-label="${opponentLabel}" ${owner === "影" ? 'data-owner="影"' : ""} ${enemySprite ? spriteSizing(enemySprite) : ""}>
               <div class="battle-actor-visual">${enemySprite ? spriteMarkup(enemySprite, "opponent", enemyFrames, shadowArt) : icon(enemy.element)}</div>
               <small>${enemyName}</small><div class="battle-hits"></div>
             </div>
@@ -496,32 +511,32 @@ function renderBattle(
       roundLog = [];
       displayedHealth = before;
       render();
+      const beast = dialog.querySelector<HTMLElement>(".battle-opponent")!;
+      const shadow = dialog.querySelector<HTMLElement>(".battle-shadow-owner");
       const actors = {
         hero: dialog.querySelector<HTMLElement>(".battle-hero")!,
-        opponent: dialog.querySelector<HTMLElement>(".battle-opponent")!,
+        opponent: shadow && !before.enemyHp ? shadow : beast,
         ally: dialog.querySelector<HTMLElement>(".battle-ally"),
       };
       const pause = (ms: number) => battlePause(ms, speed, motion.signal);
       const pose = (actor: Actor, frame: Pose) => {
         actors[actor]!.dataset.pose = frame;
       };
-      const bars = {
-        hero: dialog.querySelector<HTMLProgressElement>(
-          ".battle-side progress",
-        )!,
-        opponent: dialog.querySelector<HTMLProgressElement>(
-          ".battle-enemy progress",
-        )!,
+      const heroBar = dialog.querySelector<HTMLProgressElement>(
+        ".battle-side progress",
+      )!;
+      const enemyHudElement =
+        dialog.querySelector<HTMLElement>(".battle-enemy")!;
+      const updateBar = (bar: HTMLProgressElement, value: number) => {
+        bar.value = value;
+        bar.nextElementSibling!.textContent = `${value}／${bar.max}`;
       };
       const updateHealth = (health: BattleHealth) => {
         displayedHealth = health;
-        for (const [bar, value] of [
-          [bars.hero, health.hp],
-          [bars.opponent, health.enemyHp],
-        ] as const) {
-          bar.value = value;
-          bar.nextElementSibling!.textContent = `${value}／${bar.max}`;
-        }
+        updateBar(heroBar, health.hp);
+        if (battle.enemy.owner) enemyHudElement.innerHTML = enemyHud(health);
+        else
+          updateBar(enemyHudElement.querySelector("progress")!, health.enemyHp);
       };
       const showNumber = (
         actor: "hero" | "opponent",
@@ -560,6 +575,16 @@ function renderBattle(
         if (!("actor" in step)) {
           const gained = step.health.hp - displayedHealth.hp;
           updateHealth(step.health);
+          if (step.text === shadowTransition && shadow) {
+            beast.dataset.down = "";
+            actors.opponent = shadow;
+            const cue = document.createElement("div");
+            cue.className = "battle-cue battle-transition";
+            cue.textContent = step.text;
+            dialog.querySelector(".battle-spotlight")!.append(cue);
+            await pause(1500);
+            cue.remove();
+          }
           if (gained > 0) {
             showNumber(
               "hero",
@@ -791,7 +816,7 @@ function renderBattle(
     function submit(move: BattleAction, focus = "play", autoSelect = false) {
       if (animating || battle.outcome) return;
       const start = battle.log.length;
-      const before = { hp: battle.hp, enemyHp: battle.enemyHp };
+      const before = battle.health;
       const selection =
         move.kind === "cards"
           ? evaluateSelection(battle.hand, move.indices)
