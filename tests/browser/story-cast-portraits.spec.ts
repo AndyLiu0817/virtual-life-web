@@ -15,6 +15,7 @@ import { expectFatherClueCg, scriptBackground } from "./father-clue-fixtures";
 
 const viewports = [
   { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
   { width: 390, height: 844 },
   { width: 360, height: 780 },
   { width: 1280, height: 800 },
@@ -42,7 +43,10 @@ async function play(
   scene: Scene,
   gender: Save["gender"] = "boy",
   job = "社會新鮮人",
-  art?: Pick<ScriptVars, "background" | "illustration">,
+  art?: Pick<
+    ScriptVars,
+    "background" | "illustration" | "subtitle" | "awakened"
+  >,
 ) {
   // Exercise the real player and save-to-script conversion in the browser.
   await page.evaluate(
@@ -95,12 +99,11 @@ async function expectPortrait(image: Locator, src: RegExp, headBottom: number) {
       await img.decode();
       const box = img.getBoundingClientRect();
       const stage = img.closest("dialog")!.getBoundingClientRect();
-      // object-fit: contain and object-position: right bottom
-      const scale = Math.min(
+      const cover = getComputedStyle(img).objectFit === "cover";
+      const scale = (cover ? Math.max : Math.min)(
         box.width / img.naturalWidth,
         box.height / img.naturalHeight,
       );
-      const width = img.naturalWidth * scale;
       const height = img.naturalHeight * scale;
       const top = box.bottom - height;
       const headY = top + height * headBottom;
@@ -109,7 +112,7 @@ async function expectPortrait(image: Locator, src: RegExp, headBottom: number) {
         .querySelector(".chenxi-script-next")!;
       return {
         artworkFits:
-          box.right - width >= stage.left &&
+          box.left >= stage.left &&
           box.right <= stage.right &&
           top >= stage.top &&
           box.bottom <= stage.bottom,
@@ -121,41 +124,45 @@ async function expectPortrait(image: Locator, src: RegExp, headBottom: number) {
   expect(geometry).toEqual({ artworkFits: true, headAboveCaption: true });
 }
 
-async function expectSeparateIllustration(page: Page) {
-  const overlaps = await dialog(page).evaluate(async (stage) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = stage.clientWidth;
-    canvas.height = stage.clientHeight;
-    const context = canvas.getContext("2d")!;
-
-    async function alpha(selector: string, align: number) {
-      const image = stage.querySelector<HTMLImageElement>(selector)!;
-      await image.decode();
-      const box = image.getBoundingClientRect();
-      const scale = Math.min(
-        box.width / image.naturalWidth,
-        box.height / image.naturalHeight,
-      );
-      const width = image.naturalWidth * scale;
-      const height = image.naturalHeight * scale;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(
-        image,
-        box.left + (box.width - width) * align,
-        box.top + (box.height - height) * align,
-        width,
-        height,
-      );
-      return context.getImageData(0, 0, canvas.width, canvas.height).data;
-    }
-
-    const left = await alpha(".chenxi-script-illustration", 0.5);
-    const right = await alpha(".chenxi-script-portrait", 1);
-    return left.some(
-      (value, index) => index % 4 === 3 && value >= 128 && right[index] >= 128,
+// Check the painted image as well as the element: contain can shrink it
+// inside an equal-height box, and cover must trim only transparent pixels.
+async function expectFullBody(image: Locator, heroHeight: number) {
+  const rendered = await image.evaluate((img: HTMLImageElement) => {
+    const rect = img.getBoundingClientRect();
+    const cover = getComputedStyle(img).objectFit === "cover";
+    const scale = (cover ? Math.max : Math.min)(
+      rect.width / img.naturalWidth,
+      rect.height / img.naturalHeight,
     );
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const offset = parseFloat(getComputedStyle(img).objectPosition) / 100;
+    const visibleWidth = rect.width / scale;
+    const gutter = (canvas.width - visibleWidth) * offset;
+    const clipped = pixels.some((alpha, i) => {
+      if (i % 4 !== 3 || alpha < 128) return false;
+      const x = Math.floor(i / 4) % canvas.width;
+      return x < gutter || x >= gutter + visibleWidth;
+    });
+    return { height: img.naturalHeight * scale, clipped };
   });
-  expect(overlaps).toBe(false);
+  expect(rendered.height).toBeCloseTo(heroHeight, 0);
+  expect(rendered.clipped).toBe(false);
+}
+
+async function expectSeparateIllustration(page: Page) {
+  const image = cast(page);
+  const art = dialog(page).locator(".chenxi-script-illustration");
+  await art.evaluate((img: HTMLImageElement) => img.decode());
+  const box = (await image.boundingBox())!;
+  const illustration = (await art.boundingBox())!;
+  if ((await image.getAttribute("data-side")) === "left")
+    expect(box.x + box.width).toBeLessThanOrEqual(illustration.x);
+  else expect(illustration.x + illustration.width).toBeLessThanOrEqual(box.x);
 }
 
 for (const viewport of viewports) {
@@ -180,6 +187,64 @@ for (const viewport of viewports) {
         { times: 1 },
       );
       await page.goto(fixture);
+    });
+
+    test("換人時左右鏡像、同高，並避開副標題與插圖", async ({ page }) => {
+      const roles = ["主角", "影", "蔡伯", "{戀人}", "阿公", "追獵者"];
+      const scene = {
+        id: "cast-layout",
+        expressions: { 1: "awake2" as const },
+        scene: "classroom",
+        lines: roles.map((who) => ({ who, text: "找到了。" })),
+      };
+      for (const illustration of [
+        undefined,
+        "/art/beasts/spirit_beast_11_xishu.png",
+      ]) {
+        await play(page, scene, "boy", "社會新鮮人", {
+          subtitle: "平凡人生",
+          awakened: Boolean(illustration),
+          illustration,
+        });
+        const image = cast(page);
+        await image.evaluate((img: HTMLImageElement) => img.decode());
+        const hero = (await image.boundingBox())!;
+        expect(hero.height).toBeCloseTo(
+          Math.min(0.78 * viewport.height, 780),
+          0,
+        );
+        expect(hero.y + hero.height).toBeCloseTo(viewport.height, 0);
+        const title = (await dialog(page)
+          .locator(".chenxi-script-subtitle")
+          .boundingBox())!;
+        expect(title.y + title.height).toBeLessThan(hero.y);
+        for (const [index, who] of roles.entries()) {
+          if (index) await next(page);
+          if (who === "追獵者")
+            await expect(image).toHaveAttribute("src", /hunter-calm/);
+          const left = who !== "主角";
+          await expect(image).toHaveAttribute(
+            "data-side",
+            left ? "left" : "right",
+          );
+          await image.evaluate((img: HTMLImageElement) => img.decode());
+          const box = (await image.boundingBox())!;
+          expect(box.x + box.width / 2 < viewport.width / 2, who).toBe(left);
+          if (left)
+            expect(box.x).toBeCloseTo(viewport.width - hero.x - hero.width, 0);
+          expect(box.y).toBeCloseTo(hero.y, 0);
+          expect(box.height).toBeCloseTo(hero.height, 0);
+          expect(box.y + box.height).toBeCloseTo(hero.y + hero.height, 0);
+          if (illustration) await expectSeparateIllustration(page);
+          if (who === "影" || who === "阿公" || who === "蔡伯") {
+            await expect(image).toHaveAttribute("data-fullbody", "true");
+            await expectFullBody(image, hero.height);
+          }
+          if (who === "影")
+            await screenshot(page, illustration ? "shadow-art" : "shadow");
+        }
+        await close(page);
+      }
     });
 
     test("開場、職業與伴侶立繪，旁白保留角色，阿公依台詞入場", async ({

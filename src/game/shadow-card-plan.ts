@@ -1,4 +1,8 @@
-import { cardPrices, drawGraded, shopCardWeights } from "../data/card-grades";
+import {
+  mapCardPrices,
+  drawGraded,
+  shopCardWeights,
+} from "../data/card-grades";
 import { chenxiBoard } from "../data/chenxi-board";
 import { mapCards, mapCardIds } from "../data/map-cards";
 import {
@@ -138,5 +142,5 @@ export function shopForShadow(save: Save, random: () => number) {
     { ...shopCardWeights, A: 0 },
     random,
   );
-  return id ? { id, price: cardPrices[mapCards[id].grade]! } : null;
+  return id ? { id, price: mapCardPrices[mapCards[id].grade]! } : null;
 }

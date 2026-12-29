@@ -110,7 +110,7 @@ async function expectPortrait(page: Page, expression: string) {
   await expect(img).toBeVisible();
   await img.evaluate((node: HTMLImageElement) => node.decode());
   await expect(img).toHaveCSS("pointer-events", "none");
-  await expect(img).toHaveCSS("object-fit", "contain");
+  await expect(img).toHaveAttribute("data-side", "left");
   await expect(img).toBeInViewport({ ratio: 1 });
   const portraitBox = (await img.boundingBox())!;
   const dialogueBox = (await nextButton(page).boundingBox())!;
@@ -118,7 +118,11 @@ async function expectPortrait(page: Page, expression: string) {
     .getByRole("button", { name: "跳過" })
     .boundingBox())!;
   expect(portraitBox.y).toBeGreaterThanOrEqual(skipBox.y + skipBox.height);
-  expect(portraitBox.y + portraitBox.height).toBeLessThan(dialogueBox.y);
+  expect(portraitBox.y + portraitBox.height).toBeCloseTo(
+    page.viewportSize()!.height,
+    0,
+  );
+  expect(portraitBox.y).toBeLessThan(dialogueBox.y);
   await nextButton(page).click({ trial: true });
   await script(page)
     .getByRole("button", { name: "跳過" })
@@ -464,6 +468,65 @@ for (const [orientation, viewport] of [
       expect((await saved(page)).chenxi.party).toEqual(before.chenxi.party);
     });
 
+    test("連擊中途切換影的血條與受擊立繪", async ({ page }) => {
+      await load(page, ready);
+      await page.evaluate(async (save) => {
+        const shadowPath = "/src/game/chenxi-shadow.ts";
+        const battlePath = "/src/game/battle.ts";
+        const viewPath = "/src/battle-view.ts";
+        const { shadowEnemy }: typeof import("../../src/game/chenxi-shadow") =
+          await import(shadowPath);
+        const { Battle, settleBattle }: typeof import("../../src/game/battle") =
+          await import(battlePath);
+        const { playBattle }: typeof import("../../src/battle-view") =
+          await import(viewPath);
+        save.chenxi.beast = null;
+        save.chenxi.hand = ["combo", "wall"];
+        const enemy = shadowEnemy(save);
+        const battle = new Battle(
+          save,
+          { ...enemy, hp: 1, speed: 1, owner: { ...enemy.owner!, hp: 100 } },
+          () => 0.5,
+        );
+        battle.collection.splice(2);
+        void playBattle(document.body, battle, false, () =>
+          settleBattle(battle),
+        );
+      }, ready);
+      const rows = page.locator(".battle-target");
+      await expect(rows.first()).toHaveAttribute("aria-current", "true");
+      await expect(rows.first()).toContainText("影的靈獸・閃稜（雷）");
+      await expect(rows.last().locator("progress")).toHaveJSProperty(
+        "value",
+        100,
+      );
+      await capture(page, "雙血條");
+      await page.clock.install();
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
+      await page.locator('[data-card-id="combo"]').first().click();
+      await page.locator('[data-battle-action="play"]').click();
+      await page.clock.runFor(700);
+      await expect(page.locator(".battle-transition")).toHaveText(
+        "影的靈獸倒下了！接下來直面影本人！",
+      );
+      await expect(page.locator(".battle-opponent")).toBeHidden();
+      await expect(rows.first()).toContainText("已倒下");
+      await expect(rows.first().locator("progress")).toHaveJSProperty(
+        "value",
+        0,
+      );
+      await expect(rows.last()).toHaveAttribute("aria-current", "true");
+      await page.clock.runFor(1850);
+      await expect(
+        page.locator(".battle-shadow-owner .battle-hit"),
+      ).toBeVisible();
+      await expect(rows.last().locator("progress")).not.toHaveJSProperty(
+        "value",
+        100,
+      );
+      await capture(page, "影本人受擊");
+    });
+
     test("初次對決顯示墨環，勝利後掉落線索", async ({ page }) => {
       test.setTimeout(60_000);
       await load(page, strong);
@@ -516,13 +579,16 @@ for (const [orientation, viewport] of [
           ".battle-enemy .battle-hp-track",
           ".battle-opponent small",
         ]) {
-          const label = (await page.locator(selector).boundingBox())!;
-          const overlap =
-            shadowBox.x < label.x + label.width &&
-            shadowBox.x + shadowBox.width > label.x &&
-            shadowBox.y < label.y + label.height &&
-            shadowBox.y + shadowBox.height > label.y;
-          expect(overlap, selector).toBe(false);
+          const labels = await page.locator(selector).all();
+          for (const item of labels) {
+            const label = (await item.boundingBox())!;
+            const overlap =
+              shadowBox.x < label.x + label.width &&
+              shadowBox.x + shadowBox.width > label.x &&
+              shadowBox.y < label.y + label.height &&
+              shadowBox.y + shadowBox.height > label.y;
+            expect(overlap, selector).toBe(false);
+          }
         }
       }
       if (process.env.CHENXI_BATCH2_SCREENSHOTS) {

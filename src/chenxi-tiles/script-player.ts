@@ -10,8 +10,6 @@ import { expandScript, type ScriptVars } from "../game/chenxi-story";
 import { storyCgOrientation, storyCgVariants } from "./clue-art";
 import {
   hunterArrival,
-  hunterExpression,
-  hunterPortrait,
   hunterStand,
   hunterTransformation,
   preloadHunterHuman,
@@ -272,6 +270,7 @@ export async function playScript(
         stand.src = url;
         hunterFigure = stand;
       } else hunterFigure = silhouette();
+      hunterFigure.dataset.side = "left";
       art.after(hunterFigure);
     }
     hunterFigure.dataset.visible = String(visible);
@@ -347,13 +346,19 @@ export async function playScript(
       nextPortrait && !failedPortraits.has(nextPortrait.url)
         ? nextPortrait
         : undefined;
-    if (onStage && portrait?.getAttribute("src") === onStage.url) return;
+    if (
+      onStage &&
+      portrait?.getAttribute("src") === onStage.url &&
+      portrait.dataset.side === onStage.side
+    )
+      return;
     portrait?.remove();
     portrait = undefined;
     if (!onStage) return;
     const { kind, url } = onStage;
     const image = backgroundImage(url);
     image.className = "chenxi-script-portrait";
+    image.dataset.side = onStage.side;
     if (kind === "cutout" || kind === "partner") image.dataset.cutout = "true";
     if (kind === "partner") image.dataset.partner = "true";
     if (kind === "fullbody") image.dataset.fullbody = "true";
@@ -382,20 +387,23 @@ export async function playScript(
       nightMarketCast.show(line);
       return;
     }
-    const { who, text, protagonist, partner } = line;
     const human = vars.hunterHuman && arrival !== -1 && index >= arrival;
-    if (human && who === "追獵者" && !protagonist && !partner) {
-      const url = hunterPortrait(hunterExpression(text));
-      const ready =
-        url &&
-        !failedPortraits.has(url) &&
-        preloadHunterImage(url).status === "ready";
-      showPortrait(ready ? { url, kind: "hunter" } : undefined);
-      showHuman(!ready);
+    if (human && isIntro && index === arrival) {
+      // The arriving hunter takes the left slot from the previous speaker.
+      showPortrait();
+      showHuman(true);
       return;
     }
     const nextPortrait = storyPortrait(line, vars, onStage);
-    if (human) showHuman(nextPortrait.kind !== "hunter");
+    if (human && nextPortrait.kind === "hunter") {
+      const ready =
+        !failedPortraits.has(nextPortrait.url) &&
+        preloadHunterImage(nextPortrait.url).status === "ready";
+      showPortrait(ready ? nextPortrait : undefined);
+      showHuman(!ready);
+      return;
+    }
+    if (human) showHuman(nextPortrait.side === "right" && !vars.illustration);
     showPortrait(nextPortrait);
   }
 

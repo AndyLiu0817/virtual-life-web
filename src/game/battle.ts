@@ -40,7 +40,9 @@ import { applyBeastXp } from "./beast-growth";
 export { gainBeastXp, type ActiveBeast } from "./beast-growth";
 type Stats = { hp: number; attack: number; defense: number; speed: number };
 type Modifier = { kind: EffectKind; amount: number; through: number };
+export const shadowTransition = "影的靈獸倒下了！接下來直面影本人！";
 export type Enemy = Stats & {
+  owner?: Stats & { name: string; level: number };
   name: string;
   level: number;
   species?: BeastId;
@@ -48,7 +50,7 @@ export type Enemy = Stats & {
 };
 export type BattleAction =
   { kind: "cards"; indices: number[] } | { kind: "item"; id: BattleItem };
-export type BattleHealth = { hp: number; enemyHp: number };
+export type BattleHealth = { hp: number; enemyHp: number; ownerHp?: number };
 export type Outcome = "win" | "loss" | "escape";
 
 const advantage: Record<Exclude<Element, "傳說">, Element> = {
@@ -242,6 +244,8 @@ export class Battle {
   readonly modifiers = new Map<string, Modifier>();
   hp;
   enemyHp;
+  ownerHp?: number;
+
   round = 0;
   outcome?: Outcome;
   automatic = false;
@@ -279,12 +283,51 @@ export class Battle {
     this.hp = economy
       ? Math.min(save.chenxi.hp ?? this.hero.hp, this.hero.hp)
       : (save.chenxi.hp ?? this.hero.hp);
-    this.enemyHp = this.enemy.hp;
+    this.enemyHp = this.enemyMaxHp;
+    this.ownerHp = this.ownerMaxHp;
     if (save.chenxi.job === "特勤警察")
       this.heal(this.hero.hp * tuning.policeRecovery);
     if (save.chenxi.job === "心理師")
       this.setModifier("心理師", "weaken", tuning.psychologistWeaken, Infinity);
     if (this.hp === 0) this.outcome = "loss";
+  }
+
+  get enemyMaxHp() {
+    return this.enemy.hp;
+  }
+
+  get ownerMaxHp() {
+    return this.enemy.owner?.hp;
+  }
+
+  get health(): BattleHealth {
+    const health = { hp: this.hp, enemyHp: this.enemyHp };
+    return this.ownerHp === undefined
+      ? health
+      : { ...health, ownerHp: this.ownerHp };
+  }
+
+  private get activeEnemy(): Enemy {
+    return this.enemyHp ? this.enemy : (this.enemy.owner ?? this.enemy);
+  }
+
+  private get targetHp() {
+    return this.enemyHp || this.ownerHp || 0;
+  }
+
+  private hitEnemy(amount: number, label: string, suffix = "") {
+    const dealt = Math.min(this.targetHp, amount);
+    const front = this.enemyHp > 0;
+    if (front) this.enemyHp -= dealt;
+    else if (this.ownerHp) this.ownerHp -= dealt;
+    this.log.push(`${label} −${dealt}${suffix}`);
+    this.recordHealth();
+    if (front && !this.enemyHp && this.ownerHp) {
+      this.enemyActions = 0;
+      this.log.push(shadowTransition);
+      this.recordHealth();
+    }
+    return dealt;
   }
 
   canUseItem(id: BattleItem) {
@@ -313,8 +356,8 @@ export class Battle {
   // Store the resolved HP for this log entry. Later effects of the same
   // action (such as drain) update the same snapshot.
   private recordHealth(index = this.log.length - 1) {
-    if (!this.automatic && index >= 0)
-      this.healthLog.set(index, { hp: this.hp, enemyHp: this.enemyHp });
+    if ((!this.automatic || this.enemy.owner) && index >= 0)
+      this.healthLog.set(index, this.health);
   }
 
   private heal(amount: number) {
@@ -370,10 +413,11 @@ export class Battle {
     fixedCritical = false,
     allyFactor = 1,
   ) {
-    if (!this.enemyHp) return 0;
-    const relation = matchup(element, this.enemy.element);
+    if (!this.targetHp) return 0;
+    const relation = matchup(element, this.activeEnemy.element);
     const defense =
-      this.enemy.defense * (1 - Math.min(tuning.maxBreak, this.sum("break")));
+      this.activeEnemy.defense *
+      (1 - Math.min(tuning.maxBreak, this.sum("break")));
     let factor = allyFactor;
     if (hero) {
       factor = this.attackMultiplier;
@@ -382,13 +426,11 @@ export class Battle {
         this.critical = false;
       }
     }
-    const dealt = Math.min(
-      this.enemyHp,
+    const dealt = this.hitEnemy(
       damage(attack, power, defense, this.random, relation, factor),
+      label,
+      this.effectiveness(relation),
     );
-    this.enemyHp -= dealt;
-    this.log.push(`${label} −${dealt}${this.effectiveness(relation)}`);
-    this.recordHealth();
     if (hero && this.drainRate) this.heal(dealt * this.drainRate);
     return dealt;
   }
@@ -424,7 +466,7 @@ export class Battle {
     const hitPower = specialHitPower(this.special, before < 0.5);
     this.log.push(`${name}・${description}`);
     let dealt = 0;
-    for (let hit = 0; hit < hits && this.enemyHp; hit++)
+    for (let hit = 0; hit < hits && this.targetHp; hit++)
       dealt += this.strike(
         name,
         this.hero.attack,
@@ -569,7 +611,7 @@ export class Battle {
       this.log.push("閃避成功");
       return;
     }
-    const { enemy } = this;
+    const enemy = this.activeEnemy;
     let power = 1;
     let label = "普通攻擊";
     if (enemy.species) {
@@ -577,7 +619,7 @@ export class Battle {
       const move =
         !sealed && this.enemyActions % 2 === 0 ? beast.skill : beast.basic;
       power = move.powers[beastRank(enemy.level, enemy.species)];
-      label = move.name;
+      label = enemy.owner ? `${move.name}・${beast.name}` : move.name;
     } else if (!sealed && this.enemyActions % tuning.thugHeavyEvery === 0) {
       power = tuning.thugHeavyPower;
       label = "狠招";
@@ -608,15 +650,8 @@ export class Battle {
       this.log.push("保命・留下 1 HP");
     }
     this.recordHealth(impactIndex);
-    const reflected = Math.min(
-      this.enemyHp,
-      Math.round(received * this.sum("reflect")),
-    );
-    if (reflected) {
-      this.enemyHp -= reflected;
-      this.log.push(`反彈 −${reflected}`);
-      this.recordHealth();
-    }
+    const reflected = Math.round(received * this.sum("reflect"));
+    if (reflected) this.hitEnemy(reflected, "反彈");
   }
 
   play(action: BattleAction, autoSelect = false) {
@@ -647,7 +682,8 @@ export class Battle {
     }
     const prioritySpecial =
       special && this.special.effects.some(({ kind }) => kind === "priority");
-    const enemySpeed = this.enemy.speed * (1 - Math.min(1, this.sum("slow")));
+    const enemySpeed =
+      this.activeEnemy.speed * (1 - Math.min(1, this.sum("slow")));
     const first =
       action.kind === "item" ||
       this.priority ||
@@ -658,7 +694,7 @@ export class Battle {
       this.sum("priority") > 0 ||
       this.hero.speed >= enemySpeed;
     if (!first) this.opponent();
-    if (this.hp && this.enemyHp) {
+    if (this.hp && this.targetHp) {
       if (fallback) {
         this.strike("一般攻擊", this.hero.attack, tuning.basicPower);
       } else if (selection && "cards" in selection) {
@@ -691,9 +727,9 @@ export class Battle {
       }
       if (this.round === 1 && action.kind !== "item") this.assist();
     }
-    if (first && this.hp && this.enemyHp) this.opponent();
+    if (first && this.hp && this.targetHp) this.opponent();
     if (!this.hp) this.outcome = "loss";
-    else if (!this.enemyHp) this.outcome = "win";
+    else if (!this.targetHp) this.outcome = "win";
     else this.roundHand = undefined;
     return true;
   }
