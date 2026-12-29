@@ -283,13 +283,39 @@ for (const viewport of [
       await capture(page, "memory");
     });
 
-    test("直接出社會沿用晨曦市入場流程與畢業生預設值", async ({ page }) => {
+    test("直接出社會顯示打工族立繪，保留角色設定與畢業生預設值", async ({
+      page,
+    }) => {
       await page.goto("/", { waitUntil: "commit" });
       await expect(button(page, "從頭開始")).toBeVisible({ timeout: 60_000 });
       await button(page, "直接出社會").click();
       await page.getByLabel("女主角").check();
       await page.getByLabel("名字").fill("小晴");
-      await expect(page.getByLabel("出生月份")).toHaveCount(0);
+      for (const gender of ["boy", "girl"]) {
+        const image = page.locator(
+          `.hero-options label:has(input[value="${gender}"]) img`,
+        );
+        await expect(image).toBeVisible();
+        await image.evaluate((img: HTMLImageElement) => img.decode());
+        await expect(image).toHaveAttribute(
+          "src",
+          new RegExp(`/jobs/parttime/${gender}-stand\\.webp`),
+        );
+        await expect(image).toHaveCSS("object-fit", "contain");
+      }
+      const month = page.getByLabel("出生月份");
+      const day = page.getByLabel("出生日期");
+      const blood = page.getByLabel("血型");
+      await expect(month).toHaveValue("3");
+      await expect(day).toHaveValue("21");
+      await expect(blood).toHaveValue("A");
+      await expect(page.getByLabel("出生季節")).toHaveText("春季");
+      await month.selectOption("7");
+      await expect(page.getByLabel("出生季節")).toHaveText("夏季");
+      await expect(page.getByLabel("星座")).toHaveText("巨蟹座");
+      await day.selectOption("23");
+      await expect(page.getByLabel("星座")).toHaveText("獅子座");
+      await blood.selectOption("AB");
       await fit(page, button(page, "開始"));
       await capture(page, "direct-city-form");
       await button(page, "開始").click();
@@ -312,8 +338,10 @@ for (const viewport of [
         partner: null,
         spouse: null,
         storyFragments: [],
-        birthday: { month: 3, day: 21 },
-        bloodType: "A",
+        birthday: { month: 7, day: 23 },
+        zodiac: "獅子",
+        bloodType: "AB",
+        season: "夏季",
         chenxiStart: { major: "business" },
       });
       await capture(page, "direct-city-board");
@@ -439,3 +467,17 @@ for (const viewport of [
     });
   });
 }
+
+test("直接出社會立繪載入失敗時使用原本的國中立繪", async ({ page }) => {
+  await page.goto("/");
+  await page.route("**/jobs/parttime/boy-stand.webp*", (route) =>
+    route.abort(),
+  );
+  await button(page, "直接出社會").click();
+  const boy = page.locator(".hero-options label:has(input[value=boy]) img");
+  await expect(boy).toHaveAttribute(
+    "src",
+    /hero_boy_junior_final-portrait\.jpg/,
+  );
+  await boy.evaluate((img: HTMLImageElement) => img.decode());
+});

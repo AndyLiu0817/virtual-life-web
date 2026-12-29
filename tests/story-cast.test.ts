@@ -21,6 +21,27 @@ const partner = line("{戀人}");
 const narrator = line("旁白");
 
 describe("晨曦市劇情立繪", () => {
+  test("站位依角色決定，通用伴侶立繪也在左側", () => {
+    expect(storyPortrait(hero, {}, undefined).side).toBe("right");
+    for (const who of [
+      "影",
+      "追獵者",
+      "阿公",
+      "蔡伯",
+      "老林",
+      "阿源伯",
+      "攤販",
+      "黑幫手下甲",
+      "黑幫手下乙",
+      "{戀人}",
+    ]) {
+      const portrait = storyPortrait(line(who), {}, undefined);
+      expect(portrait.side, who).toBe("left");
+      expect(storyPortrait(narrator, {}, portrait)).toBe(portrait);
+      expect(storyPortrait(hero, {}, portrait).side).toBe("right");
+    }
+  });
+
   test.each(manifest.jobs)("男女 $name 立繪", ({ name: job, id }) => {
     for (const [branch, gender] of [
       ["male", "boy"],

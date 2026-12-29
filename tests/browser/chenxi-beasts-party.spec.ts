@@ -128,6 +128,112 @@ for (const viewport of [
       expect(economy.beastHouse).toEqual([testBeast("boleng", 1, 0, "b6")]);
     });
 
+    test("從靈獸之家把靈獸加入戰鬥隊伍並在讀檔後保留", async ({ page }) => {
+      const initial = cityParty([5]);
+      initial.chenxi.beastSeq = 2;
+      initial.chenxi.economy.beastHouse = [testBeast("boleng", 7, 4, "b2")];
+      await load(page, initial);
+      await openHud(page, "#chenxi-beast");
+      const screen = menu(page);
+      const card = (id: string) => screen.locator(`[data-beast-id="${id}"]`);
+      await screen.getByRole("tab", { name: /靈獸之家/ }).click();
+      await expect(screen.getByRole("tab", { name: /靈獸之家/ })).toHaveText(
+        "靈獸之家（1）",
+      );
+      const join = button(card("b2"), "加入隊伍");
+      await expect(join).toBeEnabled();
+      await expect(join).toBeInViewport({ ratio: 1 });
+      await join.click();
+      await expect(screen.getByRole("tab", { name: /隊伍/ })).toHaveText(
+        "隊伍（2/5）",
+      );
+      await expect(screen.locator("[aria-live]")).toHaveText("波稜 已加入隊伍");
+      await screen.getByRole("tab", { name: /隊伍/ }).click();
+      await expect(card("b2")).toContainText("波稜");
+      expect((await saved(page)).chenxi.party.map(({ id }) => id)).toEqual([
+        "b1",
+        "b2",
+      ]);
+      expect((await saved(page)).chenxi.economy.beastHouse).toEqual([]);
+      await button(screen, "關閉").click();
+      await expect(roll(page)).toBeEnabled();
+      await page.reload();
+      await resume(page);
+      expect((await saved(page)).chenxi.party.map(({ id }) => id)).toEqual([
+        "b1",
+        "b2",
+      ]);
+      await fight(page, "nixin");
+      await expect(result(page)).toContainText("隊員經驗各 +6");
+      await button(result(page), "確定").click();
+      await button(capture(page), "放過牠").click();
+      await expect(roll(page)).toBeEnabled();
+      const afterBattle = (await saved(page)).chenxi;
+      expect(afterBattle.party.map(({ id }) => id)).toEqual(["b1", "b2"]);
+      expect(afterBattle.party[1]).toMatchObject({
+        id: "b2",
+        species: "boleng",
+        xp: 10,
+      });
+      await openHud(page, "#chenxi-beast");
+      await expect(menu(page).getByRole("tab", { name: /隊伍/ })).toHaveText(
+        "隊伍（2/5）",
+      );
+      await expect(menu(page).locator('[data-beast-id="b2"]')).toContainText(
+        "波稜",
+      );
+    });
+
+    test("隊伍已滿時可從靈獸之家替換隊員加入戰鬥隊伍", async ({ page }) => {
+      const initial = cityParty([5, 5, 5, 5, 5]);
+      initial.chenxi.beastSeq = 6;
+      initial.chenxi.economy.beastHouse = [testBeast("boleng", 7, 4, "b6")];
+      await load(page, initial);
+      await openHud(page, "#chenxi-beast");
+      const screen = menu(page);
+      await screen.getByRole("tab", { name: /靈獸之家/ }).click();
+      await button(screen.locator('[data-beast-id="b6"]'), "加入隊伍").click();
+      const choice = dialog(page, "選擇要替換的隊員");
+      await expect(choice).toContainText("隊伍已滿");
+      await fits(page, choice);
+      await button(choice, "返回").click();
+      expect((await saved(page)).chenxi.party).toHaveLength(5);
+      expect((await saved(page)).chenxi.economy.beastHouse).toEqual([
+        testBeast("boleng", 7, 4, "b6"),
+      ]);
+      await button(screen.locator('[data-beast-id="b6"]'), "加入隊伍").click();
+      await choice.getByRole("button", { name: /垣芯 Lv5/ }).click();
+      await expect(screen.locator("[aria-live]")).toHaveText(
+        "波稜 已加入隊伍，垣芯 已移至靈獸之家",
+      );
+      await expect(screen.getByRole("tab", { name: /隊伍/ })).toHaveText(
+        "隊伍（5/5）",
+      );
+      const state = (await saved(page)).chenxi;
+      expect(state.party.map(({ id }) => id)).toEqual([
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b6",
+      ]);
+      expect(state.economy.beastHouse).toEqual([
+        testBeast("yuanxin", 5, 0, "b5"),
+      ]);
+      await button(screen, "關閉").click();
+      await page.reload();
+      await resume(page);
+      const reloaded = (await saved(page)).chenxi;
+      expect(reloaded.party.map(({ id }) => id)).toEqual([
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b6",
+      ]);
+      expect(reloaded.economy.beastHouse.map(({ id }) => id)).toEqual(["b5"]);
+    });
+
     test("隊伍切換、駐守徽章、個體裝備和長清單捲動", async ({ page }) => {
       const initial = cityParty([5, 5, 5, 5, 5]);
       initial.chenxi.party[1] = testBeast("shuoxin", 5, 0, "b2");
@@ -163,7 +269,8 @@ for (const viewport of [
       await expect(button(card("b5"), "裝備")).toBeInViewport({ ratio: 1 });
       await screenshot(page, "menu-party-scrolled");
       await house.click();
-      await expect(button(card("b6"), "隊伍已滿")).toBeDisabled();
+      await expect(button(card("b6"), "加入隊伍")).toBeEnabled();
+      await expect(card("b6")).toContainText("隊伍已滿，加入時可替換一名隊員");
       await expect(card("b7")).toContainText("駐守：晨光西町一");
       await expect(button(card("b7"), "加入隊伍")).toHaveCount(0);
       await fits(page, screen);

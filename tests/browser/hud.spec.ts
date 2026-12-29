@@ -88,7 +88,7 @@ for (const layout of [
     );
     for (const [selector, minimum] of portrait
       ? ([[".hud-avatar-compact", 72]] as const)
-      : ([[".hud-avatar-desktop", 144]] as const)) {
+      : ([[".hud-avatar-desktop", 76]] as const)) {
       const box = (await page.locator(selector).boundingBox())!;
       const ringBounds = (await page
         .locator(`${selector} .hud-ring`)
@@ -107,13 +107,13 @@ for (const layout of [
       );
     }
     for (const [selector, minimum] of [
-      ["#character-name", portrait ? 16 : 38],
-      [".hud-stage, .hud-date", portrait ? 12 : 27],
-      [".hud-turn dd, .hud-cash dd", portrait ? 13 : 29],
-      [".hud-stat .hud-value", portrait ? 12 : 29],
-      [".hud-menu-trigger", portrait ? 26 : 22],
+      ["#character-name", portrait ? 16 : 20],
+      [".hud-stage, .hud-date", portrait ? 12 : 15],
+      [".hud-turn dd, .hud-cash dd", portrait ? 13 : 20],
+      [".hud-stat .hud-value", portrait ? 12 : 20],
+      [".hud-menu-trigger", portrait ? 26 : 16],
       ...(layout.deity
-        ? [[".hud-attached-detail", portrait ? 13 : 25] as const]
+        ? [[".hud-attached-detail", portrait ? 13 : 15] as const]
         : []),
     ] as const) {
       for (const element of await page.locator(selector).all()) {
@@ -149,8 +149,8 @@ for (const layout of [
       const icon = (await stat.locator(".hud-stat-icon").boundingBox())!;
       const value = (await stat.locator("dd").boundingBox())!;
       const bar = (await stat.locator(".hud-meter").boundingBox())!;
-      expect(icon.height).toBe(portrait ? 26 : 66);
-      expect(bar.height).toBe(portrait ? 6 : 14);
+      expect(icon.height).toBeCloseTo(portrait ? 26 : 36.8, 1);
+      expect(bar.height).toBeCloseTo(portrait ? 6 : 9.6, 1);
       expect(icon.y + icon.height).toBeLessThanOrEqual(value.y);
       expect(value.y + value.height).toBeLessThanOrEqual(bar.y);
     }

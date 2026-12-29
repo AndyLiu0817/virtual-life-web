@@ -55,7 +55,12 @@ async function expectPortrait(page: Page, id: string) {
   const image = script(page).locator(".chenxi-script-portrait:visible");
   await expect(image).toHaveAttribute("src", new RegExp(`/${id}\\.webp$`));
   await image.evaluate((img: HTMLImageElement) => img.decode());
-  await expect(image).toHaveCSS("object-fit", "contain");
+  await expect(image).toHaveAttribute("data-side", "left");
+  const box = (await image.boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(box.x + box.width / 2).toBeLessThan(width / 2);
+  expect(box.y + box.height).toBeCloseTo(height, 0);
+  expect(box.height).toBeCloseTo(Math.min(height * 0.78, 780), 0);
   return image;
 }
 
