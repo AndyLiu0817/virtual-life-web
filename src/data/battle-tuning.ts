@@ -1,6 +1,7 @@
 export const battleTuning = {
   deckSize: 30,
   basicPower: 0.5,
+  specialPowerScale: 2 / 3,
   resonanceStep: 0.25,
   resonanceFloor: 0.25,
   baseHp: 60,

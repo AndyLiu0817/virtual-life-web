@@ -584,7 +584,7 @@ describe("必殺技", () => {
       }
       const hit = damage(
         battle.hero.attack,
-        battle.special.power,
+        (battle.special.power * 2) / 3,
         target.defense,
         half,
         1,
@@ -608,12 +608,37 @@ describe("必殺技", () => {
     expect(win.collection).toEqual([]);
   });
 
+  it.each([
+    [55, 8],
+    [54, 11],
+  ])("一般戰 HP %i 時，天命逆轉套用原倍率的三分之二", (hp, power) => {
+    const battle = battleWith(fuel, { job: "預知者", jobLevel: 3, hp });
+    special(battle);
+    expect(target.hp - battle.enemyHp).toBe(
+      damage(battle.hero.attack, (power * 2) / 3, target.defense, half, 1, 1.5),
+    );
+  });
+
   it("多段分開扣防，必定後手不跳過對方行動", () => {
     const multi = battleWith(fuel, { job: "廚師", jobLevel: 2 });
     special(multi);
+    const hit = damage(
+      multi.hero.attack,
+      (multi.special.power * 2) / 3 / 2,
+      target.defense,
+      half,
+    );
+    const criticalHit = damage(
+      multi.hero.attack,
+      (multi.special.power * 2) / 3 / 2,
+      target.defense,
+      half,
+      1,
+      1.5,
+    );
     expect(multi.log.filter((line) => /^旋風快刀 −/.test(line))).toEqual([
-      "旋風快刀 −252",
-      "旋風快刀 −166",
+      `旋風快刀 −${criticalHit}`,
+      `旋風快刀 −${hit}`,
     ]);
     const priority = battleWith(
       [...fuel, "combo", "combo"],
@@ -814,7 +839,7 @@ describe("五屬性必殺保留卡牌效果", () => {
     expect(b.currentAttack).toBe(b.hero.attack * 2);
     expect(b.currentDefense).toBeCloseTo(b.hero.defense * 0.7);
     expect(b.enemyHp).toBe(
-      5000 - damage(b.hero.attack, b.special.power, 10, half, 1, 3),
+      5000 - damage(b.hero.attack, (b.special.power * 2) / 3, 10, half, 1, 3),
     );
   });
   it("水的回血、潮盾與閃避生效", () => {
@@ -844,7 +869,7 @@ describe("五屬性必殺保留卡牌效果", () => {
     expect(b.log[0]).toBe("雷鳴加速");
     expect(b.modifiers.get("paralyze:slow")?.amount).toBe(0.3);
     expect(b.enemyHp).toBe(
-      5000 - damage(b.hero.attack, b.special.power, 4, half, 1, 1.3),
+      5000 - damage(b.hero.attack, (b.special.power * 2) / 3, 4, half, 1, 1.3),
     );
   });
 });
