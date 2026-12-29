@@ -213,8 +213,14 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
             const walkHeight = height * 1.08;
             expect(pose.href).toBe(walkFrame(id, gender, pose.pose!));
             expect(pose.height).toBeCloseTo(walkHeight, 5);
-            // 打工族、保全改用 144×192 畫布，寬度依原圖比例換算。
-            const canvasWidth = ["parttime", "guard"].includes(id) ? 144 : 104;
+            // 較寬走路畫布（打工族、保全，以及偶像 girl 正面）依原圖比例換算。
+            const canvasWidth =
+              ["parttime", "guard"].includes(id) ||
+              (id === "idol" &&
+                gender === "girl" &&
+                pose.pose?.startsWith("front"))
+                ? 144
+                : 104;
             expect(pose.x).toBeCloseTo(
               (-walkHeight * canvasWidth) / 192 / 2,
               5,
