@@ -8,6 +8,7 @@ import {
   randomInt,
   randomStat,
   type ValueChange,
+  chenxiGoodDeities,
 } from "./deities";
 import { drawEventDeity, goodChance, type EventOutcome } from "./events";
 import type { Save } from "./saves";
@@ -27,7 +28,7 @@ export function drawChenxiEvent(
   };
   let result: { save: Save; outcome: EventOutcome; cashLoss?: number };
   if (random() < chenxiEvent.deityChance) {
-    result = drawEventDeity(save, random);
+    result = drawEventDeity(save, random, chenxiGoodDeities);
   } else {
     const kind = random() < goodChance(save) ? "good" : "bad";
     const story = pick(chenxiStories[kind], random);

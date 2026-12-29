@@ -61,11 +61,34 @@ export function levelUpCarriedBeasts<T extends BeastProgress>(
   );
 }
 
+export function growStationedBeasts(save: Save, owner: string, crossings = 1) {
+  const lots = { ...save.chenxi.economy.lots };
+  const stationLevelUps: BeastLevelUp[] = [];
+  for (const [tile, lot] of Object.entries(lots)) {
+    if (lot.owner !== owner) continue;
+    const grown = levelUpBeast(lot, crossings * beastGrowth.passStartLevels);
+    lots[Number(tile)] = grown.beast;
+    stationLevelUps.push(grown);
+  }
+  return {
+    chenxi: {
+      ...save.chenxi,
+      economy: { ...save.chenxi.economy, lots },
+    },
+    stationLevelUps,
+  };
+}
+
 export function growBeastsAtStart(save: Save) {
   const beastLevelUps = levelUpCarriedBeasts(getParty(save.chenxi));
   const { chenxi } = withParty(
     save,
     beastLevelUps.map(({ beast }) => beast),
   );
-  return { chenxi: { ...chenxi, hp: null }, beastLevelUps };
+  const stationed = growStationedBeasts({ ...save, chenxi }, "player");
+  return {
+    chenxi: { ...stationed.chenxi, hp: null },
+    beastLevelUps,
+    stationLevelUps: stationed.stationLevelUps,
+  };
 }

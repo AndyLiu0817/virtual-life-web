@@ -26,6 +26,7 @@ import {
 } from "../data/beasts";
 import { jobByName } from "../data/chenxi-jobs";
 import { specialHitPower, type EffectKind } from "../data/specials";
+import { signboardCardMultiplier } from "./chenxi-signboards";
 import type { Save } from "./saves";
 
 import {
@@ -269,6 +270,7 @@ export class Battle {
     readonly save: Save,
     enemy: Enemy | undefined = undefined,
     private readonly random = Math.random,
+    startingEnemyHp?: number,
   ) {
     this.enemy = enemy ?? encounter(save, random);
     this.hero = heroStats(save);
@@ -283,7 +285,10 @@ export class Battle {
     this.hp = economy
       ? Math.min(save.chenxi.hp ?? this.hero.hp, this.hero.hp)
       : (save.chenxi.hp ?? this.hero.hp);
-    this.enemyHp = this.enemyMaxHp;
+    this.enemyHp = Math.min(
+      startingEnemyHp ?? this.enemyMaxHp,
+      this.enemyMaxHp,
+    );
     this.ownerHp = this.ownerMaxHp;
     if (save.chenxi.job === "特勤警察")
       this.heal(this.hero.hp * tuning.policeRecovery);
@@ -412,6 +417,7 @@ export class Battle {
     hero = true,
     fixedCritical = false,
     allyFactor = 1,
+    boostElement?: Element,
   ) {
     if (!this.targetHp) return 0;
     const relation = matchup(element, this.activeEnemy.element);
@@ -425,6 +431,7 @@ export class Battle {
         factor *= 1.5;
         this.critical = false;
       }
+      factor *= signboardCardMultiplier(this.save, element ?? boostElement);
     }
     const dealt = this.hitEnemy(
       damage(attack, power, defense, this.random, relation, factor),
@@ -536,8 +543,26 @@ export class Battle {
         this.dodge = true;
         break;
       case "combo":
-        this.strike("連擊", this.hero.attack, 1);
-        this.strike("連擊", this.hero.attack, 1);
+        this.strike(
+          "連擊",
+          this.hero.attack,
+          1,
+          undefined,
+          true,
+          false,
+          1,
+          card.element,
+        );
+        this.strike(
+          "連擊",
+          this.hero.attack,
+          1,
+          undefined,
+          true,
+          false,
+          1,
+          card.element,
+        );
         break;
       case "seal":
         this.seal = true;
@@ -546,13 +571,31 @@ export class Battle {
         this.setModifier(id, "break", 0.5, 3);
         break;
       case "spark":
-        this.strike("星火", this.hero.attack, 1);
+        this.strike(
+          "星火",
+          this.hero.attack,
+          1,
+          undefined,
+          true,
+          false,
+          1,
+          card.element,
+        );
         break;
       case "scorch":
         this.setModifier(id, "break", 0.3, 3);
         break;
       case "blaze":
-        this.strike("爆燃", this.hero.attack, 3);
+        this.strike(
+          "爆燃",
+          this.hero.attack,
+          3,
+          undefined,
+          true,
+          false,
+          1,
+          card.element,
+        );
         if (firstUse) this.defenseFactor *= 0.7;
         break;
       case "spring":
@@ -593,7 +636,16 @@ export class Battle {
         if (firstUse) this.attackFactor *= 1.3;
         break;
       case "judgment":
-        this.strike("天雷審判", this.hero.attack, 4);
+        this.strike(
+          "天雷審判",
+          this.hero.attack,
+          4,
+          undefined,
+          true,
+          false,
+          1,
+          card.element,
+        );
         this.setModifier(id, "break", tuning.maxBreak, 3);
         break;
       case "wall":

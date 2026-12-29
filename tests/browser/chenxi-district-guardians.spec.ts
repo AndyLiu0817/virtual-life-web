@@ -125,7 +125,7 @@ for (const viewport of polishViewports) {
       await expect(prompt).toContainText("疊蔭 Lv3");
       await expect(prompt.locator(".beast-card-element")).toHaveText("木");
       await expect(prompt).toContainText(
-        "打贏後有機會收服守護靈獸，並可購買這塊街區。",
+        "打贏後有機會收服守護靈獸，並可免費佔領或購買這塊街區。",
       );
       await expect(button(prompt, challenge)).toBeInViewport({ ratio: 1 });
       await expect(button(prompt, "先不挑戰")).toBeInViewport({ ratio: 1 });
@@ -146,6 +146,7 @@ for (const viewport of polishViewports) {
       await visit(page);
       await won(page, 1);
       await fits(page, purchase(page), "purchase");
+      await button(purchase(page), "花錢買下").click();
       await button(purchase(page), "買下").click();
       await expect(purchase(page)).toContainText(`買下完成・${district}`);
       await button(purchase(page), "確定").click();
@@ -170,7 +171,7 @@ for (const viewport of polishViewports) {
       expect(chenxi.districts[tile]).toBeUndefined();
       expect(chenxi.clearedGuardians).toEqual([tile]);
       await jumpPolishTile(page, tile);
-      await expect(button(purchase(page), "買下")).toBeVisible();
+      await expect(button(purchase(page), "花錢買下")).toBeVisible();
       await expect(button(page, challenge)).toHaveCount(0);
       await fits(page, purchase(page), "cleared-revisit");
       expect((await saved(page)).chenxi.economy.beastHouse).toHaveLength(1);
@@ -182,12 +183,10 @@ for (const viewport of polishViewports) {
       await load(page, save);
       await visit(page);
       await won(page, 1, false);
-      await expect(purchase(page)).toContainText(
-        "需要 20,000 元，目前現金不足。",
-      );
-      await button(purchase(page), "確定").click();
+      await expect(button(purchase(page), "免費佔領並派駐靈獸")).toBeVisible();
+      await button(purchase(page), "放棄").click();
       await jumpPolishTile(page, tile);
-      await expect(purchase(page)).toContainText("目前現金不足");
+      await expect(button(purchase(page), "免費佔領並派駐靈獸")).toBeVisible();
       await expect(button(page, challenge)).toHaveCount(0);
     });
 

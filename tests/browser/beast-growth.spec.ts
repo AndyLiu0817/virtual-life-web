@@ -815,6 +815,8 @@ for (const viewport of [
       await checkLevelUpLayout(page, size);
       await capture(page, "review-pass-start");
       await button(level, "確定").click();
+      await expect(dialog(page, "靈獸升級")).toContainText("溟珠 升到 Lv8");
+      await button(dialog(page, "靈獸升級"), "確定").click();
       await button(page.locator(".board-dialog[open]"), "放棄").click();
       await expect(roll(page)).toBeEnabled();
 

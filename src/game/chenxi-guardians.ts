@@ -7,6 +7,7 @@ import {
 } from "./chenxi-stations";
 import { type BeastId } from "../data/beasts";
 import { districtAt } from "../data/chenxi-board";
+import { chenxiLots } from "../data/chenxi-lots";
 import { districtGuardians } from "../data/chenxi-guardians";
 import { wildBeastEnemy, wildBeastLevel, type Outcome } from "./battle";
 import { getParty, grantBeast } from "./beast-party";
@@ -86,4 +87,22 @@ export function captureShadowGuardian(
     [tile]: { ...released.chenxi.districts[tile], owner: "player" },
   });
   return grantBeast(acquired, station.species, station.level, station.xp);
+}
+
+export function occupyGuardianProperty(save: Save, tile: number): Save {
+  const district = districtAt(tile);
+  if (
+    !district ||
+    save.chenxi.districts[tile] ||
+    !save.chenxi.clearedGuardians.includes(tile)
+  )
+    return save;
+  return withDistricts(save, {
+    ...save.chenxi.districts,
+    [tile]: {
+      owner: "player",
+      level: chenxiLots.occupyLevel,
+      invested: district.price,
+    },
+  });
 }

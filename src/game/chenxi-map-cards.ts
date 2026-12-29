@@ -129,6 +129,7 @@ export function reverseChenxiStep(save: Save, steps: number) {
     reward: 0,
     spouseBonus: 0,
     beastLevelUps: [],
+    stationLevelUps: [],
     card: null,
   };
 }

@@ -235,7 +235,7 @@ function showBoard(
   );
   if (city) {
     view.setPlayerJob(save.chenxi.job);
-    view.setDistricts(save.chenxi.districts);
+    view.setDistricts(save.chenxi.districts, save.chenxi.economy.signboards);
     view.setBeastLots(save.chenxi.economy.lots);
   }
   const mapStatus = createMapStatusFx(rivalShieldEdge?.sync);
@@ -266,7 +266,7 @@ function showBoard(
     );
     if (city) {
       view.setPlayerJob(save.chenxi.job);
-      view.setDistricts(save.chenxi.districts);
+      view.setDistricts(save.chenxi.districts, save.chenxi.economy.signboards);
       view.setBeastLots(save.chenxi.economy.lots);
       view.setRivalAwake(save.chenxi.story.awakened);
     }
@@ -993,11 +993,17 @@ function showBoard(
           save.chenxi.districts !== updated.chenxi.districts;
         const lotsChanged =
           save.chenxi.economy.lots !== updated.chenxi.economy.lots;
+        const signboardsChanged =
+          save.chenxi.economy.signboards !== updated.chenxi.economy.signboards;
         save = updated;
         view.setPlayerJob(save.chenxi.job);
         view.setRivalAwake(save.chenxi.story.awakened);
         if (lotsChanged) view.setBeastLots(save.chenxi.economy.lots);
-        if (districtsChanged) view.setDistricts(save.chenxi.districts);
+        if (districtsChanged || signboardsChanged)
+          view.setDistricts(
+            save.chenxi.districts,
+            save.chenxi.economy.signboards,
+          );
         mapStatus.sync(save, track);
         if (refresh) status();
       },

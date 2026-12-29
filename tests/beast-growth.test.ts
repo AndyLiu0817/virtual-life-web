@@ -92,12 +92,17 @@ test("跨兩段時依次回傳進化，普通升級保留經驗", () => {
   });
 });
 
-test.each([1, 2])("剩 %s 步抵達起點只升攜帶的靈獸", (steps) => {
+test.each([1, 2])("剩 %s 步抵達起點會升隊伍與駐守靈獸", (steps) => {
   const result = chenxiStep(city, steps);
   expect(result.save.boardTile).toBe(0);
   expect(result.beastLevelUps).toMatchObject([{ fromLevel: 9, toLevel: 10 }]);
   expect(result.save.chenxi.beast).toEqual({ ...beast, level: 10 });
-  expect(result.save.chenxi.economy).toBe(city.chenxi.economy);
+  expect(result.save.chenxi.economy.lots[tile]).toEqual({
+    ...lot,
+    level: 10,
+  });
+  expect(result.save.chenxi.economy.beastHouse).toEqual([reserve]);
+  expect(result.stationLevelUps).toMatchObject([{ fromLevel: 9, toLevel: 10 }]);
   expect(chenxiStep(result.save, 2).beastLevelUps).toEqual([]);
   expect(
     chenxiStep({ ...city, chenxi: { ...city.chenxi, beast: null } }, steps)

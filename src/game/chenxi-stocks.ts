@@ -7,6 +7,7 @@ import {
   stocks,
   type StockId,
 } from "../data/chenxi-stocks";
+import { chenxiLots } from "../data/chenxi-lots";
 import type { Save } from "./saves";
 
 type StockState = Save["chenxi"]["stocks"];
@@ -166,8 +167,16 @@ export function tollDividend(
     id && save.chenxi.story.awakened
       ? majorityHolder(save.chenxi.stocks.market[id])
       : null;
+  const district = districtAt(tile);
+  const board = district
+    ? save.chenxi.economy.signboards?.[district.name]
+    : undefined;
+  const rate =
+    holder && board?.owner === holder
+      ? rules.dividendRate + chenxiLots.signboardDividendRate
+      : rules.dividendRate;
   return holder && holder !== ownerId
-    ? { holder, dividend: Math.round(amount * rules.dividendRate) }
+    ? { holder, dividend: Math.round(amount * rate) }
     : { holder: null, dividend: 0 };
 }
 

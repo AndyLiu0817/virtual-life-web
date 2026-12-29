@@ -2,12 +2,23 @@ import { updateCollection } from "./collection-view";
 import { showBattleCardBox } from "./battle-card-box";
 import { addBattleCards } from "./game/battle-deck";
 import {
+  investStationBeast,
   stationBeast,
   stationCandidates,
   stationedBeast,
+  stationInvestOffer,
   stationToll,
   withDistricts,
 } from "./game/chenxi-stations";
+import {
+  buildSignboard,
+  canBuildSignboard,
+  persistStationHp,
+  signboardOf,
+  stationedHp,
+} from "./game/chenxi-signboards";
+import { signboardCost } from "./data/chenxi-lots";
+import { occupyGuardianProperty } from "./game/chenxi-guardians";
 import { beastLabel } from "./game/beast-party";
 import { majorMatchesJob } from "./game/majors";
 import { turnaroundBonus, turnaroundNotice } from "./game/board";
@@ -328,8 +339,8 @@ export function bindChenxiTurns(
     );
   }
 
-  async function station(tile: number) {
-    if (getSave().chenxi.boss.battle) return;
+  async function station(tile: number, required = false) {
+    if (getSave().chenxi.boss.battle) return false;
     await explain("cityLot");
     const save = getSave();
     const stationed = stationedBeast(save, tile);
@@ -345,17 +356,82 @@ export function bindChenxiTurns(
         ...candidates.map(({ beast, where }) => ({
           label: `${beastLabel(save, beast)} Lv${beast.level}・${where === "party" ? "隊伍" : "靈獸之家"}`,
         })),
-        { label: "不換" },
+        ...(required ? [] : [{ label: "不換" }]),
       ],
+      required,
     );
-    if (candidates[choice])
+    if (candidates[choice]) {
       commit(stationBeast(getSave(), tile, candidates[choice].beast.id));
+      return true;
+    }
+    return !!stationedBeast(getSave(), tile);
+  }
+
+  async function investStation(tile: number) {
+    const offer = stationInvestOffer(getSave(), tile);
+    if (!offer) return;
+    const { station, levels, cost } = offer;
+    if (getSave().cash < cost) {
+      await prompt("投資駐守靈獸", `需要 ${money(cost)}，目前現金不足。`);
+      return;
+    }
+    if (
+      (await prompt(
+        "投資駐守靈獸",
+        `${beastLabel(getSave(), station)} Lv${station.level}，投資 ${money(cost)} 可升 ${levels} 級。`,
+        ["投資駐守靈獸", "先不投資"],
+      )) !== 0
+    )
+      return;
+    const before = station.level;
+    commit(investStationBeast(getSave(), tile));
+    const after = stationedBeast(getSave(), tile)!;
+    await prompt(
+      "投資完成",
+      `${beastLabel(getSave(), after)} Lv${before} → Lv${after.level}`,
+    );
+  }
+
+  async function offerSignboard(tile: number) {
+    const save = getSave();
+    const district = districtAt(tile);
+    if (!district) return;
+    const existing = signboardOf(save, tile);
+    if (existing?.owner === "player") {
+      await prompt(
+        `${district.name}・招牌店`,
+        `招牌店營業中。該區股票分紅提高，駐守靈獸每回合恢復 HP，${district.name}屬性戰鬥卡傷害提升。`,
+      );
+      return;
+    }
+    if (!canBuildSignboard(save, tile)) return;
+    const cost = signboardCost(district.price);
+    if (save.cash < cost) {
+      await prompt(
+        `${district.name}・招牌店`,
+        `集齊本區三塊街區後可花 ${money(cost)} 興建招牌店，目前現金不足。`,
+      );
+      return;
+    }
+    if (
+      (await prompt(
+        `${district.name}・招牌店`,
+        `你已擁有${district.name}全部街區。興建招牌店需要 ${money(cost)}。`,
+        ["興建招牌店", "先不興建"],
+      )) !== 0
+    )
+      return;
+    commit(buildSignboard(getSave(), tile));
+    await prompt(`${district.name}・招牌店`, "招牌店開張了。");
   }
 
   async function property() {
     const tile = getSave().boardTile;
-    if (getSave().chenxi.districts[tile]?.owner === "player")
+    if (getSave().chenxi.districts[tile]?.owner === "player") {
       await station(tile);
+      await investStation(tile);
+      await offerSignboard(tile);
+    }
     const save = getSave();
     const name = districtLabel(tile);
     const existing = save.chenxi.districts[tile];
@@ -382,7 +458,35 @@ export function bindChenxiTurns(
       `${action}完成・${name}`,
       `第 ${updated.chenxi.districts[tile].level} 級`,
     );
-    if (!existing) await station(tile);
+    if (!existing) {
+      await station(tile);
+      await investStation(tile);
+      await offerSignboard(tile);
+    }
+  }
+
+  async function afterGuardianWin(tile: number) {
+    const save = getSave();
+    const name = districtLabel(tile);
+    const preview = occupyGuardianProperty(save, tile);
+    const canOccupy =
+      preview !== save && stationCandidates(preview, tile).length > 0;
+    const choice = await prompt(
+      name,
+      canOccupy
+        ? "守護靈獸已退開。可以免費佔領並派駐靈獸，或花錢買下這塊街區。"
+        : "守護靈獸已退開。目前沒有可派駐的靈獸，只能花錢買下或先離開。",
+      [...(canOccupy ? ["免費佔領並派駐靈獸"] : []), "花錢買下", "放棄"],
+    );
+    const occupyIndex = canOccupy ? 0 : -1;
+    const buyIndex = canOccupy ? 1 : 0;
+    if (choice === occupyIndex) {
+      const before = getSave();
+      commit(occupyGuardianProperty(before, tile));
+      if (!(await station(tile, true))) commit(before);
+      return;
+    }
+    if (choice === buyIndex) await property();
   }
 
   async function rivalDistrict(tile: number, owner: string) {
@@ -466,6 +570,7 @@ export function bindChenxiTurns(
 
   async function walk(steps: number, reverse = false) {
     let growth: BeastLevelUp[] = [];
+    let stationGrowth: BeastLevelUp[] = [];
     controls.follow(true);
     while (steps > 0) {
       if (!reverse) await controls.chooseRoute(steps);
@@ -493,6 +598,19 @@ export function bindChenxiTurns(
               }
             : current;
         });
+      if (move.stationLevelUps?.length)
+        stationGrowth = move.stationLevelUps.map((current) => {
+          const previous = stationGrowth.find(
+            ({ beast }) => beast.id === current.beast.id,
+          );
+          return previous
+            ? {
+                ...current,
+                fromLevel: previous.fromLevel,
+                evolutions: [...previous.evolutions, ...current.evolutions],
+              }
+            : current;
+        });
       await controls.animateStep(save.boardTile, move.save.boardTile);
       if (move.card) {
         const name = drawnCardName({ kind: "map", id: move.card });
@@ -506,6 +624,7 @@ export function bindChenxiTurns(
     }
     controls.follow(false);
     await showPartyGrowth(app, getSave(), growth, "start");
+    await showPartyGrowth(app, getSave(), stationGrowth, "start");
   }
 
   let nextWild: { species: BeastId; level: number } | null = null;
@@ -606,7 +725,7 @@ export function bindChenxiTurns(
       if (capture.capture)
         await showGuardianCapture(app, guardian, capture.capture);
       else await prompt("守護靈獸逃走了");
-      await property();
+      await afterGuardianWin(tile);
     }
   }
 
@@ -622,12 +741,24 @@ export function bindChenxiTurns(
       ))
     )
       return false;
-    const battle = new Battle(save, guardianEnemy(guardian));
+    const battle = new Battle(
+      save,
+      guardianEnemy(guardian),
+      Math.random,
+      stationedHp(guardian),
+    );
     await runBattle(battle, () => {
       const result = settleBattle(battle);
       const capture = captureShadowGuardian(result.save, tile, battle.outcome);
       if (capture) updateCollection([], { captures: 1 });
-      return capture ? { ...result, save: capture.save } : result;
+      const settled = capture ? capture.save : result.save;
+      return {
+        ...result,
+        save:
+          battle.outcome === "win"
+            ? settled
+            : persistStationHp(settled, tile, battle.health.enemyHp),
+      };
     });
     if (battle.outcome !== "win") return false;
     await station(tile);
@@ -655,6 +786,8 @@ export function bindChenxiTurns(
           await rivalDistrict(tile, owner);
       } else if (guardianChallengeDue(current, tile))
         await guardianBattle(current, tile);
+      else if (!owner && current.chenxi.clearedGuardians.includes(tile))
+        await afterGuardianWin(tile);
       else await property();
     }
     if (kind === "metro") {
@@ -819,6 +952,14 @@ export function bindChenxiTurns(
         ? { ...effect.change, amount: adjusted.cash - save.cash }
         : effect.change;
       await prompt(deities[deity.id].name, changeText(change));
+    } else if (deity?.id === "spirit-herder") {
+      update(effect.save);
+      setCardState({ deityTurn: save.turn });
+      persist(false);
+      const ups = effect.beastLevelUps ?? [];
+      if (ups.some(({ fromLevel, toLevel }) => toLevel > fromLevel))
+        await showPartyGrowth(app, getSave(), ups, "battle");
+      else await prompt(deities[deity.id].name, deities[deity.id].detail);
     }
   }
 

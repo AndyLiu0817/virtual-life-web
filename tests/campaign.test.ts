@@ -77,7 +77,7 @@ it("只將玩家街區及靈獸格資產變現，帶走收藏與旗標", () => {
   save.chenxi.shadow.wavered = true;
   expect(carryOver(save)).toMatchObject({
     stats: save.stats,
-    cash: save.cash + 150000 + stationValue(lot),
+    cash: save.cash + 150000 + stationValue(lot) + lot.invested,
     job: name,
     jobLevel: 2,
     cards: save.cards,

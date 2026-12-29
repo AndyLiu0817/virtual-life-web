@@ -185,7 +185,7 @@ test("影強制收購街區可詢問，擋下時保留過路費及駐守靈獸",
   expect(bought.save.chenxi.mapHand).toEqual(["lawyer", "beastcharm"]);
   expect(bought.save.chenxi.economy.lots[4]).toMatchObject({
     owner: "shadow",
-    invested: 0,
+    invested: 5200,
   });
   expect(bought.save.chenxi.economy.beastHouse).toContainEqual(
     expect.objectContaining({ id: lot("player").id }),

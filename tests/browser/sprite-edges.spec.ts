@@ -22,12 +22,12 @@ test("every minigame, deity, HUD and board sprite has clean transparent edges", 
       .filter((file) => file.endsWith(".webp"))
       .map((file) => `/${dir}/${file}`),
   );
-  expect(sprites.filter((url) => url.includes("/deities/"))).toHaveLength(7);
-  expect(sprites.filter((url) => url.includes("/hud/"))).toHaveLength(72);
+  expect(sprites.filter((url) => url.includes("/deities/"))).toHaveLength(8);
+  expect(sprites.filter((url) => url.includes("/hud/"))).toHaveLength(73);
   expect(
     sprites.filter((url) => /\/hud\/avatar-.*-(128|256)\.webp$/.test(url)),
   ).toHaveLength(16);
-  expect(sprites.filter((url) => url.includes("/hud/deity-"))).toHaveLength(7);
+  expect(sprites.filter((url) => url.includes("/hud/deity-"))).toHaveLength(8);
   expect(
     sprites.filter((url) => url.startsWith("/src/board-art/")),
   ).toHaveLength(84);
