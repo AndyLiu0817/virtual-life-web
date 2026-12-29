@@ -277,7 +277,7 @@ for (const viewport of viewports) {
         await capture(page, `job-choice-${gender}`);
         await page.keyboard.press("Escape");
         await choice(page, "返回升遷").click();
-        await choice(page, "確定").click();
+        await expect(page.locator("#roll")).toBeEnabled();
         const fist = chenxiBoard.tiles.findIndex(
           ({ kind }) => kind === "battle",
         );

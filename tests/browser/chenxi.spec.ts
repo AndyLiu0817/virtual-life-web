@@ -402,8 +402,7 @@ test("剛好停在第 13 格發薪，下回合擲骰後才選路", async ({ page
   await page.locator("#roll").click();
   await expect(prompt(page)).toContainText("實習生・薪水 6,000 元");
   await expect(routes).toBeHidden();
-  await page.getByRole("button", { name: "不轉職、看升遷" }).click();
-  await confirm(page);
+  await page.getByRole("button", { name: "繼續工作" }).click();
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect((await saved(page)).cash).toBe(city.cash + 6000);
   await expect(routes).toBeHidden();
@@ -505,13 +504,12 @@ test("空服員轉乘後多走 2 格，職業格照常發薪", async ({ page }) 
   await page.getByRole("button", { name: "前往", exact: true }).click();
   await page.getByRole("button", { name: "走 2 格", exact: true }).click();
   await expect(prompt(page)).toContainText("空服員・薪水 18,000 元");
-  await page.getByRole("button", { name: "不轉職、看升遷" }).click();
-  await confirm(page);
+  await page.getByRole("button", { name: "繼續工作" }).click();
   await expect.poll(async () => (await saved(page)).turn).toBe(1);
   expect(await saved(page)).toMatchObject({
     cash: 88000,
     turn: 1,
-    chenxi: { jobLevel: 2 },
+    chenxi: { jobLevel: 1 },
   });
 });
 
