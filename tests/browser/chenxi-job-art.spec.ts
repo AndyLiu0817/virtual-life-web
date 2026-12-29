@@ -245,7 +245,7 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
         await page.locator("#roll").click();
         await expect(page.locator(".board-pawn")).toHaveAttribute(
           "data-tile",
-          "1",
+          name === "時空行者" || name === "靈尊" ? "2" : "1",
         );
         await expect(pawn(page)).toBeVisible();
         await expect(pawn(page)).toHaveAttribute(
@@ -253,7 +253,10 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           `${root}-pawn.webp?no-inline`,
         );
         await prompt(page)
-          .getByRole("button", { name: "放棄", exact: true })
+          .getByRole("button", {
+            name: name === "時空行者" || name === "靈尊" ? "繼續工作" : "放棄",
+            exact: true,
+          })
           .click();
         await expect(page.locator("#roll")).toBeEnabled();
         await capture(page, `board-${id}-${gender}`);

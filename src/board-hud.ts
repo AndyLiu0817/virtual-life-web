@@ -130,7 +130,7 @@ export const boardHudMarkup = (
       <dl class="hud-badges hud-badges-drawer"></dl>
       ${city ? '<p class="hud-rival" hidden></p><span id="map-player-status" hidden></span>' : ""}
       <div class="actions">
-        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
+        ${city ? '<button class="hud-clay" id="job-tree" type="button">轉職樹</button><button class="hud-clay" id="peek-hand" type="button" hidden>查看對手手牌</button><button class="hud-clay" id="chenxi-items" type="button">道具</button><button class="hud-clay" id="chenxi-stocks" type="button" hidden>股市</button><button class="hud-clay" id="battle-card-box" type="button">戰鬥卡匣</button><button class="hud-clay" id="chenxi-beast" type="button">靈獸</button>' : ""}
         ${
           debugChenxi
             ? [
@@ -417,6 +417,11 @@ export function boardHud(
       rival.hidden = !shadow.active;
       root.querySelector<HTMLButtonElement>("#chenxi-stocks")!.hidden =
         !save.chenxi.story.awakened;
+      const peek = root.querySelector<HTMLButtonElement>("#peek-hand");
+      if (peek)
+        peek.hidden = !(
+          save.chenxi.job === "徵信偵探" && save.chenxi.story.awakened
+        );
       if (shadow.active) {
         const count = (properties: Record<string, { owner: string }>) =>
           Object.values(properties).filter(({ owner }) => owner === "shadow")

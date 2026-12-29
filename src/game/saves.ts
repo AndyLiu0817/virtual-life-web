@@ -1,3 +1,4 @@
+import { careerLapDefaults } from "../data/career-tuning";
 import { cityMinigameIds } from "../data/chenxi-city-minigames";
 import { bossSchema, resultSchema, campaignSchema } from "./boss-schema";
 import { stockDefaults, stocksSchema } from "./chenxi-stock-schema";
@@ -271,6 +272,15 @@ const saveFields = z.object({
       introSeen: z.boolean().default(false),
       conditionsAnnounced: z.boolean().default(false),
       lastRerollTurn: count.nullable().default(null),
+      hospitalTurns: count.default(0),
+      careerLap: z
+        .object({
+          salary: count.default(0),
+          battleWins: count.default(0),
+          battleLosses: count.default(0),
+          cashAtLap: count.default(0),
+        })
+        .prefault(careerLapDefaults),
       boss: bossSchema.prefault({}),
       result: resultSchema.prefault({}),
       economy: economySchema.default(() => economyDefaults()),

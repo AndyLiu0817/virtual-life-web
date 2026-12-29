@@ -1,5 +1,6 @@
 import { bossTuning } from "../data/boss-tuning";
 import type { BeastId } from "../data/beasts";
+import { careerTuning } from "../data/career-tuning";
 import { partyTuning } from "../data/beast-party";
 import { battleTuning } from "../data/battle-tuning";
 import { grantBeast } from "./beast-party";
@@ -15,7 +16,8 @@ export const captureRate = (save: Save) =>
     (partyTuning.captureRate +
       (holdsJob(save, partyTuning.researcherJob)
         ? partyTuning.researcherBonus
-        : 0)) *
+        : 0) +
+      (save.chenxi.job === "馭獸師" ? careerTuning.beastMasterCapture : 0)) *
       100,
   ) / 100;
 

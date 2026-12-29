@@ -18,6 +18,7 @@ import {
   type TrapPlay,
 } from "./map-card-traps";
 import { activateShield, logCard } from "./map-card-state";
+import { extraWalkSteps } from "./job-map-skills";
 
 export type MoveCardPlay =
   | { id: ArmedMapCard | "homing" | "metropass" | "shield" }
@@ -112,7 +113,10 @@ export function recallMapCard(save: Save) {
 }
 
 export const mapCardSteps = (save: Save, steps: number, id?: ArmedMapCard) =>
-  walkingSteps(save, steps + (id === "swiftshoes" ? 3 : 0));
+  walkingSteps(
+    save,
+    steps + (id === "swiftshoes" ? 3 : 0) + extraWalkSteps(save),
+  );
 
 const [main, shortcut] = chenxiRoutes;
 const ringLength = main.length - 1;

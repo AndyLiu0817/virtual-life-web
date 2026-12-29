@@ -25,6 +25,8 @@ import {
   type Element,
 } from "../data/beasts";
 import { jobByName } from "../data/chenxi-jobs";
+import { admitHospital, noteLapBattle } from "./career-lap";
+import { weaverDamageBonus } from "./job-map-skills";
 import { specialHitPower, type EffectKind } from "../data/specials";
 import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
@@ -429,7 +431,10 @@ export class Battle {
       }
     }
     const dealt = this.hitEnemy(
-      damage(attack, power, defense, this.random, relation, factor),
+      Math.round(
+        damage(attack, power, defense, this.random, relation, factor) *
+          (1 + weaverDamageBonus(this.save, !!this.enemy.owner)),
+      ),
       label,
       this.effectiveness(relation),
     );
@@ -749,6 +754,10 @@ export class Battle {
   }
 }
 
+function admitHospitalIfLost(save: Save, outcome: Outcome) {
+  return outcome === "loss" ? admitHospital(save) : save;
+}
+
 export function settleBattle(battle: Battle, random = Math.random) {
   const { save, enemy, outcome, automatic } = battle;
   if (!outcome) throw new Error("戰鬥尚未結束");
@@ -826,15 +835,20 @@ export function settleBattle(battle: Battle, random = Math.random) {
   }
   const beastLevelUp =
     levelUps.find((growth) => growth.beast.id === party[0]?.id) ?? null;
+  const settled = withParty(
+    {
+      ...save,
+      cash: Math.max(0, save.cash + cash + bonus - penalty),
+      chenxi,
+    },
+    party,
+  );
+  const tracked =
+    outcome === "escape"
+      ? settled
+      : admitHospitalIfLost(noteLapBattle(settled, outcome === "win"), outcome);
   return {
-    save: withParty(
-      {
-        ...save,
-        cash: Math.max(0, save.cash + cash + bonus - penalty),
-        chenxi,
-      },
-      party,
-    ),
+    save: tracked,
     cash,
     xp,
     drops,

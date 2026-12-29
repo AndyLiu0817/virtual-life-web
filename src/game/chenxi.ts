@@ -1,3 +1,4 @@
+import { careerLapDefaults } from "../data/career-tuning";
 import { lifeEventTuning } from "../data/chenxi-life-events";
 import { majorTuning } from "../data/majors";
 import { closedDistrict, districtCharge } from "./map-card-state";
@@ -38,6 +39,8 @@ import { stationToll, withDistricts } from "./chenxi-stations";
 import { heroMaxHp } from "./chenxi-gear";
 
 import { chenxiLove } from "../data/chenxi-story";
+import { evaluateStartPromotion } from "./career-lap";
+import { spiritMedicHeal } from "./job-map-skills";
 import { spouseSalary } from "./chenxi-love";
 import { STAT_LABELS, type Stat } from "./opening";
 import { storyDefaults } from "./chenxi-story-schema";
@@ -86,6 +89,8 @@ export function enterChenxi(save: Save): Save {
       introSeen: false,
       conditionsAnnounced: false,
       lastRerollTurn: null,
+      hospitalTurns: 0,
+      careerLap: { ...careerLapDefaults(), cashAtLap: save.cash },
       boss: bossDefaults(),
       result: resultDefaults(),
       economy: economyDefaults(),
@@ -160,7 +165,11 @@ export function jobSalary(job: ChenxiJob, level: JobLevel) {
   );
 }
 
-export function paySalary(save: Save, bonus?: number) {
+export function paySalary(
+  save: Save,
+  bonus?: number,
+  trackLap = bonus === undefined,
+) {
   const { chenxi } = save;
   const doubled = bonus === undefined && chenxi.lifeEffects.doubleSalary;
   const gross =
@@ -181,6 +190,12 @@ export function paySalary(save: Save, bonus?: number) {
         lifeEffects: doubled
           ? { ...chenxi.lifeEffects, doubleSalary: false }
           : chenxi.lifeEffects,
+        careerLap: trackLap
+          ? {
+              ...(chenxi.careerLap ?? careerLapDefaults()),
+              salary: (chenxi.careerLap?.salary ?? 0) + gross,
+            }
+          : (chenxi.careerLap ?? careerLapDefaults()),
       },
     },
   };
@@ -461,7 +476,17 @@ export function chenxiStep(save: Save, steps: number, random = Math.random) {
   }
   const card = atStart ? drawMapCard(random, true) : null;
   if (card) updated = grantCard(updated, { kind: "map", id: card });
-  return { ...move, reward, spouseBonus, beastLevelUps, card, save: updated };
+  const promotion = atStart ? evaluateStartPromotion(updated) : null;
+  if (promotion) updated = promotion.save;
+  return {
+    ...move,
+    reward,
+    spouseBonus,
+    beastLevelUps,
+    card,
+    promotion,
+    save: updated,
+  };
 }
 
 export function metroDestination(tile: number) {
@@ -497,13 +522,19 @@ export const progress = (save: Save) => [
 export const canRollChenxi = (save: Save) => save.turn < chenxiTurnLimit(save);
 export function finishChenxiTurn(save: Save): Save {
   if (!canRollChenxi(save)) return save;
+  const medicHeal = spiritMedicHeal(save)
+    ? Math.min(
+        heroMaxHp(save),
+        (save.chenxi.hp ?? heroMaxHp(save)) + Math.ceil(heroMaxHp(save) * 0.1),
+      )
+    : null;
   return {
     ...save,
     turn: save.turn + 1,
     cash: save.cash + spouseSalary(save),
     chenxi: {
       ...save.chenxi,
-      hp: turnHp(save),
+      hp: medicHeal ?? turnHp(save),
       mapCards: { ...save.chenxi.mapCards, armed: null, extraRoll: false },
     },
     deity:

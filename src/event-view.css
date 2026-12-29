@@ -52,6 +52,22 @@
   object-fit: contain;
   object-position: right bottom;
 }
+.event-stage:has(.event-hero) .event-npc,
+.activity-dialog .event-stage:has(.event-hero) .event-npc {
+  right: auto;
+  left: clamp(1rem, 9%, 5rem);
+  object-position: left bottom;
+}
+.event-hero {
+  position: absolute;
+  right: clamp(1rem, 9%, 5rem);
+  bottom: -3%;
+  height: 74%;
+  width: auto;
+  max-width: 52%;
+  object-fit: contain;
+  object-position: right bottom;
+}
 .event-copy {
   padding: clamp(0.7rem, 2.2vw, 1.45rem) clamp(0.9rem, 4vw, 2rem);
   border-top: 3px solid #d9ad63;
