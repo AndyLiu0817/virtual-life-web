@@ -1,0 +1,54 @@
+.city-mg-streak,
+.city-mg-stake {
+  margin: 0.4rem 0;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.city-mg-stake {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.city-mg-stake span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.city-mg-stake input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
+  flex: none;
+}
+
+.commute-panel .city-mg-streak,
+.commute-panel .city-mg-stake {
+  text-align: left;
+}
+
+.chenxi-ngplus fieldset {
+  border: 1px solid #74604f;
+  border-radius: 8px;
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.7rem;
+  max-height: 28dvh;
+  overflow: auto;
+}
+
+.chenxi-ngplus label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  min-height: 44px;
+  margin: 0.2rem 0;
+}
+
+.hud-ngplus {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #31545a;
+}

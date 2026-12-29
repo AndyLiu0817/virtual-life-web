@@ -26,6 +26,7 @@ import {
 } from "../data/beasts";
 import { jobByName } from "../data/chenxi-jobs";
 import type { EffectKind } from "../data/specials";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 import {
@@ -285,9 +286,9 @@ export class Battle {
       : (save.chenxi.hp ?? this.hero.hp);
     this.enemyHp = this.enemyMaxHp;
     this.ownerHp = this.ownerMaxHp;
-    if (save.chenxi.job === "特勤警察")
+    if (holdsJob(save, "特勤警察"))
       this.heal(this.hero.hp * tuning.policeRecovery);
-    if (save.chenxi.job === "心理師")
+    if (holdsJob(save, "心理師"))
       this.setModifier("心理師", "weaken", tuning.psychologistWeaken, Infinity);
     if (this.hp === 0) this.outcome = "loss";
   }
@@ -769,7 +770,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   const drops: CardDraw[] = [];
   let penalty = 0;
   const bonus =
-    outcome !== "escape" && chenxi.job === "業務"
+    outcome !== "escape" && holdsJob(save, "業務")
       ? tuning.salesBonus * chenxi.jobLevel
       : 0;
   if (outcome === "win") {
@@ -783,7 +784,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
     xp = Math.round(
       scaled(thug ? tuning.thugXp : tuning.wildXp, enemy.level) *
         rate *
-        (chenxi.job === "攝影師" ? tuning.photoXp : 1),
+        (holdsJob(save, "攝影師") ? tuning.photoXp : 1),
     );
     companionXp =
       party.length > 1 && xp > 0
@@ -820,7 +821,7 @@ export function settleBattle(battle: Battle, random = Math.random) {
   } else if (outcome === "loss") {
     chenxi.battles.losses++;
     chenxi.hp = Math.ceil(battle.hero.hp * tuning.defeatHp);
-    if (chenxi.job !== "社工")
+    if (!holdsJob(save, "社工"))
       penalty = Math.floor(save.cash * tuning.defeatCash);
   }
   const beastLevelUp =

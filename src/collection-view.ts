@@ -20,6 +20,7 @@ import {
   collectionStorage,
   type CollectionRecord,
 } from "./game/collection";
+import { chenxiCosmetics } from "./data/chenxi-plus-tuning";
 import { galleryRecord } from "./game/main-story";
 import type { Save } from "./game/saves";
 import { mapCardFace, mapCardThumbnail } from "./map-card-face";
@@ -75,7 +76,7 @@ type Entry = {
   schoolId?: string;
   introductory?: boolean;
 };
-const tabs = ["靈獸", "卡片", "職業", "結局", "成就"] as const;
+const tabs = ["靈獸", "卡片", "職業", "結局", "成就", "外觀"] as const;
 const cardTabs = ["戰鬥卡", "地圖卡", "收集卡"] as const;
 const thumbnail = (src: string) =>
   `<img src="${src}" alt="" loading="lazy" decoding="async">`;
@@ -137,6 +138,16 @@ function entryGroups(record: CollectionRecord, gender: Gender) {
       name,
       unlocked: record.achievements.includes(id),
       note: description,
+    })),
+    外觀: (
+      Object.entries(chenxiCosmetics) as [
+        keyof typeof chenxiCosmetics,
+        (typeof chenxiCosmetics)[keyof typeof chenxiCosmetics],
+      ][]
+    ).map(([id, item]): Entry => ({
+      name: item.name,
+      unlocked: (record.cosmetics ?? []).includes(id),
+      note: item.description,
     })),
   };
 }

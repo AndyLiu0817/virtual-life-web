@@ -29,6 +29,14 @@ import {
   updateCityControls,
 } from "./city-minigame-scene";
 import "./city-minigame-view.css";
+import { minigamePlusMarkup, readMinigameStake } from "../chenxi-plus-view";
+import type { Save } from "../game/saves";
+import "./city-minigame-plus.css";
+
+type PlusControls = {
+  save: Save;
+  begin: (stake: boolean) => void;
+};
 
 type Result = { tier: Tier; score: number | null };
 
@@ -37,6 +45,7 @@ export async function playCityMinigame(
   id: NewCityMinigameId,
   settle: (result: Result) => string[],
   random = Math.random,
+  plus?: PlusControls,
 ) {
   const title = cityMinigameNames[id];
   const rules = cityMinigameRules[id];
@@ -51,6 +60,7 @@ export async function playCityMinigame(
     <section class="city-mg-panel">
       <h2 id="city-mg-title">${title}</h2>
       <p>${rules.guide}</p><p>${rules.controls}</p>
+      ${plus ? minigamePlusMarkup(plus.save) : ""}
       <div class="city-mg-actions">
         <button type="button" value="start">開始</button>
         <button type="button" value="skip">跳過（直接拿 B 級獎勵）</button>
@@ -65,6 +75,7 @@ export async function playCityMinigame(
       for (const button of content.querySelectorAll("button"))
         button.onclick = () => resolve(button.value);
     });
+    plus?.begin(readMinigameStake(dialog));
     const score =
       choice === "start"
         ? await play(dialog, content, id, Math.floor(random() * 2 ** 32))

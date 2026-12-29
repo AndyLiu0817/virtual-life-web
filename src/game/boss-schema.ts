@@ -71,6 +71,7 @@ export const campaignSchema = z.object({
       darkSeed: z.boolean().optional(),
     })
     .default({}),
+  cosmetics: z.array(z.string()).default([]),
 });
 export type ChenxiRating = z.infer<typeof rating>;
 export const bossDefaults = () => bossSchema.parse({});

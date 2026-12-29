@@ -32,6 +32,7 @@ import {
 } from "./battle-hand";
 import type { BossBattleSnapshot } from "./boss-schema";
 import { equippedBeastStats } from "./chenxi-gear";
+import { holdsJob } from "./chenxi-perks";
 import type { Save } from "./saves";
 
 const { cards, skillEffects } = bossTuning;
@@ -81,7 +82,7 @@ export function bondBonus(save: Save) {
 }
 
 export const bossDamageBonus = (save: Save) =>
-  save.chenxi.job === "鎮罪使" ? bossTuning.jobDamage : 0;
+  holdsJob(save, "鎮罪使") ? bossTuning.jobDamage : 0;
 
 export class BossBattle {
   readonly state: BossBattleSnapshot;
