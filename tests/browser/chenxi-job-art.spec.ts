@@ -1,5 +1,5 @@
 import { experiencedCity } from "./tutorial-fixtures";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import manifest from "../../art/jobs/jobs-manifest.json" with { type: "json" };
 import { chenxiBoard } from "../../src/data/chenxi-board";
@@ -33,6 +33,29 @@ const prompt = (page: Page) =>
 // 走路影格之後才會放到 main；測試涵蓋影格齊全與沿用站姿的情況。
 const walkFrame = (id: string, gender: string, pose: string) =>
   `/art/jobs/${id}/walk/${gender}-${pose}.webp?no-inline`;
+// 走路影格畫布寬度不一（標準 104×192，打工族／保全與偶像女正面為 144×192）。
+const walkCanvasSize = (href: string) => {
+  const webp = readFileSync(
+    new URL(`../..${href.replace(/\?.*$/, "")}`, import.meta.url),
+  );
+  const header = webp.toString("ascii", 8, 16);
+  if (header === "WEBPVP8X")
+    return {
+      width: webp.readUIntLE(24, 3) + 1,
+      height: webp.readUIntLE(27, 3) + 1,
+    };
+  if (header === "WEBPVP8L") {
+    const packed = webp.readUInt32LE(21);
+    return {
+      width: (packed & 0x3fff) + 1,
+      height: ((packed >>> 14) & 0x3fff) + 1,
+    };
+  }
+  return {
+    width: webp.readUInt16LE(26) & 0x3fff,
+    height: webp.readUInt16LE(28) & 0x3fff,
+  };
+};
 const hasWalkArt = (id: string, gender: string) =>
   ["front", "back"].every((direction) =>
     Array.from({ length: 8 }, (_, i) =>
@@ -209,20 +232,15 @@ for (const [viewportIndex, viewport] of viewports.entries()) {
           const walkPose =
             walks && pose.pose !== "stand" && pose.pose !== "win";
           if (walkPose) {
-            // 走路影格的高度為棋子的 1.08 倍，寬度依 104:192 縮放。
+            // 走路影格的高度為棋子的 1.08 倍，寬度依原圖畫布比例縮放。
             const walkHeight = height * 1.08;
             expect(pose.href).toBe(walkFrame(id, gender, pose.pose!));
             expect(pose.height).toBeCloseTo(walkHeight, 5);
-            // 打工族、保全，以及偶像 girl 正面走路，使用 144×192 畫布。
-            const canvasWidth =
-              ["parttime", "guard"].includes(id) ||
-              (id === "idol" &&
-                gender === "girl" &&
-                pose.pose?.startsWith("front-"))
-                ? 144
-                : 104;
+            const { width: canvasWidth, height: canvasHeight } = walkCanvasSize(
+              pose.href!,
+            );
             expect(pose.x).toBeCloseTo(
-              (-walkHeight * canvasWidth) / 192 / 2,
+              (-walkHeight * canvasWidth) / canvasHeight / 2,
               5,
             );
             expect(Math.abs(pose.soleY + walkHeight * 0.02)).toBeLessThan(1);
